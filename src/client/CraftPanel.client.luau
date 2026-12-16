@@ -28,7 +28,7 @@ local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
 
-type Recipe = { Name: string, Tier: number, Amount: number, Cost: { [string]: number } }
+type Recipe = { Name: string, Tier: number, RaftLevel: number?, Amount: number, Cost: { [string]: number } }
 type Tab = { Name: string, Icon: string, Kinds: { string } }
 local recipes = Config.CRAFT_RECIPES :: { Recipe }
 local TABS = Config.CRAFT_TABS :: { Tab }
@@ -78,12 +78,23 @@ local function have(item: string): number
 	return (if typeof(v) == "number" then v else 0) + (if typeof(c) == "number" then c else 0)
 end
 
--- The highest campfire level the crew reached (raft "FireLevel", never goes down).
-local function fireLevel(): number
+-- The highest campfire level and Raft Level (1-10) the crew reached.
+local function myRaft(): Model?
 	local rafts = workspace:FindFirstChild("Rafts")
 	local leaderId = player:GetAttribute("CrewLeaderId")
-	local raft = rafts and ((if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil) or rafts:FindFirstChild(`Raft_{player.UserId}`))
+	local r = rafts and ((if typeof(leaderId) == "number" then rafts:FindFirstChild(`Raft_{leaderId}`) else nil) or rafts:FindFirstChild(`Raft_{player.UserId}`))
+	return if r and r:IsA("Model") then r else nil
+end
+
+local function fireLevel(): number
+	local raft = myRaft()
 	local lvl = raft and raft:GetAttribute("FireLevel")
+	return if typeof(lvl) == "number" then lvl else 1
+end
+
+local function raftLevel(): number
+	local raft = myRaft()
+	local lvl = raft and raft:GetAttribute("RaftLevel")
 	return if typeof(lvl) == "number" then lvl else 1
 end
 
@@ -180,7 +191,7 @@ tabRow.BackgroundTransparency = 1
 tabRow.Parent = panel
 local tabLayout = Instance.new("UIListLayout")
 tabLayout.FillDirection = Enum.FillDirection.Horizontal
-tabLayout.Padding = UDim.new(0, 10)
+tabLayout.Padding = UDim.new(0, 6)
 tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
 tabLayout.Parent = tabRow
 local tabButtons: { TextButton } = {}
@@ -357,7 +368,14 @@ local function craft(tile: Tile?)
 		return
 	end
 	if not tile.ready then
-		status.Text = if tile.hidden or not tile.tierOk then `🔥 Need fire level {tile.recipe.Tier}` else "Find more stuff first"
+		local reqRaft = tile.recipe.RaftLevel or 1
+		if raftLevel() < reqRaft then
+			status.Text = `📋 Need Raft Level {reqRaft}`
+		elseif tile.hidden or not tile.tierOk then
+			status.Text = `🔥 Need fire level {tile.recipe.Tier}`
+		else
+			status.Text = "Find more stuff first"
+		end
 		return
 	end
 	requestEvent:FireServer("Craft", tile.recipe.Name)
@@ -555,10 +573,14 @@ for i, tab in TABS do
 	local b = Instance.new("TextButton")
 	b.Name = tab.Name
 	b.LayoutOrder = i
-	b.Size = UDim2.fromOffset(math.floor((GRID_W - 20) / 3), 46)
+	local gap = 6
+	b.Size = UDim2.fromOffset(math.floor((GRID_W - (#TABS - 1) * gap) / #TABS), 46)
 	b.Text = `{tab.Icon} {tab.Name}`
-	b.TextSize = 22
+	b.TextScaled = true
 	b.Parent = tabRow
+	local tLim = Instance.new("UITextSizeConstraint")
+	tLim.MaxTextSize = 18
+	tLim.Parent = b
 	UiTheme.Button(b, "info")
 	b.Activated:Connect(function()
 		setTab(i)
@@ -567,15 +589,17 @@ for i, tab in TABS do
 end
 
 -- Display only: the server checks all of this again.
-local function refreshTile(t: Tile, tier: number, fire: number)
+local function refreshTile(t: Tile, tier: number, fire: number, rLv: number)
 	local canPay = true
 	for item, n in t.recipe.Cost do
 		local enough = have(item) >= n
 		canPay = canPay and enough
 		t.counts[item].TextColor3 = if enough then GREEN else RED
 	end
+	local reqRaft = t.recipe.RaftLevel or 1
+	local raftOk = rLv >= reqRaft
 	t.hidden = t.recipe.Tier > fire + 1
-	t.tierOk = tier >= t.recipe.Tier
+	t.tierOk = tier >= t.recipe.Tier and raftOk
 	local n = have(t.recipe.Name)
 	local isBoat = (Config.BOATS :: any)[t.recipe.Name] ~= nil
 	local stolen = isBoat and player:GetAttribute(`BoatStolen_{t.recipe.Name}`) == true
@@ -586,6 +610,7 @@ local function refreshTile(t: Tile, tier: number, fire: number)
 	t.mystery.Visible = t.hidden
 	t.costRow.Visible = not t.hidden
 	t.name.Text = if t.hidden then "???" else ItemInfo.Short(t.recipe.Name)
+	t.lock.Text = if not raftOk then `📋L{reqRaft}` else `🔥{t.recipe.Tier}`
 	t.lock.Visible = not t.tierOk
 	t.dim.Visible = not t.ready
 	t.button.Visible = t.tab == currentTab
@@ -599,9 +624,10 @@ local bigCounts: { [string]: TextLabel } = {}
 refresh = function()
 	local tier = benchTier()
 	local fire = fireLevel()
-	benchLabel.Text = if tier > 0 then `🔥 Level {tier}` else "🔥 Go to the bench"
+	local rLv = raftLevel()
+	benchLabel.Text = if tier > 0 then `📋 Raft Lv {rLv} · 🔥 Lv {tier}` else `📋 Raft Lv {rLv} · Go to bench`
 	for _, t in tiles do
-		refreshTile(t, tier, fire)
+		refreshTile(t, tier, fire, rLv)
 	end
 	for i, b in tabButtons do
 		UiTheme.Button(b, if i == currentTab then "main" else "info")
@@ -635,7 +661,12 @@ refresh = function()
 	whatFor.Text = if p.hidden or not WHAT then "" else (WHAT[p.recipe.Name] or "")
 	local n = have(p.recipe.Name)
 	bigOwned.Text = if n > 0 then `×{n}` else ""
-	craftButton.Text = if p.done then "✔" elseif p.ready then "Craft" elseif not p.tierOk or p.hidden then `🔥 Level {p.recipe.Tier}` else "Need more"
+	local reqRaft = p.recipe.RaftLevel or 1
+	craftButton.Text = if p.done then "✔"
+		elseif p.ready then "Craft"
+		elseif rLv < reqRaft then `📋 Raft Lv {reqRaft}`
+		elseif not p.tierOk or p.hidden then `🔥 Level {p.recipe.Tier}`
+		else "Need more"
 	UiTheme.Button(craftButton, if p.ready then "go" else "off")
 end
 
@@ -645,10 +676,17 @@ player.AttributeChanged:Connect(function(attribute)
 	end
 end)
 
--- PC: Enter crafts the picked tile.
+-- PC: Enter crafts the picked tile; Controller: L1 / R1 switches between the 4 build tabs.
 UserInputService.InputBegan:Connect(function(input, processed)
-	if gui.Enabled and not processed and (input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.KeypadEnter) then
+	if not gui.Enabled then
+		return
+	end
+	if not processed and (input.KeyCode == Enum.KeyCode.Return or input.KeyCode == Enum.KeyCode.KeypadEnter) then
 		craft(picked)
+	elseif input.KeyCode == Enum.KeyCode.ButtonL1 then
+		setTab(((currentTab - 2) % #TABS) + 1)
+	elseif input.KeyCode == Enum.KeyCode.ButtonR1 then
+		setTab((currentTab % #TABS) + 1)
 	end
 end)
 

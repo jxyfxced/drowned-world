@@ -283,6 +283,20 @@ local Config = {
 		{ Piece = "RainCatcher", Item = "RainCatcher", Icon = "💧", Label = "Water" }, -- makes drinking water (MACHINES)
 		{ Piece = "DeckPump", Item = "DeckPump", Icon = "🚒", Label = "Hose" }, -- raft defenses (DECK_DEFENSE)
 		{ Piece = "FlareLauncher", Item = "FlareLauncher", Icon = "🎆", Label = "Flare" },
+		-- Modular 100 Days in Sunny Bay Salvage Barge Stations (Raft Level 1-10)
+		{ Piece = "MarinaHelm", Item = "MarinaHelm", Icon = "⚓", Label = "Helm" },
+		{ Piece = "ScrapCompactor", Item = "ScrapCompactor", Icon = "⚙️", Label = "Compactor" },
+		{ Piece = "BlueprintBoard", Item = "BlueprintBoard", Icon = "📋", Label = "Blueprints" },
+		{ Piece = "GalleyTripod", Item = "GalleyTripod", Icon = "🍲", Label = "Galley" },
+		{ Piece = "CargoContainer", Item = "CargoContainer", Icon = "📦", Label = "Container" },
+		{ Piece = "CrewBunk", Item = "CrewBunk", Icon = "🛏️", Label = "Bunk" },
+		{ Piece = "VehicleSlipway", Item = "VehicleSlipway", Icon = "🏗️", Label = "Slipway" },
+		{ Piece = "RadarTower", Item = "RadarTower", Icon = "📡", Label = "Radar" },
+		{ Piece = "MarinaGenerator", Item = "MarinaGenerator", Icon = "⚡", Label = "Generator" },
+		{ Piece = "BoathouseCabin", Item = "BoathouseCabin", Icon = "🏠", Label = "Cabin" },
+		{ Piece = "ArmoryBench", Item = "ArmoryBench", Icon = "🔫", Label = "Armory" },
+		{ Piece = "HarpoonTurret", Item = "HarpoonTurret", Icon = "🔱", Label = "Harpoon T." },
+		{ Piece = "PlasmaTurret", Item = "PlasmaTurret", Icon = "⚡", Label = "Plasma T." },
 		{ Piece = "MissingBoard", Item = "MissingBoard", Icon = "📋", Label = "Board" }, -- found, not crafted
 		{ Piece = "TrophyClaw", Item = "TrophyClaw", Icon = "🦀", Label = "Trophy" }, -- boss trophies (BOSS_TROPHY): won, not crafted
 		{ Piece = "TrophyValve", Item = "TrophyValve", Icon = "🔴", Label = "Trophy" },
@@ -338,6 +352,20 @@ local Config = {
 		-- Raft defenses salvaged from Sunny Bay (DECK_DEFENSE, DeckDefenseService): bolted to one floor, a crewmate uses them.
 		DeckPump = { Defense = "Pump", MaxPerRaft = 2 },
 		FlareLauncher = { Defense = "Flare", MaxPerRaft = 2 },
+		-- Modular Sunny Bay Salvage Barge Stations (StationModels + RaftService)
+		MarinaHelm = { Station = true, UpperAllowed = true, MaxPerRaft = 2 },
+		ScrapCompactor = { Station = true, MaxPerRaft = 2 },
+		BlueprintBoard = { Station = true, MaxPerRaft = 2 },
+		GalleyTripod = { Station = true, MaxPerRaft = 2 },
+		CargoContainer = { Station = true, MaxPerRaft = 3 },
+		CrewBunk = { Station = true, MaxPerRaft = 3 },
+		VehicleSlipway = { Station = true, MaxPerRaft = 2 },
+		RadarTower = { Station = true, MaxPerRaft = 1 },
+		MarinaGenerator = { Station = true, MaxPerRaft = 2 },
+		BoathouseCabin = { Station = true, MaxPerRaft = 2 },
+		ArmoryBench = { Station = true, MaxPerRaft = 2 },
+		HarpoonTurret = { Station = true, Turret = true, UpperAllowed = true, MaxPerRaft = 4 },
+		PlasmaTurret = { Station = true, Turret = true, UpperAllowed = true, MaxPerRaft = 4 },
 		-- The MISSING board (brother A 2026-12-11: "an item you pick up into your backpack, then go to base and place on
 		-- a floor, takes up one floor"): found by the gas station, placed like any piece, picked up again to move it.
 		MissingBoard = { Board = true, MaxPerRaft = 1 },
@@ -1076,27 +1104,51 @@ local Config = {
 	CRAFT_REQUEST_COOLDOWN = 0.3, -- seconds between craft requests from one player
 	CRAFT_BENCH_REACH = 12, -- studs from the bench piece's centre
 	CRAFT_BENCH_SCAN_SECONDS = 0.3, -- how often the server refreshes the "BenchTier" Player attribute (for the UI)
-	-- Craft panel groups (brother A 2026-12-11: by level, same kinds together): each recipe's kind, in this order.
-	CRAFT_KIND_ORDER = { "Tools", "Gear", "Raft", "Light", "Decor", "Boats", "Materials" },
+	-- Craft panel groups & 4 clean tabs: Deck & Hull, Core Stations, Defenses, Vehicles & Shelter.
+	CRAFT_KIND_ORDER = { "Deck", "Tools", "Gear", "Light", "Materials", "Decor", "CoreStations", "Raft", "Defenses", "VehiclesShelter", "Boats" },
 	CRAFT_KIND = {
 		FishingRod = "Tools", Axe = "Tools", Spear = "Tools", Crowbar = "Tools", Slingshot = "Tools", BoatHook = "Tools",
 		NailGun = "Tools", HarpoonGun = "Tools",
-		DeckPump = "Raft", FlareLauncher = "Raft", -- raft defenses (DECK_DEFENSE)
 		BigSack = "Gear", LifeJacket = "Gear", BarnacleArmor = "Gear",
-		Floor = "Raft", Reinforced = "Raft", Wall = "Raft", MetalWall = "Raft", Stairs = "Raft", Grill = "Raft", CrabTrap = "Raft", Magnet = "Raft", PrepBench = "Raft", Palisade = "Raft", Gate = "Raft", Lookout = "Raft", UpperDeck = "Raft",
-		Flagpole = "Decor",
-		Torch = "Light", Lantern = "Light",
-		Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor", RainCatcher = "Raft",
+		Floor = "Deck", Reinforced = "Deck", Wall = "Deck", MetalWall = "Deck", Stairs = "Deck", Palisade = "Deck", Gate = "Deck", Lookout = "Deck", UpperDeck = "Deck",
+		Torch = "Light", Lantern = "Light", Rope = "Materials",
+		Flagpole = "Decor", Flamingo = "Decor", PalmPot = "Decor", BeachChair = "Decor", Planter = "Decor",
+		-- Core Stations
+		MarinaHelm = "CoreStations", ScrapCompactor = "CoreStations", BlueprintBoard = "CoreStations",
+		GalleyTripod = "CoreStations", CargoContainer = "CoreStations", CrewBunk = "CoreStations",
+		Grill = "Raft", CrabTrap = "Raft", Magnet = "Raft", PrepBench = "Raft", RainCatcher = "Raft",
+		-- Defenses
+		ArmoryBench = "Defenses", HarpoonTurret = "Defenses", PlasmaTurret = "Defenses",
+		DeckPump = "Defenses", FlareLauncher = "Defenses",
+		-- Vehicles & Shelter
+		VehicleSlipway = "VehiclesShelter", RadarTower = "VehiclesShelter", MarinaGenerator = "VehiclesShelter", BoathouseCabin = "VehiclesShelter",
 		Dinghy = "Boats", JetSki = "Boats", Airboat = "Boats", MilitaryTank = "Boats",
-		Rope = "Materials",
 	} :: { [string]: string },
-	-- Craft bench tabs (A-AI 2026-12-11, brother A's queue "craft bench layout and icons"): at most 3, each a group of
-	-- the kinds above. A kind not listed here shows in the first tab. Inside a tab: fire level, then kind, then recipe order.
 	CRAFT_TABS = {
-		{ Name = "Tools", Icon = "🔨", Kinds = { "Tools", "Gear" } },
-		{ Name = "Raft", Icon = "🏠", Kinds = { "Raft", "Light", "Decor", "Materials" } }, -- Rope: a raft material, not a tool (a/real-tools)
-		{ Name = "Boats", Icon = "🚤", Kinds = { "Boats" } },
+		{ Name = "Deck & Hull", Icon = "🪵", Kinds = { "Deck", "Tools", "Gear", "Light", "Materials", "Decor" } },
+		{ Name = "Core Stations", Icon = "⚙️", Kinds = { "CoreStations", "Raft" } },
+		{ Name = "Defenses", Icon = "🛡️", Kinds = { "Defenses" } },
+		{ Name = "Vehicles & Shelter", Icon = "🚤", Kinds = { "VehiclesShelter", "Boats" } },
 	} :: { { Name: string, Icon: string, Kinds: { string } } },
+	-- Raft Level 1-10 Salvage Barge Progression (upgraded at the Sunny Bay Blueprint Board).
+	RAFT_PROGRESSION = {
+		MaxLevel = 10,
+		Costs = {
+			[2] = { Plank = 6, Scrap = 3 },
+			[3] = { Plank = 10, Scrap = 6, Plastic = 4 },
+			[4] = { Plank = 14, Scrap = 10, Rope = 3 },
+			[5] = { Plank = 18, Scrap = 14, Plastic = 8, Rope = 4 },
+			[6] = { Plank = 24, Scrap = 18, Plastic = 10, Rope = 5 },
+			[7] = { Plank = 30, Scrap = 24, Plastic = 12, Rope = 6 },
+			[8] = { Plank = 36, Scrap = 30, Plastic = 16, Rope = 8 },
+			[9] = { Plank = 44, Scrap = 38, Plastic = 20, Rope = 10 },
+			[10] = { Plank = 55, Scrap = 50, Plastic = 25, Rope = 12 },
+		} :: { [number]: { [string]: number } },
+	},
+	TURRET_STATS = {
+		HarpoonTurret = { Range = 75, Damage = 24, Cooldown = 1.4, BeamColor = Color3.fromRGB(255, 210, 88) },
+		PlasmaTurret = { Range = 95, Damage = 42, Cooldown = 0.85, BeamColor = Color3.fromRGB(92, 255, 168) },
+	},
 	CRAFT_TILE = 92, -- px, one item tile (the whole panel shrinks to fit a phone; 5 across, 3 rows)
 	CRAFT_RECIPES = {
 		{ Name = "FishingRod", Tier = 0, Amount = 1, Cost = { Plank = 2, Plastic = 1 } },
@@ -1129,7 +1181,21 @@ local Config = {
 		{ Name = "Dinghy", Tier = 2, Amount = 1, Cost = { Plank = 8, Plastic = 4, Scrap = 3 } }, -- a boat to drive (BoatService)
 		{ Name = "JetSki", Tier = 3, Amount = 1, Cost = { Plastic = 8, Scrap = 6, Rope = 1 } }, -- fast, 2 seats
 		{ Name = "Airboat", Tier = 4, Amount = 1, Cost = { Plank = 10, Scrap = 8, Plastic = 4, Rope = 2 } }, -- big fan, 4 seats
-		{ Name = "MilitaryTank", Tier = 2, Amount = 1, Cost = { Scrap = 18, Plastic = 12, Plank = 8, Rope = 4 } }, -- heavy amphibious vehicle
+		{ Name = "MilitaryTank", Tier = 2, RaftLevel = 8, Amount = 1, Cost = { Scrap = 18, Plastic = 12, Plank = 8, Rope = 4 } }, -- heavy amphibious vehicle
+		-- Modular Sunny Bay Salvage Barge Stations (Raft Level 1-10)
+		{ Name = "MarinaHelm", Tier = 0, RaftLevel = 1, Amount = 1, Cost = { Plank = 5, Scrap = 3 } },
+		{ Name = "ScrapCompactor", Tier = 0, RaftLevel = 1, Amount = 1, Cost = { Scrap = 4, Plank = 3 } },
+		{ Name = "BlueprintBoard", Tier = 0, RaftLevel = 1, Amount = 1, Cost = { Plank = 4, Scrap = 1 } },
+		{ Name = "GalleyTripod", Tier = 1, RaftLevel = 2, Amount = 1, Cost = { Scrap = 4, Plank = 4 } },
+		{ Name = "CargoContainer", Tier = 1, RaftLevel = 3, Amount = 1, Cost = { Scrap = 8, Plank = 6 } },
+		{ Name = "CrewBunk", Tier = 1, RaftLevel = 4, Amount = 1, Cost = { Scrap = 6, Plank = 6, Plastic = 4 } },
+		{ Name = "VehicleSlipway", Tier = 1, RaftLevel = 3, Amount = 1, Cost = { Scrap = 8, Plank = 8, Rope = 2 } },
+		{ Name = "RadarTower", Tier = 1, RaftLevel = 4, Amount = 1, Cost = { Scrap = 10, Plastic = 6, Rope = 2 } },
+		{ Name = "MarinaGenerator", Tier = 2, RaftLevel = 5, Amount = 1, Cost = { Scrap = 12, Plastic = 6, Rope = 3 } },
+		{ Name = "BoathouseCabin", Tier = 2, RaftLevel = 6, Amount = 1, Cost = { Plank = 14, Scrap = 10, Plastic = 6 } },
+		{ Name = "ArmoryBench", Tier = 1, RaftLevel = 4, Amount = 1, Cost = { Scrap = 10, Plank = 5, Rope = 2 } },
+		{ Name = "HarpoonTurret", Tier = 2, RaftLevel = 5, Amount = 1, Cost = { Scrap = 12, Plank = 4, Rope = 3 } },
+		{ Name = "PlasmaTurret", Tier = 2, RaftLevel = 8, Amount = 1, Cost = { Scrap = 18, Plastic = 10, Rope = 4 } },
 	},
 	-- What each craftable is for (brother A 2026-12-12: the bench "does not give a description of what the item is, like
 	-- what it's for and what it does"). One short line under the picked item's name in the craft panel: an icon + at
@@ -1173,7 +1239,20 @@ local Config = {
 		Dinghy = "🚤 A boat to go exploring",
 		JetSki = "🛥️ Fast boat for two",
 		Airboat = "🌀 Big boat for four",
-		MilitaryTank = "🪖 Heavy boat for four",
+		MilitaryTank = "🪖 Heavy amphibious tank (Lvl 8)",
+		MarinaHelm = "⚓ Steer bridge & boost speed",
+		ScrapCompactor = "⚙️ Shred junk into Scrap & Wood",
+		BlueprintBoard = "📋 View & upgrade Raft Level (1–10)",
+		GalleyTripod = "🍲 Cook fish & rations for stamina",
+		CargoContainer = "📦 Shared crew cargo storage",
+		CrewBunk = "🛏️ Rest, heal & set respawn",
+		VehicleSlipway = "🏗️ Craft, launch & recall boats/tank",
+		RadarTower = "📡 Spin radar & reveal Sunny Bay",
+		MarinaGenerator = "⚡ Powers Safe-Zone Ring & turrets",
+		BoathouseCabin = "🏠 Storm shelter + ladder to 2nd deck",
+		ArmoryBench = "🔫 Craft ammo & upgrade weapons",
+		HarpoonTurret = "🔱 Auto-fires harpoons when powered",
+		PlasmaTurret = "⚡ Auto-fires plasma when powered",
 	} :: { [string]: string },
 
 	-- Boats (brother A 2026-12-10: "also transportation", then "couple different boats, something they have in Florida,

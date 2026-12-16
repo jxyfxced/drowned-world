@@ -25,7 +25,7 @@ local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local RaftService = require(script.Parent:WaitForChild("RaftService"))
 local SupplyBenchService = require(script.Parent:WaitForChild("SupplyBenchService"))
 
-type Recipe = { Name: string, Tier: number, Amount: number, Cost: { [string]: number } }
+type Recipe = { Name: string, Tier: number, RaftLevel: number?, Amount: number, Cost: { [string]: number } }
 
 local CraftingService = {}
 
@@ -83,6 +83,13 @@ function CraftingService.Craft(player: Player, recipeName: any): (boolean, strin
 	local benchTier = CraftingService.GetBenchTier(player)
 	if recipe.Tier > 0 and benchTier < recipe.Tier then
 		return false, if recipe.Tier == 1 then "go to the Supply Bench" else `campfire level {recipe.Tier} (keep it lit)`
+	end
+	if recipe.RaftLevel and recipe.RaftLevel > 1 then
+		local r = RaftService.GetPlayRaft(player)
+		local rLv = if r then (tonumber(r:GetAttribute("RaftLevel")) or 1) else 1
+		if rLv < recipe.RaftLevel then
+			return false, `need Raft Level {recipe.RaftLevel}`
+		end
 	end
 	-- At a bench, the raft's Supply Chest pays what the bag can't (bag first).
 	local chestRaft = if benchTier > 0 then RaftService.GetPlayRaft(player) else nil

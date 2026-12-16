@@ -1,0 +1,291 @@
+--!strict
+-- StationModels: builds crisp 3D multi-part PBR models for all 100 Days in Sunny Bay modular raft base stations,
+-- each mounted on a yellow/black hazard-striped steel base pad. Used by RaftService.buildAddon().
+
+local StationModels = {}
+
+local V = Vector3.new
+local RGB = Color3.fromRGB
+
+local STEEL = RGB(74, 82, 94)
+local DARK_STEEL = RGB(42, 46, 54)
+local BRIGHT_STEEL = RGB(182, 192, 204)
+local HAZARD_Y = RGB(242, 196, 44)
+local HAZARD_B = RGB(28, 30, 34)
+local WOOD = RGB(162, 114, 72)
+local WOOD_DARK = RGB(96, 64, 38)
+local NAVY = RGB(24, 48, 86)
+local WHITE = RGB(246, 246, 242)
+local RED = RGB(204, 52, 48)
+local GREEN = RGB(44, 128, 72)
+local BLUE = RGB(48, 118, 196)
+local CYAN = RGB(78, 224, 255)
+local AMBER = RGB(255, 178, 52)
+local LIME = RGB(92, 255, 162)
+
+local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, col: Color3, mat: Enum.Material?, shape: Enum.PartType?, collide: boolean?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = col
+	p.Material = mat or Enum.Material.Metal
+	p.Anchored = true
+	p.CanCollide = if collide == nil then true else collide
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if shape then
+		p.Shape = shape
+	end
+	p.Parent = parent
+	return p
+end
+
+-- Yellow/black hazard-striped steel base pad mounted under every Sunny Bay station.
+local function hazardPad(folder: Instance, base: CFrame, w: number, d: number, round: boolean?)
+	if round then
+		part(folder, "BasePad", V(0.36, w, w), base * CFrame.new(0, 0.18, 0) * CFrame.Angles(0, 0, math.rad(90)), DARK_STEEL, Enum.Material.DiamondPlate, Enum.PartType.Cylinder, true)
+		part(folder, "HazardRing", V(0.28, w + 0.45, w + 0.45), base * CFrame.new(0, 0.14, 0) * CFrame.Angles(0, 0, math.rad(90)), HAZARD_Y, Enum.Material.Metal, Enum.PartType.Cylinder, false)
+	else
+		part(folder, "BasePad", V(w, 0.32, d), base * CFrame.new(0, 0.16, 0), DARK_STEEL, Enum.Material.DiamondPlate, nil, true)
+		for _, sz in { -d / 2 + 0.35, d / 2 - 0.35 } do
+			part(folder, "HazardBar", V(w + 0.12, 0.36, 0.55), base * CFrame.new(0, 0.18, sz), HAZARD_Y, Enum.Material.Metal, nil, false)
+			for x = -w / 2 + 0.9, w / 2 - 0.9, 1.8 do
+				part(folder, "HazardStripe", V(0.55, 0.38, 0.58), base * CFrame.new(x, 0.19, sz), HAZARD_B, Enum.Material.Metal, nil, false)
+			end
+		end
+	end
+end
+
+local function addPrompt(host: BasePart, action: string, obj: string, tag: string): ProximityPrompt
+	local pr = Instance.new("ProximityPrompt")
+	pr.Name = "StationPrompt"
+	pr.ActionText = action
+	pr.ObjectText = obj
+	pr.HoldDuration = 0
+	pr.MaxActivationDistance = 12
+	pr.RequiresLineOfSight = false
+	pr.Parent = host
+	pr:SetAttribute("StationTag", tag)
+	return pr
+end
+
+function StationModels.IsStation(kind: string): boolean
+	return kind == "MarinaHelm"
+		or kind == "ScrapCompactor"
+		or kind == "BlueprintBoard"
+		or kind == "GalleyTripod"
+		or kind == "CargoContainer"
+		or kind == "CrewBunk"
+		or kind == "VehicleSlipway"
+		or kind == "RadarTower"
+		or kind == "MarinaGenerator"
+		or kind == "BoathouseCabin"
+		or kind == "ArmoryBench"
+		or kind == "HarpoonTurret"
+		or kind == "PlasmaTurret"
+end
+
+function StationModels.Build(folder: Folder, kind: string, base: CFrame, raftLevel: number): ProximityPrompt?
+	if kind == "MarinaHelm" then
+		hazardPad(folder, base, 7.6, 7.6, false)
+		local console = part(folder, "HelmConsole", V(4.2, 3.2, 2.2), base * CFrame.new(0, 1.9, -0.8), NAVY, Enum.Material.Metal)
+		part(folder, "ConsoleTop", V(4.5, 0.35, 2.5), base * CFrame.new(0, 3.6, -0.8), WOOD, Enum.Material.WoodPlanks)
+		part(folder, "SonarScreen", V(1.8, 1.0, 0.16), base * CFrame.new(-0.9, 4.15, -1.3) * CFrame.Angles(math.rad(-24), 0, 0), CYAN, Enum.Material.Neon, nil, false)
+		part(folder, "WheelHub", V(0.45, 2.2, 2.2), base * CFrame.new(0.85, 3.85, 0.45) * CFrame.Angles(0, math.rad(90), 0), WOOD_DARK, Enum.Material.Wood, Enum.PartType.Cylinder, false)
+		part(folder, "WheelBrass", V(0.52, 0.7, 0.7), base * CFrame.new(0.85, 3.85, 0.45) * CFrame.Angles(0, math.rad(90), 0), HAZARD_Y, Enum.Material.Metal, Enum.PartType.Cylinder, false)
+		-- Twin outboard engine cowlings at rear
+		for _, sx in { -1.6, 1.6 } do
+			part(folder, "Outboard", V(1.4, 2.4, 1.8), base * CFrame.new(sx, 1.5, 2.4), DARK_STEEL, Enum.Material.Metal)
+			part(folder, "OutboardCap", V(1.48, 0.45, 1.88), base * CFrame.new(sx, 2.75, 2.4), RED, Enum.Material.SmoothPlastic)
+		end
+		return addPrompt(console, "Boost Bridge", "⚓ Marina Helm", "MarinaHelm")
+
+	elseif kind == "ScrapCompactor" then
+		hazardPad(folder, base, 8.2, 7.6, false)
+		local body = part(folder, "HopperBody", V(5.6, 3.2, 4.6), base * CFrame.new(0, 1.9, 0), STEEL, Enum.Material.Metal)
+		part(folder, "IntakeGlow", V(4.4, 0.35, 3.4), base * CFrame.new(0, 3.55, 0), AMBER, Enum.Material.Neon, nil, false)
+		-- Dual toothed crusher rollers (tagged SpinPart for client animation)
+		for _, sz in { -0.85, 0.85 } do
+			local roller = part(folder, "CrusherRoller", V(4.2, 1.1, 1.1), base * CFrame.new(0, 3.9, sz), BRIGHT_STEEL, Enum.Material.Metal, Enum.PartType.Cylinder, false)
+			roller:SetAttribute("SpinAxis", "X")
+		end
+		part(folder, "ChuteGuard", V(6.0, 1.1, 0.35), base * CFrame.new(0, 4.1, -2.3), HAZARD_Y, Enum.Material.Metal, nil, false)
+		part(folder, "ChuteBack", V(6.0, 1.1, 0.35), base * CFrame.new(0, 4.1, 2.3), HAZARD_Y, Enum.Material.Metal, nil, false)
+		return addPrompt(body, "Shred Junk", "⚙️ Scrap Compactor", "ScrapCompactor")
+
+	elseif kind == "BlueprintBoard" then
+		hazardPad(folder, base, 8.2, 4.8, false)
+		for _, sx in { -3.2, 3.2 } do
+			part(folder, "Post", V(0.55, 6.6, 0.55), base * CFrame.new(sx, 3.5, 0), DARK_STEEL, Enum.Material.Metal)
+		end
+		local board = part(folder, "Board", V(7.4, 4.4, 0.45), base * CFrame.new(0, 4.5, 0), WOOD_DARK, Enum.Material.WoodPlanks)
+		part(folder, "Roof", V(8.2, 0.45, 2.2), base * CFrame.new(0, 6.95, 0) * CFrame.Angles(math.rad(-14), 0, 0), NAVY, Enum.Material.Metal)
+		local sg = Instance.new("SurfaceGui")
+		sg.Name = "BlueprintGui"
+		sg.Face = Enum.NormalId.Front
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 36
+		sg.LightInfluence = 0
+		sg.Parent = board
+		local bg = Instance.new("Frame")
+		bg.Size = UDim2.fromScale(1, 1)
+		bg.BackgroundColor3 = RGB(24, 58, 96)
+		bg.Parent = sg
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "Status"
+		lbl.BackgroundTransparency = 1
+		lbl.Position = UDim2.fromScale(0.05, 0.08)
+		lbl.Size = UDim2.fromScale(0.9, 0.84)
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextScaled = true
+		lbl.TextWrapped = true
+		lbl.TextColor3 = HAZARD_Y
+		lbl.Text = `📋 SUNNY BAY BARGE\nRAFT LEVEL {raftLevel} / 10\nInteract to Upgrade!`
+		lbl.Parent = bg
+		return addPrompt(board, "Upgrade Raft", "📋 Blueprint Board", "BlueprintBoard")
+
+	elseif kind == "GalleyTripod" then
+		hazardPad(folder, base, 7.2, 7.2, true)
+		local ring = part(folder, "FireRing", V(0.75, 4.2, 4.2), base * CFrame.new(0, 0.65, 0) * CFrame.Angles(0, 0, math.rad(90)), DARK_STEEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+		local embers = part(folder, "Embers", V(0.4, 3.0, 3.0), base * CFrame.new(0, 0.82, 0) * CFrame.Angles(0, 0, math.rad(90)), AMBER, Enum.Material.Neon, Enum.PartType.Cylinder, false)
+		local fire = Instance.new("Fire")
+		fire.Size = 3.2
+		fire.Heat = 6
+		fire.Color = RGB(255, 138, 38)
+		fire.SecondaryColor = RGB(255, 224, 96)
+		fire.Parent = embers
+		local smoke = Instance.new("Smoke")
+		smoke.Size = 1.6
+		smoke.RiseVelocity = 3
+		smoke.Opacity = 0.28
+		smoke.Parent = embers
+		for i = 0, 2 do
+			local a = math.rad(i * 120)
+			part(folder, "Leg", V(0.28, 6.2, 0.28), base * CFrame.new(math.sin(a) * 1.4, 3.1, math.cos(a) * 1.4) * CFrame.Angles(math.cos(a) * -0.35, 0, math.sin(a) * 0.35), DARK_STEEL, Enum.Material.Metal, nil, false)
+		end
+		part(folder, "Pot", V(2.0, 1.8, 2.0), base * CFrame.new(0, 2.75, 0), DARK_STEEL, Enum.Material.Metal, Enum.PartType.Ball, false)
+		return addPrompt(ring, "Cook Ration", "🍲 Galley Grill Tripod", "GalleyTripod")
+
+	elseif kind == "CargoContainer" then
+		hazardPad(folder, base, 10.6, 8.2, false)
+		local main = part(folder, "ContainerBody", V(9.6, 6.2, 6.8), base * CFrame.new(0, 3.4, 0), GREEN, Enum.Material.CorrodedMetal)
+		for x = -4.2, 4.2, 1.2 do
+			part(folder, "Rib", V(0.35, 5.8, 7.0), base * CFrame.new(x, 3.4, 0), RGB(34, 102, 56), Enum.Material.Metal, nil, false)
+		end
+		-- Double cargo doors with steel lock bars
+		for _, sx in { -1.6, 1.6 } do
+			part(folder, "DoorBar", V(0.22, 5.4, 0.22), base * CFrame.new(sx, 3.4, -3.52), BRIGHT_STEEL, Enum.Material.Metal, nil, false)
+		end
+		part(folder, "LabelPlate", V(4.2, 1.1, 0.14), base * CFrame.new(0, 5.4, -3.52), HAZARD_Y, Enum.Material.Metal, nil, false)
+		return addPrompt(main, "Crew Storage", "📦 Green Cargo Container", "CargoContainer")
+
+	elseif kind == "CrewBunk" then
+		hazardPad(folder, base, 9.2, 6.2, false)
+		for _, sx in { -3.8, 3.8 } do
+			for _, sz in { -2.2, 2.2 } do
+				part(folder, "BunkPost", V(0.4, 6.4, 0.4), base * CFrame.new(sx, 3.5, sz), BLUE, Enum.Material.Metal)
+			end
+		end
+		local lower = part(folder, "LowerBunk", V(7.6, 0.45, 4.4), base * CFrame.new(0, 1.7, 0), BLUE, Enum.Material.Metal)
+		part(folder, "LowerMattress", V(7.0, 0.55, 3.8), base * CFrame.new(0, 2.15, 0), WHITE, Enum.Material.Fabric)
+		part(folder, "LowerPillow", V(1.6, 0.4, 2.6), base * CFrame.new(-2.4, 2.55, 0), CYAN, Enum.Material.Fabric)
+		part(folder, "UpperBunk", V(7.6, 0.45, 4.4), base * CFrame.new(0, 4.6, 0), BLUE, Enum.Material.Metal)
+		part(folder, "UpperMattress", V(7.0, 0.55, 3.8), base * CFrame.new(0, 5.05, 0), WHITE, Enum.Material.Fabric)
+		part(folder, "UpperPillow", V(1.6, 0.4, 2.6), base * CFrame.new(-2.4, 5.45, 0), AMBER, Enum.Material.Fabric)
+		return addPrompt(lower, "Rest & Heal", "🛏️ Blue Steel Crew Bunk", "CrewBunk")
+
+	elseif kind == "VehicleSlipway" then
+		hazardPad(folder, base, 10.6, 10.6, false)
+		local mast = part(folder, "CraneMast", V(1.5, 9.2, 1.5), base * CFrame.new(-3.4, 4.9, 3.2), HAZARD_Y, Enum.Material.Metal)
+		part(folder, "CraneBoom", V(1.1, 1.1, 9.4), base * CFrame.new(-1.0, 9.2, 0.4) * CFrame.Angles(math.rad(-10), math.rad(-24), 0), HAZARD_Y, Enum.Material.Metal)
+		part(folder, "Cable", V(0.16, 4.2, 0.16), base * CFrame.new(0.8, 7.6, -2.4), DARK_STEEL, Enum.Material.Metal, nil, false)
+		part(folder, "Hook", V(0.85, 0.85, 0.4), base * CFrame.new(0.8, 5.2, -2.4), RED, Enum.Material.Metal, nil, false)
+		part(folder, "Beacon", V(0.75, 0.75, 0.75), base * CFrame.new(-3.4, 9.8, 3.2), AMBER, Enum.Material.Neon, Enum.PartType.Ball, false)
+		return addPrompt(mast, "Recall / Launch Vehicle", "🏗️ Yellow Marina Crane", "VehicleSlipway")
+
+	elseif kind == "RadarTower" then
+		hazardPad(folder, base, 8.6, 8.6, false)
+		-- Red-and-white Coast Guard steel lattice tower
+		for i = 0, 3 do
+			local y = 1.6 + i * 2.5
+			local w = 3.2 - i * 0.45
+			local col = if i % 2 == 0 then RED else WHITE
+			for _, sx in { -w / 2, w / 2 } do
+				for _, sz in { -w / 2, w / 2 } do
+					part(folder, "TowerLeg", V(0.38, 2.6, 0.38), base * CFrame.new(sx, y, sz + 1.4), col, Enum.Material.Metal)
+				end
+			end
+			part(folder, "Ring", V(w + 0.3, 0.3, w + 0.3), base * CFrame.new(0, y + 1.1, 1.4), col, Enum.Material.Metal, nil, false)
+		end
+		-- Continuously spinning radar dish at top
+		local dish = part(folder, "RadarDish", V(4.8, 1.5, 0.45), base * CFrame.new(0, 11.4, 1.4), WHITE, Enum.Material.Metal, nil, false)
+		dish:SetAttribute("SpinAxis", "Y")
+		-- Glowing tactical Bay Map Table at base
+		local tableTop = part(folder, "MapTable", V(5.0, 2.8, 3.2), base * CFrame.new(0, 1.7, -2.1), DARK_STEEL, Enum.Material.Metal)
+		part(folder, "BayMonitor", V(4.4, 0.16, 2.6), base * CFrame.new(0, 3.16, -2.1), CYAN, Enum.Material.Neon, nil, false)
+		return addPrompt(tableTop, "Scan Sunny Bay", "📡 Coast Guard Radar Tower", "RadarTower")
+
+	elseif kind == "MarinaGenerator" then
+		hazardPad(folder, base, 8.4, 8.4, true)
+		local core = part(folder, "GenEngine", V(4.2, 4.4, 3.6), base * CFrame.new(0, 2.5, 0), RED, Enum.Material.Metal)
+		part(folder, "Derrick", V(1.6, 8.8, 1.6), base * CFrame.new(0, 4.7, 0.6), RED, Enum.Material.Metal)
+		part(folder, "PowerCore", V(1.3, 2.6, 1.3), base * CFrame.new(0, 3.0, -1.6), LIME, Enum.Material.Neon, Enum.PartType.Cylinder, false)
+		part(folder, "Exhaust", V(0.65, 3.2, 0.65), base * CFrame.new(1.6, 6.2, 0.8), DARK_STEEL, Enum.Material.Metal, Enum.PartType.Cylinder, false)
+		for _, sx in { -2.8, 2.8 } do
+			part(folder, "FuelDrum", V(1.8, 1.4, 1.4), base * CFrame.new(sx, 1.25, -1.2) * CFrame.Angles(0, 0, math.rad(90)), HAZARD_Y, Enum.Material.Metal, Enum.PartType.Cylinder)
+		end
+		return addPrompt(core, "Toggle Generator", "⚡ Marina Generator Rig", "MarinaGenerator")
+
+	elseif kind == "BoathouseCabin" then
+		hazardPad(folder, base, 11.4, 11.4, false)
+		-- Enclosed white-and-navy coastal shelter with windows, doorway & exterior ladder to 2nd deck
+		part(folder, "BackWall", V(10.4, 8.2, 0.6), base * CFrame.new(0, 4.4, 4.9), WHITE, Enum.Material.WoodPlanks)
+		part(folder, "LeftWall", V(0.6, 8.2, 10.4), base * CFrame.new(-4.9, 4.4, 0), WHITE, Enum.Material.WoodPlanks)
+		part(folder, "RightWall", V(0.6, 8.2, 10.4), base * CFrame.new(4.9, 4.4, 0), WHITE, Enum.Material.WoodPlanks)
+		-- Front doorway frame
+		part(folder, "FrontL", V(3.2, 8.2, 0.6), base * CFrame.new(-3.6, 4.4, -4.9), WHITE, Enum.Material.WoodPlanks)
+		part(folder, "FrontR", V(3.2, 8.2, 0.6), base * CFrame.new(3.6, 4.4, -4.9), WHITE, Enum.Material.WoodPlanks)
+		part(folder, "DoorHeader", V(4.2, 2.0, 0.6), base * CFrame.new(0, 7.5, -4.9), NAVY, Enum.Material.Metal)
+		-- Navy coastal roof (walkable 2nd-deck shelter top)
+		local roof = part(folder, "CabinRoof", V(11.4, 0.65, 11.4), base * CFrame.new(0, 8.8, 0), NAVY, Enum.Material.Metal)
+		-- Reinforced side windows
+		for _, sx in { -5.18, 5.18 } do
+			local win = part(folder, "Window", V(0.2, 2.4, 4.2), base * CFrame.new(sx, 4.8, 0), CYAN, Enum.Material.Glass, nil, false)
+			win.Transparency = 0.35
+		end
+		-- Exterior truss ladder on right side up to roof / 2nd deck
+		local truss = Instance.new("TrussPart")
+		truss.Name = "RoofLadder"
+		truss.Size = V(2, 8.6, 2)
+		truss.CFrame = base * CFrame.new(5.6, 4.5, -2.8)
+		truss.Color = HAZARD_Y
+		truss.Material = Enum.Material.Metal
+		truss.Anchored = true
+		truss.Parent = folder
+		return addPrompt(roof, "Toggle Shelter Light", "🏠 Armored Boathouse Cabin", "BoathouseCabin")
+
+	elseif kind == "ArmoryBench" then
+		hazardPad(folder, base, 8.6, 6.2, false)
+		local bench = part(folder, "BenchBody", V(7.4, 3.0, 3.6), base * CFrame.new(0, 1.8, 0), DARK_STEEL, Enum.Material.Metal)
+		part(folder, "BenchTop", V(7.8, 0.35, 4.0), base * CFrame.new(0, 3.45, 0), HAZARD_Y, Enum.Material.DiamondPlate)
+		part(folder, "Pegboard", V(7.4, 3.2, 0.3), base * CFrame.new(0, 5.2, 1.65), STEEL, Enum.Material.Metal)
+		part(folder, "BlorpDock", V(1.8, 0.75, 1.6), base * CFrame.new(2.0, 3.95, 0), LIME, Enum.Material.Neon, nil, false)
+		part(folder, "AmmoCrate", V(2.0, 1.2, 1.4), base * CFrame.new(-2.1, 4.2, -0.2), GREEN, Enum.Material.Metal)
+		return addPrompt(bench, "Craft Ammo / Upgrade", "🔫 Armory Workbench", "ArmoryBench")
+
+	elseif kind == "HarpoonTurret" or kind == "PlasmaTurret" then
+		local isPlasma = kind == "PlasmaTurret"
+		hazardPad(folder, base, 6.6, 6.6, true)
+		local ped = part(folder, "TurretBase", V(2.4, 2.6, 2.4), base * CFrame.new(0, 1.6, 0), DARK_STEEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+		local head = part(folder, "TurretHead", V(2.2, 1.6, 2.6), base * CFrame.new(0, 3.6, 0), if isPlasma then NAVY else STEEL, Enum.Material.Metal)
+		head:SetAttribute("TurretPivot", base * CFrame.new(0, 3.6, 0))
+		part(folder, "Barrel", V(0.55, 0.55, 4.4), head.CFrame * CFrame.new(0, 0.1, -2.6), if isPlasma then LIME else BRIGHT_STEEL, if isPlasma then Enum.Material.Neon else Enum.Material.Metal, nil, false)
+		part(folder, "Optic", V(0.65, 0.65, 0.4), head.CFrame * CFrame.new(0, 0.95, -0.8), if isPlasma then CYAN else AMBER, Enum.Material.Neon, Enum.PartType.Ball, false)
+		return addPrompt(ped, "Toggle Auto-Turret", if isPlasma then "⚡ Plasma Turret" else "🔱 Harpoon Turret", kind)
+	end
+
+	return nil
+end
+
+return StationModels

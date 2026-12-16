@@ -30,6 +30,7 @@
 -- bag, the raft removed: foldIntoCrew); a leader left without a raft gets a fresh starter raft.
 
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -39,6 +40,7 @@ local RaftSpots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
 local DecorLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DecorLook"))
 local TrophyLook = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TrophyLook"))
+local StationModels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationModels"))
 local CrewService = require(script.Parent:WaitForChild("CrewService")) -- requires RaftService lazily: no cycle
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 
@@ -1014,6 +1016,142 @@ local function buildAddon(raft: Model, piece: BasePart)
 		local handle = addonPart(folder, Vector3.new(0.45, 0.1, 0.14), blade.CFrame * CFrame.new(0.66, 0.02, 0), Color3.fromRGB(60, 40, 28))
 		handle.Material = Enum.Material.Wood
 		handle.CanCollide, handle.CanQuery = false, false
+	elseif info.Station and StationModels.IsStation(kind) then
+		local toCore = Vector3.new(-gx, 0, -gz)
+		local face = if toCore.Magnitude > 0 then CFrame.lookAt(Vector3.zero, toCore) else CFrame.identity
+		local rLv = tonumber(raft:GetAttribute("RaftLevel")) or 1
+		local prompt = StationModels.Build(folder, kind, base * face, rLv)
+		if kind == "MarinaGenerator" and raft:GetAttribute("GeneratorOnline") == nil then
+			raft:SetAttribute("GeneratorOnline", true)
+		end
+		if info.Turret and piece:GetAttribute("TurretEnabled") == nil then
+			piece:SetAttribute("TurretEnabled", true)
+		end
+		if prompt then
+			prompt.Triggered:Connect(function(plr: Player)
+				if not CanAct.Check(plr) then
+					return
+				end
+				if RaftService.GetPlayRaft(plr) ~= raft then
+					return
+				end
+				if kind == "BlueprintBoard" then
+					local cur = tonumber(raft:GetAttribute("RaftLevel")) or 1
+					if cur >= Config.RAFT_PROGRESSION.MaxLevel then
+						return
+					end
+					local nextLv = cur + 1
+					local cost = Config.RAFT_PROGRESSION.Costs[nextLv]
+					if not cost then
+						return
+					end
+					local SupplyBenchService = require(script.Parent:WaitForChild("SupplyBenchService")) :: any
+					for item, need in cost do
+						if InventoryService.Get(plr, item) + SupplyBenchService.Count(raft, item) < need then
+							return
+						end
+					end
+					for item, need in cost do
+						local fromBag = math.min(need, InventoryService.Get(plr, item))
+						if fromBag > 0 then
+							InventoryService.Remove(plr, item, fromBag)
+						end
+						if need > fromBag then
+							SupplyBenchService.Take(raft, item, need - fromBag)
+						end
+					end
+					raft:SetAttribute("RaftLevel", nextLv)
+					for _, d in raft:GetDescendants() do
+						if d:IsA("TextLabel") and d.Name == "Status" and d.Parent and d.Parent.Parent and d.Parent.Parent.Name == "BlueprintGui" then
+							d.Text = `📋 SUNNY BAY BARGE\nRAFT LEVEL {nextLv} / {Config.RAFT_PROGRESSION.MaxLevel}\n{if nextLv >= Config.RAFT_PROGRESSION.MaxLevel then "MAX LEVEL!" else "Interact to Upgrade!"}`
+						end
+					end
+				elseif kind == "MarinaHelm" then
+					local cur = tonumber(raft:GetAttribute("RaftLevel")) or 1
+					local boost = not (raft:GetAttribute("BridgeCruise") == true)
+					raft:SetAttribute("BridgeCruise", boost)
+					raft:SetAttribute("RaftSpeedMult", if boost then (1 + cur * 0.08) else 1)
+				elseif kind == "ScrapCompactor" then
+					if InventoryService.Get(plr, "Junk") >= 2 then
+						InventoryService.Remove(plr, "Junk", 2)
+						InventoryService.Add(plr, "Scrap", 2)
+						InventoryService.Add(plr, "Plank", 2)
+						InventoryService.Add(plr, "Coins", 5)
+					elseif InventoryService.Get(plr, "Plastic") >= 2 then
+						InventoryService.Remove(plr, "Plastic", 2)
+						InventoryService.Add(plr, "Scrap", 2)
+					end
+				elseif kind == "GalleyTripod" then
+					for _, fish in { "Sardine", "Mackerel", "Catfish", "Sheepshead", "Pompano" } do
+						if InventoryService.Get(plr, fish) >= 1 then
+							InventoryService.Remove(plr, fish, 1)
+							InventoryService.Add(plr, "Stew", 1)
+							break
+						end
+					end
+				elseif kind == "CargoContainer" then
+					local SupplyBenchService = require(script.Parent:WaitForChild("SupplyBenchService")) :: any
+					for _, mat in { "Plank", "Scrap", "Plastic", "Rope" } do
+						local n = math.min(5, InventoryService.Get(plr, mat))
+						if n > 0 then
+							InventoryService.Remove(plr, mat, n)
+							SupplyBenchService.Add(raft, mat, n)
+						end
+					end
+				elseif kind == "CrewBunk" then
+					local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+					if hum and hum.Health > 0 then
+						hum.Health = hum.MaxHealth
+					end
+					plr:SetAttribute("Hunger", 100)
+					plr:SetAttribute("Stamina", 100)
+					plr:SetAttribute("RespawnOnRaft", true)
+				elseif kind == "VehicleSlipway" then
+					local BoatService = require(script.Parent:WaitForChild("BoatService")) :: any
+					local order = { "MilitaryTank", "Airboat", "JetSki", "Dinghy" }
+					local pickedKind: string? = nil
+					for _, bk in order do
+						if InventoryService.Get(plr, bk) > 0 then
+							pickedKind = bk
+							break
+						end
+					end
+					if pickedKind then
+						local spawnCF = piece.CFrame * CFrame.new(0, 2.5, -18)
+						BoatService.OwnerSpawn(plr, pickedKind, spawnCF)
+					end
+				elseif kind == "RadarTower" then
+					raft:SetAttribute("RadarActive", true)
+					raft:SetAttribute("RadarPulseAt", os.time())
+				elseif kind == "MarinaGenerator" then
+					local online = raft:GetAttribute("GeneratorOnline") ~= false
+					raft:SetAttribute("GeneratorOnline", not online)
+				elseif kind == "BoathouseCabin" then
+					local roof = folder:FindFirstChild("CabinRoof")
+					if roof and roof:IsA("BasePart") then
+						local pl = roof:FindFirstChildOfClass("PointLight")
+						if pl then
+							pl.Enabled = not pl.Enabled
+						else
+							local l = Instance.new("PointLight")
+							l.Color = Color3.fromRGB(255, 224, 155)
+							l.Range = 24
+							l.Brightness = 1.6
+							l.Parent = roof
+						end
+					end
+				elseif kind == "ArmoryBench" then
+					if InventoryService.Get(plr, "Scrap") >= 3 then
+						InventoryService.Remove(plr, "Scrap", 3)
+						local wt = tonumber(plr:GetAttribute("WeaponTier")) or 1
+						plr:SetAttribute("WeaponTier", math.min(wt + 1, 5))
+					end
+				elseif info.Turret then
+					local en = piece:GetAttribute("TurretEnabled") ~= false
+					piece:SetAttribute("TurretEnabled", not en)
+				end
+			end)
+		end
 	elseif info.Decor then
 		-- B-AI: a decoration (DecorLook), turned to face the raft's core so it shows off to the crew
 		local toCore = Vector3.new(-gx, 0, -gz)
@@ -1295,8 +1433,8 @@ local function addon(player: Player, raft: Model, x: number, z: number, kind: an
 	if not piece then
 		return false, "no piece"
 	end
-	-- Upper floors take structural and decorative add-ons; powered raft systems stay on level 1.
-	if lv > 1 and not (info.Edge or info.Stairs or info.Decor or info.Trophy or info.Height ~= nil or info.Upper or info.Flag) then
+	-- Upper floors take structural, decorative, and UpperAllowed add-ons (Turrets & Marina Helm); other powered systems stay on level 1.
+	if lv > 1 and not (info.Edge or info.Stairs or info.Decor or info.Trophy or info.Height ~= nil or info.Upper or info.Flag or info.UpperAllowed) then
 		return false, "goes on the bottom floor"
 	end
 	if TALL_ADDON[kind] and pieceAt(raft, x, z, lv + 1) then
@@ -2165,6 +2303,110 @@ function RaftService.Start()
 				foldIntoCrew(member)
 			end
 		end)
+	end)
+	-- Server-authoritative Auto-Turret targeting/firing loop (HarpoonTurret & PlasmaTurret) + spinning station parts
+	task.spawn(function()
+		local lastFire: { [BasePart]: number } = {}
+		local HOSTILE_TAGS = { "Mimic", "Raider", "Alien", "Boss", "BossMinion", "UpdateBoss", "Gator", "Iguana" }
+		local function findNearestHostile(origin: Vector3, maxRange: number): (Model?, BasePart?, Humanoid?)
+			local bestM: Model? = nil
+			local bestPart: BasePart? = nil
+			local bestHum: Humanoid? = nil
+			local bestDist = maxRange
+			for _, tag in HOSTILE_TAGS do
+				for _, inst in CollectionService:GetTagged(tag) do
+					if inst:IsA("Model") then
+						local hum = inst:FindFirstChildOfClass("Humanoid")
+						local hrp = inst:FindFirstChild("HumanoidRootPart") or inst.PrimaryPart
+						if hum and hum.Health > 0 and hrp and hrp:IsA("BasePart") then
+							local d = (hrp.Position - origin).Magnitude
+							if d < bestDist then
+								bestDist, bestM, bestPart, bestHum = d, inst, hrp, hum
+							end
+						end
+					end
+				end
+			end
+			return bestM, bestPart, bestHum
+		end
+		while true do
+			task.wait(0.25)
+			local now = os.clock()
+			for _, r in raftsFolder:GetChildren() do
+				if not r:IsA("Model") then
+					continue
+				end
+				if r:GetAttribute("RaftLevel") == nil then
+					r:SetAttribute("RaftLevel", 1)
+				end
+				-- Spin RadarDish & CrusherRoller parts smoothly
+				for _, d in r:GetDescendants() do
+					if d:IsA("BasePart") then
+						local ax = d:GetAttribute("SpinAxis")
+						if ax == "Y" then
+							d.CFrame = d.CFrame * CFrame.Angles(0, 0.35, 0)
+						elseif ax == "X" then
+							d.CFrame = d.CFrame * CFrame.Angles(0.55, 0, 0)
+						end
+					end
+				end
+				if r:GetAttribute("GeneratorOnline") == false then
+					continue
+				end
+				-- Check all placed Auto-Turrets on 1st and upper decks
+				local pieces: { Instance } = r:GetChildren()
+				local ups = r:FindFirstChild("Levels")
+				if ups then
+					for _, u in ups:GetChildren() do
+						table.insert(pieces, u)
+					end
+				end
+				for _, p in pieces do
+					if not p:IsA("BasePart") then
+						continue
+					end
+					local kind = p:GetAttribute("Addon")
+					local stat = if typeof(kind) == "string" then (Config.TURRET_STATS :: any)[kind] else nil
+					if not stat or p:GetAttribute("TurretEnabled") == false then
+						continue
+					end
+					local folder = p:FindFirstChild("AddonParts")
+					local head = folder and folder:FindFirstChild("TurretHead")
+					local barrel = folder and folder:FindFirstChild("Barrel")
+					if not (head and head:IsA("BasePart")) then
+						continue
+					end
+					local pivot = head:GetAttribute("TurretPivot")
+					local origin = if typeof(pivot) == "CFrame" then pivot.Position else head.Position
+					local _, targetPart, targetHum = findNearestHostile(origin, stat.Range)
+					if targetPart and targetHum then
+						local aimCF = CFrame.lookAt(origin, targetPart.Position)
+						head.CFrame = aimCF
+						if barrel and barrel:IsA("BasePart") then
+							barrel.CFrame = aimCF * CFrame.new(0, 0.1, -2.6)
+						end
+						if now - (lastFire[p] or 0) >= stat.Cooldown then
+							lastFire[p] = now
+							targetHum:TakeDamage(stat.Damage)
+							-- Brief glowing tracer beam VFX
+							local dist = (targetPart.Position - origin).Magnitude
+							local beam = Instance.new("Part")
+							beam.Name = "TurretTracer"
+							beam.Anchored = true
+							beam.CanCollide = false
+							beam.CanQuery = false
+							beam.CanTouch = false
+							beam.Material = Enum.Material.Neon
+							beam.Color = stat.BeamColor
+							beam.Size = Vector3.new(0.24, 0.24, dist)
+							beam.CFrame = CFrame.lookAt(origin, targetPart.Position) * CFrame.new(0, 0, -dist / 2)
+							beam.Parent = workspace
+							Debris:AddItem(beam, 0.14)
+						end
+					end
+				end
+			end
+		end
 	end)
 	-- B-AI: decoration meshes load in the background; decorations placed before that are redrawn with the mesh.
 	task.spawn(function()

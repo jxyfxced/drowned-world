@@ -253,7 +253,7 @@ local function updateHover()
 			free = level < LEVELS.Max and pieceAt(raft, x, z, level + 1) == nil
 		end
 		if free and level > 1 and addonKind and not (addonInfo and (addonInfo.Edge or addonInfo.Stairs or addonInfo.Decor
-			or addonInfo.Trophy or addonInfo.Height ~= nil or addonInfo.Upper or addonInfo.Flag)) then
+			or addonInfo.Trophy or addonInfo.Height ~= nil or addonInfo.Upper or addonInfo.Flag or addonInfo.UpperAllowed)) then
 			free = false -- powered raft systems stay on the water floor
 		end
 		color = if free then Color3.fromRGB(255, 170, 60) else Color3.fromRGB(240, 80, 70)
