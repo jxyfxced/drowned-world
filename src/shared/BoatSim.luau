@@ -240,11 +240,45 @@ function BoatSim.Blocked(model: Instance, from: Vector3, dir: Vector3, dist: num
 	return nil
 end
 
+-- For amphibious vehicles (MilitaryTank): find the rideable surface height at `at` (water or beach/land <= seaY + maxClimb).
+-- Returns (surfaceY, onLand). If terrain/ground is too steep/high (> seaY + maxClimb), returns (nil, true) = blocked.
+function BoatSim.SurfaceY(at: Vector3, seaY: number, maxClimb: number): (number?, boolean)
+	downParams.FilterDescendantsInstances = skipList()
+	for _ = 1, 6 do
+		local hit = workspace:Raycast(Vector3.new(at.X, seaY + maxClimb + 8, at.Z), Vector3.new(0, -(maxClimb + 24), 0), downParams)
+		if not hit then
+			return seaY, false
+		elseif hit.Instance == workspace.Terrain then
+			if hit.Material == Enum.Material.Water then
+				return seaY, false
+			end
+			if hit.Position.Y <= seaY + maxClimb then
+				return math.max(seaY, hit.Position.Y), hit.Position.Y > seaY - 0.35
+			end
+			return nil, true
+		elseif hit.Instance.CanCollide then
+			if bottomY(hit.Instance :: BasePart) >= seaY + Config.BOAT_HANDLING.Headroom then
+				downParams:AddToFilter(hit.Instance) -- overhead bridge/causeway
+			elseif hit.Position.Y <= seaY + maxClimb then
+				return math.max(seaY, hit.Position.Y), hit.Position.Y > seaY - 0.35
+			else
+				return nil, true
+			end
+		else
+			downParams:AddToFilter(hit.Instance)
+		end
+	end
+	return seaY, false
+end
+
 -- The free() Step wants: nothing in the way and open water just past the nose (the shore's normal is "back").
 -- city: optional, the server's boats only: the levee and pillar boxes (CityObstacles) the server has no parts for.
-function BoatSim.Free(model: Instance, seaY: number, city: (() -> { any }?)?): Free
+-- amphibious: true for MilitaryTank (floats on open water AND drives smoothly onto shallow/land beaches).
+function BoatSim.Free(model: Instance, seaY: number, city: (() -> { any }?)?, amphibious: boolean?): Free
+	local maxClimb = (Config.MILITARY_TANK and Config.MILITARY_TANK.MaxClimb) or 14
 	return function(nose: Vector3, dir: Vector3, dist: number): Vector3?
-		local wall = BoatSim.Blocked(model, nose, dir, dist)
+		local checkFrom = if amphibious then nose + Vector3.new(0, 1.4, 0) else nose
+		local wall = BoatSim.Blocked(model, checkFrom, dir, dist)
 		if wall then
 			return wall
 		end
@@ -256,6 +290,13 @@ function BoatSim.Free(model: Instance, seaY: number, city: (() -> { any }?)?): F
 			end
 		end
 		local tip = nose + dir * (dist - 1.2)
+		if amphibious then
+			local sy = BoatSim.SurfaceY(tip, seaY, maxClimb)
+			if sy == nil then
+				return -dir -- cliff or structure taller than MaxClimb
+			end
+			return nil
+		end
 		if not BoatSim.OpenWater(tip, seaY) then
 			-- a low shore: guess its slant from which side still has water, so a glancing touch only slides along
 			local side = Vector3.new(-dir.Z, 0, dir.X)
@@ -280,6 +321,17 @@ function BoatSim.Pose(s: State, info: any, now: number, seaY: number): CFrame
 	local fwd = s.vel:Dot(fwdDir)
 	local speedFrac = math.clamp(math.abs(fwd) / info.Speed, 0, 1)
 	local px, pz = s.pos.X, s.pos.Z
+	if info.Amphibious then
+		local T = Config.MILITARY_TANK
+		local sy, onLand = BoatSim.SurfaceY(s.pos, seaY - 0.35, T.MaxClimb)
+		local baseY = if onLand and sy then (sy + T.GroundOffset) else (seaY + T.WaterlineOffset)
+		local bobScale = if onLand then 0 else 0.55
+		local swell = (math.sin(now * 1.4 + px * 0.03) * 0.14 + math.sin(now * 0.8 + pz * 0.04) * 0.07) * bobScale
+		local pitch = (math.sin(now * 1.0 + pz * 0.03) * 0.018 * bobScale)
+			+ (if not onLand then speedFrac * 0.03 * (if fwd >= 0 then 1 else -1) else 0)
+		local roll = (math.sin(now * 1.1 + px * 0.03) * 0.02 * bobScale) + s.roll * (if onLand then 0.2 else 0.5)
+		return CFrame.new(px, baseY + swell, pz) * CFrame.Angles(0, s.yaw, 0) * CFrame.Angles(pitch, 0, roll)
+	end
 	-- slow swell, plus quick small slaps on the chop when going fast (planing)
 	local swell = math.sin(now * 1.6 + px * 0.04) * 0.16 + math.sin(now * 0.9 + pz * 0.05) * 0.08
 	local chop = math.sin(now * 9 + px * 0.3) * 0.06 * speedFrac

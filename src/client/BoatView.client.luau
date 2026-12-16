@@ -25,6 +25,8 @@ local HULL_Y = Config.RAFT_DECK_Y + 0.35
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local stateEvent = remotes:WaitForChild("BoatState") :: UnreliableRemoteEvent
 local driveEvent = remotes:WaitForChild("BoatDrive") :: UnreliableRemoteEvent
+local tankTurretEvent = remotes:WaitForChild("TankTurret") :: UnreliableRemoteEvent
+local tankFireEvent = remotes:WaitForChild("TankFire") :: RemoteEvent
 
 type Snap = { pos: Vector3, yaw: number, vel: Vector3, yawRate: number, thr: number, steer: number, bumpAt: number, t: number }
 type View = {
@@ -43,6 +45,10 @@ type View = {
 	blurT: number,
 	hull: BasePart?,
 	blades: { { part: BasePart, offset: CFrame } },
+	turretPivot: CFrame?,
+	turretParts: { { part: BasePart, offset: CFrame } },
+	turretYaw: number,
+	turretSentAt: number,
 	welds: { [Weld]: CFrame },
 	sentAt: number,
 	lastBump: number,
@@ -85,10 +91,14 @@ local function viewOf(model: Model): View?
 		blurT = 1,
 		hull = model.PrimaryPart,
 		blades = {},
+		turretPivot = nil,
+		turretParts = {},
+		turretYaw = tonumber(model:GetAttribute("TurretYaw")) or 0,
+		turretSentAt = 0,
 		welds = {},
 		sentAt = 0,
 		lastBump = 0,
-		free = BoatSim.Free(model, HULL_Y - 0.35),
+		free = BoatSim.Free(model, HULL_Y - 0.35, nil, info.Amphibious == true),
 		wake = model.PrimaryPart:FindFirstChild("Wake", true) :: ParticleEmitter?,
 		sprayL = model.PrimaryPart:FindFirstChild("SprayL", true) :: ParticleEmitter?,
 		sprayR = model.PrimaryPart:FindFirstChild("SprayR", true) :: ParticleEmitter?,
@@ -107,6 +117,22 @@ local function viewOf(model: Model): View?
 		for _, d in model:GetChildren() do
 			if d:IsA("BasePart") and (d.Name == "Blade" or d.Name == "PropHub" or d.Name == "PropBlur") then
 				table.insert(new.blades, { part = d, offset = axisWorld:ToObjectSpace(d.CFrame) })
+			end
+		end
+	end
+	-- Amphibious MilitaryTank articulated turret parts (works with procedural PBR fallback & imported FBX turret meshes)
+	if model:GetAttribute("Boat") == "MilitaryTank" then
+		local tPivot = CFrame.new(0, 2.35, 0.2)
+		new.turretPivot = tPivot
+		local pivotWorld = pivot * tPivot
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and not d:IsA("Seat") and not d:IsA("VehicleSeat") then
+				local lname = string.lower(d.Name)
+				if lname:find("turret") or lname:find("barrel") or lname:find("muzzle") or lname:find("hatch") or lname:find("cannon") then
+					if d.Name ~= "TurretRing" then
+						table.insert(new.turretParts, { part = d, offset = pivotWorld:ToObjectSpace(d.CFrame) })
+					end
+				end
 			end
 		end
 	end
@@ -169,6 +195,17 @@ local function place(v: View)
 		local turned = cf * axis * CFrame.Angles(0, 0, v.spin)
 		for _, bl in v.blades do
 			bl.part.CFrame = turned * bl.offset
+		end
+	end
+	if v.turretPivot and #v.turretParts > 0 then
+		local firedAt = tonumber(v.model:GetAttribute("CannonFiredAt")) or 0
+		local sinceFire = workspace:GetServerTimeNow() - firedAt
+		local recoil = if sinceFire >= 0 and sinceFire < 0.32 then math.sin((1 - sinceFire / 0.32) * math.pi) * 0.75 else 0
+		local turretWorld = cf * v.turretPivot * CFrame.Angles(0, v.turretYaw, 0) * CFrame.new(0, 0, recoil)
+		for _, tp in v.turretParts do
+			if tp.part.Parent then
+				tp.part.CFrame = turretWorld * tp.offset
+			end
 		end
 	end
 	v.hullCf = if v.hull then v.hull.CFrame else nil
@@ -255,6 +292,27 @@ local function stepView(v: View, dt: number, now: number, mine: VehicleSeat?)
 			v.blurT = t
 			blur.Transparency = t
 		end
+	end
+	-- Smooth turret yaw aiming for MilitaryTank (Gunner in Seat1, or solo Driver when Seat1 is empty)
+	if v.turretPivot then
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local mySeat = hum and hum.SeatPart
+		local gunnerSeat = v.model:FindFirstChild("Seat1")
+		local gunnerBusy = gunnerSeat ~= nil and gunnerSeat:IsA("Seat") and gunnerSeat.Occupant ~= nil
+		local iControlTurret = mySeat ~= nil and mySeat.Parent == v.model and (mySeat == gunnerSeat or (mySeat.Name == "DriverSeat" and not gunnerBusy))
+		local targetYaw = tonumber(v.model:GetAttribute("TurretYaw")) or 0
+		if iControlTurret and camera then
+			local camLook = camera.CFrame.LookVector
+			local camYaw = math.atan2(-camLook.X, -camLook.Z)
+			targetYaw = angleTo(sim.yaw, camYaw)
+			if now - v.turretSentAt >= 1 / 15 then
+				v.turretSentAt = now
+				tankTurretEvent:FireServer(v.model, targetYaw)
+			end
+		end
+		local rate = (Config.MILITARY_TANK and Config.MILITARY_TANK.TurretYawRate) or 3.2
+		v.turretYaw += angleTo(v.turretYaw, targetYaw) * math.min(1, dt * rate * 2.2)
 	end
 	place(v)
 	local look, right = BoatSim.Look(sim.yaw)
@@ -351,4 +409,36 @@ RunService:BindToRenderStep("BoatViewRestore", Enum.RenderPriority.Camera.Value 
 			place(v)
 		end
 	end
+end)
+
+-- Crisp cannon explosion shockwave & flash VFX when MilitaryTank fires
+tankFireEvent.OnClientEvent:Connect(function(model: any, impact: any)
+	if typeof(impact) ~= "Vector3" then
+		return
+	end
+	local blast = Instance.new("Part")
+	blast.Name = "TankBlastVfx"
+	blast.Shape = Enum.PartType.Ball
+	blast.Anchored = true
+	blast.CanCollide = false
+	blast.CanQuery = false
+	blast.CanTouch = false
+	blast.Material = Enum.Material.Neon
+	blast.Color = Color3.fromRGB(255, 165, 48)
+	blast.Size = Vector3.new(2.5, 2.5, 2.5)
+	blast.CFrame = CFrame.new(impact)
+	blast.Parent = workspace
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 180, 60)
+	light.Range = 28
+	light.Brightness = 3
+	light.Parent = blast
+	local tw = game:GetService("TweenService"):Create(blast, TweenInfo.new(0.38, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(18, 18, 18),
+		Transparency = 1,
+	})
+	tw:Play()
+	tw.Completed:Once(function()
+		blast:Destroy()
+	end)
 end)

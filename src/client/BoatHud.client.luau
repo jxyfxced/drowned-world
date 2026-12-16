@@ -25,6 +25,7 @@ local B = Config.BOAT_BOOST
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local boostEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BoatBoost") :: RemoteEvent
+local tankFireEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("TankFire") :: RemoteEvent
 
 local AQUA = Color3.fromRGB(70, 215, 255)
 local HOT = Color3.fromRGB(255, 150, 30)
@@ -267,5 +268,78 @@ RunService.RenderStepped:Connect(function(dt: number)
 	else
 		local left = math.clamp((readyAt - now) / B.Cooldown, 0, 1)
 		meter:Update(1 - left, if left <= 0 then "ready" else "charge")
+	end
+end)
+
+-- Amphibious MilitaryTank Cannon FIRE button (PC F, Controller R2, Mobile tap) for Gunner (Seat1) or solo Driver
+local tankGui = Instance.new("ScreenGui")
+tankGui.Name = "TankCannonHud"
+tankGui.ResetOnSpawn = false
+tankGui.Enabled = false
+tankGui.Parent = playerGui
+
+local fireBtn = Instance.new("TextButton")
+fireBtn.Name = "FireCannon"
+fireBtn.AnchorPoint = Vector2.new(1, 1)
+fireBtn.Position = UDim2.new(1, -24, 1, -110)
+fireBtn.Size = UDim2.fromOffset(118, 56)
+fireBtn.TextScaled = true
+fireBtn.Text = "FIRE [F]"
+fireBtn.Parent = tankGui
+UiTheme.Chunky(fireBtn, "close")
+
+local function myTankForCannon(): Model?
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local seat = hum and hum.SeatPart
+	local m = seat and seat.Parent
+	if not (seat and m and m:IsA("Model") and m:GetAttribute("Boat") == "MilitaryTank") then
+		return nil
+	end
+	local gunner = m:FindFirstChild("Seat1")
+	local gunnerBusy = gunner ~= nil and gunner:IsA("Seat") and gunner.Occupant ~= nil
+	if seat == gunner or (seat.Name == "DriverSeat" and not gunnerBusy) then
+		return m
+	end
+	return nil
+end
+
+local function fireTankCannon()
+	local m = myTankForCannon()
+	local cam = workspace.CurrentCamera
+	if not m or not cam then
+		return
+	end
+	local now = workspace:GetServerTimeNow()
+	local cd = (Config.MILITARY_TANK and Config.MILITARY_TANK.FireCooldown) or 1.8
+	if now - num(m:GetAttribute("CannonFiredAt")) < cd then
+		return
+	end
+	tankFireEvent:FireServer(m, cam.CFrame.LookVector)
+end
+
+fireBtn.Activated:Connect(fireTankCannon)
+local cannonBound = false
+RunService.RenderStepped:Connect(function()
+	local m = myTankForCannon()
+	local show = m ~= nil and player:GetAttribute("InCutscene") == nil
+	tankGui.Enabled = show
+	if show ~= cannonBound then
+		cannonBound = show
+		if show then
+			ContextActionService:BindActionAtPriority("TankCannonFire", function(_, state: Enum.UserInputState)
+				if state == Enum.UserInputState.Begin then
+					fireTankCannon()
+				end
+				return Enum.ContextActionResult.Sink
+			end, false, Enum.ContextActionPriority.High.Value + 110, Enum.KeyCode.F, Enum.KeyCode.ButtonR2)
+		else
+			ContextActionService:UnbindAction("TankCannonFire")
+		end
+	end
+	if show and m then
+		local cd = (Config.MILITARY_TANK and Config.MILITARY_TANK.FireCooldown) or 1.8
+		local left = math.max(0, cd - (workspace:GetServerTimeNow() - num(m:GetAttribute("CannonFiredAt"))))
+		fireBtn.Text = if left > 0.05 then string.format("%.1fs", left) else (if HudBus.IsTouch() then "FIRE" elseif HudBus.IsGamepad() then "FIRE [R2]" else "FIRE [F]")
 	end
 end)

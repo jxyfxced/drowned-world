@@ -1263,7 +1263,19 @@ local Config = {
 		Dinghy = { Title = "Dinghy", Icon = "🚤", Speed = 34, Accel = 14, Turn = 1.7, Grip = 3.5, Seats = 2, Size = Vector3.new(4.4, 1.2, 9), Boost = false },
 		JetSki = { Title = "Jet Ski", Icon = "🛥️", Speed = 52, Accel = 26, Turn = 2.6, Grip = 2.2, Seats = 2, Size = Vector3.new(2.8, 1.2, 7), Boost = true },
 		Airboat = { Title = "Airboat", Icon = "🌀", Speed = 46, Accel = 17, Turn = 2.1, Grip = 1.3, Seats = 4, Size = Vector3.new(6.5, 1.2, 12), Boost = true },
-		MilitaryTank = { Title = "Amphibious Tank", Icon = "🪖", Speed = 38, Accel = 13, Turn = 1.35, Grip = 2.1, Seats = 4, Size = Vector3.new(12, 4.5, 16), Boost = true },
+		MilitaryTank = { Title = "Amphibious Tank", Icon = "🪖", Speed = 38, Accel = 13, Turn = 1.35, Grip = 2.1, Seats = 4, Size = Vector3.new(12, 4.5, 16), Boost = true, Amphibious = true },
+	},
+	-- Amphibious Military Tank (Milestone 3: military_tank.fbx auto-bind + procedural PBR fallback, 4 seats, turret cannon).
+	MILITARY_TANK = {
+		WaterlineOffset = 0.75, -- buoyancy ride height above SEA_Y on open water
+		GroundOffset = 1.65, -- tread ride height above beach/land terrain
+		MaxClimb = 14, -- max studs above SEA_Y the treads can climb onto shallow/land beaches
+		TurretYawRate = 3.2, -- rad/s smooth turret rotation
+		FireCooldown = 1.8, -- seconds between cannon shots
+		CannonDamage = 95, -- damage to enemies & bosses in blast radius
+		BlastRadius = 18, -- studs splash radius
+		MaxRange = 240, -- studs cannon range
+		FbxYawDeg = 0, -- optional yaw offset for imported ReplicatedStorage.Assets.MilitaryTank
 	},
 	-- Boost (brother A 2026-12-11: "some faster if boat has boost never long boosts", "Add boost to some boats"): boats with
 	-- Boost = true in BOATS get a short burst (PC Shift, controller X / square, phone the round 🔥 button). The server

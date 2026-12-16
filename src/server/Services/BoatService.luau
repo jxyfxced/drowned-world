@@ -269,35 +269,49 @@ local LOOKS: { [string]: (Model) -> () } = {
 	end,
 	MilitaryTank = function(m: Model)
 		local o = CFrame.new()
-		local olive = Color3.fromRGB(105, 122, 72)
-		local trackColor = Color3.fromRGB(48, 52, 43)
-		local metal = Color3.fromRGB(75, 82, 72)
-		m.PrimaryPart = part(m, "Hull", Vector3.new(9.2, 2.4, 14), o, olive, Enum.Material.Metal)
-		part(m, "LowerHull", Vector3.new(8.2, 1.2, 12), o * CFrame.new(0, -1.5, 0.3), trackColor, Enum.Material.Metal)
+		local olive = Color3.fromRGB(78, 96, 60)
+		local darkOlive = Color3.fromRGB(54, 66, 44)
+		local trackColor = Color3.fromRGB(38, 42, 46)
+		local metal = Color3.fromRGB(84, 92, 96)
+		local gold = Color3.fromRGB(242, 198, 64)
+		-- Amphibious sloped hull + watertight bow glacis
+		m.PrimaryPart = part(m, "Hull", Vector3.new(9.2, 2.4, 14.2), o, olive, Enum.Material.Metal)
+		part(m, "BowGlacis", Vector3.new(8.8, 1.4, 2.4), o * CFrame.new(0, 0.25, -7.8) * CFrame.Angles(math.rad(-24), 0, 0), darkOlive, Enum.Material.Metal)
+		part(m, "LowerHull", Vector3.new(8.2, 1.2, 12.6), o * CFrame.new(0, -1.45, 0.2), trackColor, Enum.Material.DiamondPlate)
+		-- Side armored amphibious pontoons, treads & road wheels
 		for _, x in { -1, 1 } do
-			part(m, "Track", Vector3.new(1.3, 2.5, 13), o * CFrame.new(x * 5, -0.15, 0), trackColor, Enum.Material.Metal)
-			for i, z in { -4.5, -1.5, 1.5, 4.5 } do
+			part(m, "Track", Vector3.new(1.5, 2.5, 13.6), o * CFrame.new(x * 5.0, -0.15, 0), trackColor, Enum.Material.DiamondPlate)
+			part(m, "SideSkirt", Vector3.new(1.65, 0.55, 14.0), o * CFrame.new(x * 5.05, 1.15, 0), darkOlive, Enum.Material.Metal)
+			for i, z in { -4.8, -1.6, 1.6, 4.8 } do
 				local wheel = part(
 					m,
 					`RoadWheel{i}`,
-					Vector3.new(0.7, 1.2, 1.2),
-					o * CFrame.new(x * 5.5, -0.2, z) * CFrame.Angles(0, 0, math.rad(90)),
+					Vector3.new(0.75, 1.35, 1.35),
+					o * CFrame.new(x * 5.55, -0.35, z) * CFrame.Angles(0, 0, math.rad(90)),
 					metal,
 					Enum.Material.Metal
 				)
 				wheel.Shape = Enum.PartType.Cylinder
 			end
+			-- Warm armored headlights + rear amphibious water-jet exhausts
+			part(m, "Headlight", Vector3.new(0.8, 0.6, 0.35), o * CFrame.new(x * 3.2, 0.85, -7.2), Color3.fromRGB(255, 238, 175), Enum.Material.Neon)
+			part(m, "Exhaust", Vector3.new(0.9, 0.7, 1.2), o * CFrame.new(x * 2.8, 0.4, 7.2), trackColor, Enum.Material.Metal)
 		end
-		part(m, "TurretRing", Vector3.new(5.8, 0.35, 5.8), o * CFrame.new(0, 1.35, 0), trackColor, Enum.Material.Metal)
-		part(m, "Turret", Vector3.new(5, 2, 5), o * CFrame.new(0, 2.3, 0.2), olive, Enum.Material.Metal)
-		local barrel = part(m, "Barrel", Vector3.new(0.9, 0.9, 6), o * CFrame.new(0, 2.45, -4.5) * CFrame.Angles(math.rad(90), 0, 0), metal, Enum.Material.Metal)
+		-- Articulated turret assembly (rotated smoothly around TurretRing by BoatView.client)
+		part(m, "TurretRing", Vector3.new(5.8, 0.38, 5.8), o * CFrame.new(0, 1.38, 0.2), trackColor, Enum.Material.Metal)
+		part(m, "Turret", Vector3.new(5.2, 2.1, 5.6), o * CFrame.new(0, 2.45, 0.2), olive, Enum.Material.Metal)
+		part(m, "TurretEmblem", Vector3.new(1.1, 1.1, 0.14), o * CFrame.new(0, 2.45, 3.05), gold, Enum.Material.Neon)
+		local barrel = part(m, "Barrel", Vector3.new(0.95, 0.95, 6.6), o * CFrame.new(0, 2.55, -4.8) * CFrame.Angles(math.rad(90), 0, 0), metal, Enum.Material.Metal)
 		barrel.Shape = Enum.PartType.Cylinder
-		part(m, "Muzzle", Vector3.new(1.2, 1.2, 0.5), o * CFrame.new(0, 2.45, -7.35) * CFrame.Angles(math.rad(90), 0, 0), trackColor, Enum.Material.Metal).Shape = Enum.PartType.Cylinder
-		part(m, "Hatch", Vector3.new(1.4, 0.3, 1.4), o * CFrame.new(0, 3.5, 1.2), metal, Enum.Material.Metal)
-		seatOf(m, "DriverSeat", o * CFrame.new(0, 1.8, -3.2), Vector3.new(1.5, 0.4, 1.5), true)
-		seatOf(m, "Seat1", o * CFrame.new(-2, 1.8, 3), Vector3.new(1.3, 0.4, 1.3), false)
-		seatOf(m, "Seat2", o * CFrame.new(2, 1.8, 3), Vector3.new(1.3, 0.4, 1.3), false)
-		seatOf(m, "Seat3", o * CFrame.new(0, 1.8, 4.8), Vector3.new(1.3, 0.4, 1.3), false)
+		local muzzle = part(m, "Muzzle", Vector3.new(1.28, 1.28, 0.65), o * CFrame.new(0, 2.55, -8.1) * CFrame.Angles(math.rad(90), 0, 0), trackColor, Enum.Material.Metal)
+		muzzle.Shape = Enum.PartType.Cylinder
+		part(m, "Hatch", Vector3.new(1.5, 0.38, 1.5), o * CFrame.new(0.9, 3.65, 1.1), darkOlive, Enum.Material.Metal)
+		-- 4 seats: Driver (front), Turret Gunner (Seat1, turret hatch), + 2 Passengers (Seat2, Seat3)
+		seatOf(m, "DriverSeat", o * CFrame.new(0, 1.75, -3.4), Vector3.new(1.6, 0.4, 1.6), true)
+		local gunner = seatOf(m, "Seat1", o * CFrame.new(0, 3.55, 0.5), Vector3.new(1.5, 0.4, 1.5), false)
+		gunner:SetAttribute("Role", "Gunner")
+		seatOf(m, "Seat2", o * CFrame.new(-2.4, 1.75, 3.8), Vector3.new(1.4, 0.4, 1.4), false)
+		seatOf(m, "Seat3", o * CFrame.new(2.4, 1.75, 3.8), Vector3.new(1.4, 0.4, 1.4), false)
 	end,
 }
 
@@ -341,8 +355,24 @@ local function addProp(m: Model, kind: string)
 	blur.Transparency = 1
 end
 
+-- Auto-bind user's imported Blender FBX model for MilitaryTank from ReplicatedStorage.Assets.MilitaryTank (or fallback root)
+local function importedTankLook(): Instance?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local found = (assets and assets:FindFirstChild("MilitaryTank")) or ReplicatedStorage:FindFirstChild("MilitaryTank")
+	if found and (found:IsA("Model") or found:IsA("BasePart")) then
+		return found
+	end
+	return nil
+end
+
 -- A Studio AI mesh for this boat, if the shared place has one (MapService moved Workspace.Map to MapTemplates).
 local function meshLook(kind: string): Instance?
+	if kind == "MilitaryTank" then
+		local fbx = importedTankLook()
+		if fbx then
+			return fbx
+		end
+	end
 	for _, t in CollectionService:GetTagged("BoatLook") do
 		if t:GetAttribute("Kind") == kind and t:IsDescendantOf(game:GetService("ReplicatedStorage")) then
 			return t
@@ -399,17 +429,18 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 		else
 			cf, size = (clone :: BasePart).CFrame, (clone :: BasePart).Size
 		end
-		local yaw = math.rad(tonumber(look:GetAttribute("Yaw")) or 0)
+		local yaw = math.rad(tonumber(look:GetAttribute("Yaw")) or (if kind == "MilitaryTank" then (Config.MILITARY_TANK.FbxYawDeg or 0) else 0))
 		local turned = math.abs(math.sin(yaw)) > 0.7 -- turned a quarter: its length is along X
 		local long = if turned then size.X else size.Z
 		local scale = info.Size.Z / math.max(long, 0.1)
+		local yLift = if kind == "MilitaryTank" then -1.65 else -0.6
 		if clone:IsA("Model") then
 			clone:ScaleTo(clone:GetScale() * scale)
 			cf, size = clone:GetBoundingBox()
-			clone:PivotTo(CFrame.new(0, size.Y / 2 - 0.6, 0) * CFrame.Angles(0, yaw, 0) * (cf:Inverse() * clone:GetPivot()))
+			clone:PivotTo(CFrame.new(0, size.Y / 2 + yLift, 0) * CFrame.Angles(0, yaw, 0) * (cf:Inverse() * clone:GetPivot()))
 		elseif clone:IsA("BasePart") then
 			clone.Size *= scale
-			clone.CFrame = CFrame.new(0, clone.Size.Y / 2 - 0.6, 0) * CFrame.Angles(0, yaw, 0) * (cf.Rotation)
+			clone.CFrame = CFrame.new(0, clone.Size.Y / 2 + yLift, 0) * CFrame.Angles(0, yaw, 0) * (cf.Rotation)
 		end
 		clone.Name = "Look"
 		clone.Parent = m
@@ -459,10 +490,14 @@ local function build(raft: Model, kind: string, home: CFrame): (Model, VehicleSe
 		if s:IsA("Seat") then
 			local ride = drive:Clone()
 			ride.Name = "RidePrompt"
-			ride.ActionText = "Ride"
+			ride.ActionText = if s:GetAttribute("Role") == "Gunner" then "Man Turret" else "Ride"
 			ride.KeyboardKeyCode = Enum.KeyCode.R
 			ride.Parent = s
 		end
+	end
+	if kind == "MilitaryTank" then
+		m:SetAttribute("TurretYaw", 0)
+		m:SetAttribute("CannonFiredAt", 0)
 	end
 	-- water: the wake behind the motor, spray off both sides of the bow, a splash burst at the nose
 	-- crisp water only (brother A: no blurred mist): drops that point the way they fly, flat foam for the wake
@@ -625,7 +660,8 @@ local function make(key: any, owner: Player?, raft: Model, kind: string, at: CFr
 	local model, seat = build(raft, kind, home)
 	model:SetAttribute("Owner", if owner then owner.UserId else -1)
 	local _, yaw, _ = home:ToOrientation()
-	local b: Boat = { raft = raft, kind = kind, owner = owner, key = key, slot = slot, gone = false, doomed = false, stolenAt = Vector3.zero, stolenClock = 0, hot = false, fromUserId = 0, fromCrew = nil, model = model, seat = seat, sim = BoatSim.New(home.Position, yaw), home = home, idleSince = os.clock(), sentAt = 0, posedAt = 0, free = BoatSim.Free(model, SEA_Y, function() return CityObstacles.For(raft) end), driveT = 0, driveAt = 0, drivePos = home.Position, boostUntil = 0, boostReady = 0, returning = false, checkedAt = 0, ownerAtSince = 0, thief = nil, stolenLeftAt = 0, warned = {} }
+	local isAmphib = Config.BOATS[kind].Amphibious == true
+	local b: Boat = { raft = raft, kind = kind, owner = owner, key = key, slot = slot, gone = false, doomed = false, stolenAt = Vector3.zero, stolenClock = 0, hot = false, fromUserId = 0, fromCrew = nil, model = model, seat = seat, sim = BoatSim.New(home.Position, yaw), home = home, idleSince = os.clock(), sentAt = 0, posedAt = 0, free = BoatSim.Free(model, SEA_Y, function() return CityObstacles.For(raft) end, isAmphib), driveT = 0, driveAt = 0, drivePos = home.Position, boostUntil = 0, boostReady = 0, returning = false, checkedAt = 0, ownerAtSince = 0, thief = nil, stolenLeftAt = 0, warned = {} }
 	boats[key] = b
 	byModel[model] = b
 	-- it fades in (BoatMarks.client: fully faded until FadeInAt, then back in)
@@ -1128,8 +1164,16 @@ local function onDrive(player: Player, model: any, pos: any, yaw: any, vel: any,
 	if gap.Magnitude > 10 + top * 0.35 then
 		return -- too far from where the server has it: the client snaps back to the server's boat
 	end
-	if gap.Magnitude > 0.05 and (blocked(b, sim.pos, gap.Unit, gap.Magnitude) or not openWater(flatPos)) then
-		return
+	local isAmphib = info.Amphibious == true
+	if gap.Magnitude > 0.05 then
+		if isAmphib then
+			local sy = BoatSim.SurfaceY(flatPos, SEA_Y, Config.MILITARY_TANK.MaxClimb)
+			if sy == nil or blocked(b, sim.pos + Vector3.new(0, 1.4, 0), gap.Unit, gap.Magnitude) then
+				return
+			end
+		elseif blocked(b, sim.pos, gap.Unit, gap.Magnitude) or not openWater(flatPos) then
+			return
+		end
 	end
 	b.driveT, b.driveAt, b.drivePos = t, now, flatPos
 	sim.pos, sim.yaw, sim.vel, sim.yawRate = flatPos, yaw, flatVel, yawRate
@@ -1356,6 +1400,84 @@ function BoatService.Init()
 	pickEvent.Name = "BoatPick" -- player -> server: (kind) this boat of mine out, checked in onPick
 	pickEvent.Parent = remotes
 	pickEvent.OnServerEvent:Connect(onPick)
+
+	-- Server-authoritative MilitaryTank turret aiming & heavy cannon firing (Seat1 Gunner, or solo Driver)
+	local tankTurretEvent = Instance.new("UnreliableRemoteEvent")
+	tankTurretEvent.Name = "TankTurret"
+	tankTurretEvent.Parent = remotes
+	local tankFireEvent = Instance.new("RemoteEvent")
+	tankFireEvent.Name = "TankFire"
+	tankFireEvent.Parent = remotes
+
+	local function canOperateTurret(player: Player, b: Boat): boolean
+		if b.kind ~= "MilitaryTank" or not CanAct.Check(player) then
+			return false
+		end
+		local gunner = b.model:FindFirstChild("Seat1")
+		if gunner and gunner:IsA("Seat") and gunner.Occupant then
+			return gunner.Occupant.Parent == player.Character
+		end
+		return b.seat.Occupant ~= nil and b.seat.Occupant.Parent == player.Character
+	end
+
+	tankTurretEvent.OnServerEvent:Connect(function(player: Player, model: any, yaw: any)
+		if typeof(model) ~= "Instance" or typeof(yaw) ~= "number" or yaw ~= yaw then
+			return
+		end
+		local b = byModel[model :: Model]
+		if not b or not canOperateTurret(player, b) then
+			return
+		end
+		b.model:SetAttribute("TurretYaw", math.clamp(yaw, -math.pi * 4, math.pi * 4))
+	end)
+
+	local lastTankFire: { [Model]: number } = {}
+	tankFireEvent.OnServerEvent:Connect(function(player: Player, model: any, aimDir: any)
+		if typeof(model) ~= "Instance" or typeof(aimDir) ~= "Vector3" or aimDir.Magnitude < 0.05 then
+			return
+		end
+		local b = byModel[model :: Model]
+		if not b or not canOperateTurret(player, b) then
+			return
+		end
+		local T = Config.MILITARY_TANK
+		local now = workspace:GetServerTimeNow()
+		if now - (lastTankFire[b.model] or 0) < T.FireCooldown then
+			return
+		end
+		lastTankFire[b.model] = now
+		b.model:SetAttribute("CannonFiredAt", now)
+
+		local dir = aimDir.Unit
+		local origin = b.model:GetPivot().Position + Vector3.new(0, 3.0, 0) + dir * 7.5
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local ignore: { Instance } = { b.model }
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+		params.FilterDescendantsInstances = ignore
+		local hit = workspace:Raycast(origin, dir * T.MaxRange, params)
+		local impact = if hit then hit.Position else origin + dir * T.MaxRange
+
+		-- Deal splash cannon damage to non-player enemy/boss humanoids in BlastRadius
+		for _, inst in workspace:GetDescendants() do
+			if inst:IsA("Humanoid") and inst.Health > 0 then
+				local char = inst.Parent
+				if char and char:IsA("Model") and not Players:GetPlayerFromCharacter(char) then
+					local root = char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
+					if root and root:IsA("BasePart") then
+						local d = (root.Position - impact).Magnitude
+						if d <= T.BlastRadius then
+							local falloff = 1 - 0.5 * (d / T.BlastRadius)
+							inst:TakeDamage(T.CannonDamage * falloff)
+						end
+					end
+				end
+			end
+		end
+		tankFireEvent:FireAllClients(b.model, impact)
+	end)
 	Players.PlayerRemoving:Connect(function(p)
 		lastSwap[p] = nil
 		holdStart[p] = nil

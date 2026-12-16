@@ -303,7 +303,19 @@ local function watch(char: Model)
 					driveTrack = track
 				end
 			end
-			if HudBus.IsTouch() then
+			local isTank = boat ~= nil and boat:GetAttribute("Boat") == "MilitaryTank"
+			local isGunner = isTank and seat:GetAttribute("Role") == "Gunner"
+			if isTank then
+				if HudBus.IsTouch() then
+					card.Text = if driver then "🪖 Stick drive · Tap FIRE · ⬆ Out"
+						elseif isGunner then "🎯 Look to aim · Tap FIRE · ⬆ Out"
+						else "🪖 Tank Passenger · ⬆ Jump out"
+				else
+					card.Text = if driver then "🪖 W S drive · A D turn · F fire · Z seat"
+						elseif isGunner then "🎯 Look to aim turret · F / R2 fire · Z seat"
+						else "🪖 Tank Passenger · Z switch seat · Space out"
+				end
+			elseif HudBus.IsTouch() then
 				card.Text = if driver then "🕹️ Stick to drive · ⬆ Jump out" else "🚤 Riding! ⬆ Jump out"
 			else
 				card.Text = if driver then "🚤 W S go · A D turn · Space out" else "🚤 Riding! Space to get out"
