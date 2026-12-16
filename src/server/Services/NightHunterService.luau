@@ -497,13 +497,18 @@ local function step(dt: number)
 			continue
 		end
 		if not root then
-			-- Nobody in the dark: wait out at sea, lure bobbing at the edge of the light.
+			-- Nobody in the dark: glide quietly underwater out at sea, lure glowing beneath the surface.
 			cancelAttack(h)
 			setState(h, "Wait")
+			h.part:SetAttribute("Submerged", true)
 			local wake = h.part:FindFirstChild("SubmergeWake")
 			if wake and wake:IsA("ParticleEmitter") then
-				wake.Enabled = false
+				wake.Enabled = true
 			end
+			local waitY = SURFACE - 5.8 + math.sin(now * 1.6) * 0.7
+			local p0 = h.part.Position
+			local nextWaitY = p0.Y + (waitY - p0.Y) * math.min(1, dt * 3.0)
+			h.part.CFrame = CFrame.new(p0.X, nextWaitY, p0.Z) * h.part.CFrame.Rotation
 			continue
 		end
 		local here = h.part.Position
@@ -572,16 +577,20 @@ local function step(dt: number)
 			else Vector3.zero
 		local steered = steerAroundLand(here, here + rawMove)
 		local move = Vector3.new(steered.X - here.X, 0, steered.Z - here.Z)
-		-- Nighttime sea monster actively submerges, swims underwater, and hides beneath the surface between lunges/stalks,
-		-- gliding below waterline with subtle bubble-ripple cues before breaching upward to strike!
-		local stalkingUnder = (now < h.circleUntil) or (dist > H.Reach + 4 and h.attack == nil and h.dash == nil)
+		-- Nighttime sea monster genuinely submerges deep underwater between strikes (full 26-stud body below waterline),
+		-- dives down to track underwater swimmers, and breaches upward only when closing in to strike!
+		local targetDeep = goal.Y < SURFACE - 2.5
+		local stalkingUnder = targetDeep or (now < h.circleUntil) or (dist > H.Reach + 4 and h.attack == nil and h.dash == nil)
 		h.part:SetAttribute("Submerged", stalkingUnder)
 		local wake = h.part:FindFirstChild("SubmergeWake")
 		if wake and wake:IsA("ParticleEmitter") then
 			wake.Enabled = stalkingUnder
 		end
-		local y = if stalkingUnder then (SURFACE - 2.35 + math.sin(now * 2.4) * 0.45) else (SURFACE + 0.55)
-		local nextPos = Vector3.new(here.X + move.X, here.Y + (y - here.Y) * math.min(1, dt * 3.8), here.Z + move.Z)
+		local y = if targetDeep
+			then math.clamp(goal.Y, SURFACE - 24, SURFACE - 3.2)
+			elseif stalkingUnder then (SURFACE - 6.5 + math.sin(now * 2.2) * 1.1)
+			else (SURFACE - 0.15)
+		local nextPos = Vector3.new(here.X + move.X, here.Y + (y - here.Y) * math.min(1, dt * 4.2), here.Z + move.Z)
 		-- It cannot come into the light: stop at the edge.
 		local pushed = Light.PushOut(raft, nextPos, 1, circles)
 		if pushed then

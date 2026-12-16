@@ -486,7 +486,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	for src, v in views do
 		local state = src:GetAttribute("State")
-		local under = state == "Under" or src.Position.Y < Config.RAFT_DECK_Y - 20
+		local under = state == "Under" or src.Position.Y < Config.RAFT_DECK_Y - 34
 		v.model.Parent = if under then nil else looks
 		if under then
 			continue
@@ -611,7 +611,8 @@ RunService.RenderStepped:Connect(function(dt)
 		v.light.Brightness = (if tell then 5 + math.sin(t * 25) * 2 else 3) * LOOK.LightK
 		local gj = vv.gj
 		if gj then
-			local acf = GlowjawLook.AnchorCF(gj, cf * CFrame.new(0, LOOK.Lift or 0, 0)) -- (lifted: its back rides above the water)
+			local lift = if src:GetAttribute("Submerged") == true then 0 else (LOOK.Lift or 0)
+			local acf = GlowjawLook.AnchorCF(gj, cf * CFrame.new(0, lift, 0)) -- lift only when breaching at surface
 			local lastA: Vector3 = vv.skinLast or acf.Position
 			vv.skinLast = acf.Position
 			vv.skinSpeed = (vv.skinSpeed or 0) + ((acf.Position - lastA).Magnitude / math.max(dt, 1 / 240) - (vv.skinSpeed or 0)) * math.min(1, dt * 6)
