@@ -1,6 +1,15 @@
 --!strict
 -- Starts every service: Init() on all of them first, then Start() on all of them.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- Ensure ReplicatedStorage.Remotes exists immediately at server boot before world/map/boss generation
+-- so clients never hang on WaitForChild("Remotes") during startup.
+if not ReplicatedStorage:FindFirstChild("Remotes") then
+	local remotes = Instance.new("Folder")
+	remotes.Name = "Remotes"
+	remotes.Parent = ReplicatedStorage
+end
+
 local Services = script.Parent:WaitForChild("Services")
 
 local ORDER = {

@@ -134,7 +134,6 @@ Cutscenes.Defs = {
 			shot(Vector3.new(6, 10, -16), Vector3.new(-4, 11, -12), Vector3.new(0, 9, 0), 1.7, "Interrupt his wind-up to stagger him!"),
 		},
 	},
-	},
 	-- Neon intro (NeonService; story.md "Neon, the jelly on the mall sign"). Anchor = the sign's foot on the sea floor,
 	-- -Z = the side facing the raft. Origin first (6.4 s): the flood, a little moon jelly drifts to the blinking sign
 	-- and grows blink by blink. Then the reveal (NEON.NoticeDelay = 9: it turns angry as the tip starts) and the tip.

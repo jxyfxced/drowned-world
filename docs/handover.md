@@ -1,5 +1,10 @@
 ## Current handover — 2026-12-15
 
+- **Latest on `dev` (2026-12-15 Urgent Server Boot Fix — PAUSED for playtest):**
+  - Fixed two Luau syntax errors introduced in `0fcb142` / `760b67f` that crashed server startup before `ReplicatedStorage.Remotes` or the world could initialize:
+    1. `src/shared/Config.luau`: Moved `COASTAL_TOWN` cleanly after `CITY_GRID`'s closing `},` so `CITY_GRID` keeps `CausewayHeight`/`Trail*`/`*Meshes` and no extra `},` closes `Config` prematurely.
+    2. `src/shared/Cutscenes.luau`: Removed stray duplicate `},` right after `HoodBoss` that closed `Cutscenes.Defs` early.
+  - Updated `src/server/Main.server.luau` to create `ReplicatedStorage.Remotes` at the very start of server boot before requiring/initializing any service, preventing client `WaitForChild("Remotes")` hangs.
 - **Latest on `dev` (2026-12-15 Flooded Coastal Town Overhaul, Sunken Seafloor, Seamless Cutscenes & Real Boss Combat — PAUSED for playtest):**
   - **Phase 1 (`0fcb142`):**
     1. **Organic Flooded Coastal Town (Zero Grid / Zero Floating Tape) (`Config.luau`, `CityView.client.luau`, `CityData.luau`, `MapDraw.luau`):** Replaced the 11×9 straight-grid checkerboard and `RoadTransparency = 0.86` water-tape strips with `Config.COASTAL_TOWN` — 5 organic curved/angled boulevards & a broken elevated Coastal Overpass (solid weathered asphalt, curbs, sidewalks, faded dashed lane lines, crosswalks, tilted streetlamps, fallen signs) connecting **Beachfront Villas**, **Downtown Main Street**, **Industrial Harbor**, **Collapsed Overpass**, and **Lighthouse Point**. Scaled town radius to `1920` studs and updated `CityData` / `MapDraw` to render rotated organic roads & buildings accurately on minimap and big map.

@@ -3330,6 +3330,18 @@ local Config = {
 			{ Line = "MAIN ST", From = -860, To = -160 },
 			{ Line = "COASTAL HWY", From = -1500, To = -420, Height = 16 },
 		},
+		CausewayHeight = 7,
+		CausewaySpan = 40,
+		CausewayFallenChance = 0.12,
+		-- Junk trails: from each town place, junk drifts with the current (the debris current) for TrailLength studs.
+		TrailLength = 420,
+		TrailEvery = 34,
+		TrailWobble = 26,
+		PalmMesh = { Mesh = "rbxassetid://78245187387355", Texture = "rbxassetid://75752430141954" },
+		JunkMeshes = {
+			Crate = { Mesh = "rbxassetid://91416495125237", Texture = "rbxassetid://136060734039313" },
+			Tyre = { Mesh = "rbxassetid://123952389112123", Texture = "rbxassetid://139304107666695" },
+		},
 	},
 	-- Organic Flooded Coastal Town (replaces artificial 11x9 checkerboard grid):
 	-- Curved/angled flooded boulevards & broken highway overpasses + 14 large, multi-room, enterable & lootable
@@ -3390,19 +3402,6 @@ local Config = {
 			-- Lighthouse Point (keeper cottages & boathouse)
 			{ Id = "KeeperCottage", Name = "Keeper's Cottage", District = "Lighthouse Point", Kind = "Villa", E = 780, N = 980, Yaw = 24, W = 46, D = 36, H = 18, Color = Color3.fromRGB(236, 232, 222) },
 			{ Id = "PointBoathouse", Name = "Point Boathouse", District = "Lighthouse Point", Kind = "BaitShop", E = 1160, N = 1120, Yaw = 28, W = 50, D = 38, H = 19, Color = Color3.fromRGB(164, 188, 198) },
-		},
-	},
-		CausewayHeight = 7,
-		CausewaySpan = 40,
-		CausewayFallenChance = 0.12,
-		-- Junk trails: from each town place, junk drifts with the current (the debris current) for TrailLength studs.
-		TrailLength = 420,
-		TrailEvery = 34,
-		TrailWobble = 26,
-		PalmMesh = { Mesh = "rbxassetid://78245187387355", Texture = "rbxassetid://75752430141954" },
-		JunkMeshes = {
-			Crate = { Mesh = "rbxassetid://91416495125237", Texture = "rbxassetid://136060734039313" },
-			Tyre = { Mesh = "rbxassetid://123952389112123", Texture = "rbxassetid://139304107666695" },
 		},
 	},
 	LOOT_MAX_HEALTH = 100, -- a building's health; each hit takes LOOT_HIT_DAMAGE
