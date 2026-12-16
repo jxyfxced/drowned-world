@@ -220,14 +220,16 @@ UserInputService.InputEnded:Connect(function(input)
 	end
 end)
 
-player:GetAttributeChangedSignal("OwnerAdmin"):Connect(function()
+local function refreshAccess()
 	local allowed = player:GetAttribute("OwnerAdmin") == true
-	openButton.Visible = allowed and UserInputService.TouchEnabled
+	openButton.Visible = allowed
 	if not allowed then
 		setOpen(false)
 	end
-end)
-openButton.Visible = player:GetAttribute("OwnerAdmin") == true and UserInputService.TouchEnabled
+end
+
+player:GetAttributeChangedSignal("OwnerAdmin"):Connect(refreshAccess)
+refreshAccess()
 
 remote.OnClientEvent:Connect(function(kind: string, ok: boolean, message: string)
 	if kind == "Result" then

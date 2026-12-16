@@ -274,20 +274,28 @@ end
 
 -- Moves ---------------------------------------------------------------------------------------------------------------
 
-local function lane(b: Boss, my: number, m: any, target: BasePart)
+local function moveName(m: any, fallback: string?): string
+	if m and typeof(m.Name) == "string" and m.Name ~= "" then
+		return m.Name
+	end
+	return if typeof(fallback) == "string" and fallback ~= "" then fallback else "Attack"
+end
+
+local function lane(b: Boss, my: number, m: any, target: BasePart, key: string?)
+	local name = moveName(m, key)
 	local dir = flat(target.Position - b.pos)
 	dir = if dir.Magnitude > 0.5 then dir.Unit else -b.centre.LookVector
 	local to = clampIn(b, b.pos + dir * m.Length, 4)
-	setMove(b, m.Name .. "Tell", tell(b))
+	setMove(b, name .. "Tell", tell(b))
 	strip(b, b.pos, to, m.Width)
 	b.yaw = yawOf(dir)
-	fx(b, m.Name .. "Tell")
+	fx(b, name .. "Tell")
 	if not hold(b, my, tell(b)) then
 		return
 	end
 	clearTelegraphs(b)
-	setMove(b, m.Name)
-	fx(b, m.Name)
+	setMove(b, name)
+	fx(b, name)
 	local hitSet: { [Player]: boolean } = {}
 	local from = b.pos
 	local seconds = if m.Rush then (to - from).Magnitude / (m.Speed or 40) else (m.Seconds or 0.6)
@@ -313,16 +321,17 @@ local function lane(b: Boss, my: number, m: any, target: BasePart)
 	end)
 end
 
-local function ring(b: Boss, my: number, m: any)
-	setMove(b, m.Name .. "Tell", tell(b))
+local function ring(b: Boss, my: number, m: any, key: string?)
+	local name = moveName(m, key)
+	setMove(b, name .. "Tell", tell(b))
 	circle(b, b.pos, m.Radius)
-	fx(b, m.Name .. "Tell")
+	fx(b, name .. "Tell")
 	if not hold(b, my, tell(b)) then
 		return
 	end
 	clearTelegraphs(b)
-	setMove(b, m.Name, m.Seconds or 0.8)
-	fx(b, m.Name)
+	setMove(b, name, m.Seconds or 0.8)
+	fx(b, name)
 	local hitSet: { [Player]: boolean } = {}
 	hold(b, my, m.Seconds or 0.8, function()
 		for _, p in fighters(b) do
@@ -337,23 +346,24 @@ local function ring(b: Boss, my: number, m: any)
 	end)
 end
 
-local function spots(b: Boss, my: number, m: any, target: BasePart)
+local function spots(b: Boss, my: number, m: any, target: BasePart, key: string?)
+	local name = moveName(m, key)
 	local list = { clampIn(b, target.Position, 3) }
 	for i = 2, m.Count or 1 do
 		local a = math.random() * 2 * math.pi
 		table.insert(list, clampIn(b, target.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * (8 + 4 * i), 3))
 	end
 	turnTo(b, target.Position, 1, 10)
-	setMove(b, m.Name .. "Tell", tell(b))
+	setMove(b, name .. "Tell", tell(b))
 	for _, at in list do
 		circle(b, at, m.Radius)
 	end
-	fx(b, m.Name .. "Tell", list[1])
+	fx(b, name .. "Tell", list[1])
 	if not hold(b, my, tell(b)) then
 		return
 	end
 	clearTelegraphs(b)
-	setMove(b, m.Name)
+	setMove(b, name)
 	if m.Leap then -- the boss itself lands on the first spot (Pelly's dive, Big Red's ladder, the Snap)
 		local d = flat(list[1] - b.pos)
 		if d.Magnitude > 6 then
@@ -362,7 +372,7 @@ local function spots(b: Boss, my: number, m: any, target: BasePart)
 	end
 	local hitSet: { [Player]: boolean } = {}
 	for _, at in list do
-		fx(b, m.Name, at)
+		fx(b, name, at)
 		for _, p in fighters(b) do
 			local root = aliveRoot(p)
 			if root and (flat(root.Position) - flat(at)).Magnitude <= m.Radius and root.Position.Y < b.top + 9 then
@@ -375,9 +385,10 @@ local function spots(b: Boss, my: number, m: any, target: BasePart)
 	hold(b, my, 0.6)
 end
 
-local function cloud(b: Boss, my: number, m: any)
-	setMove(b, m.Name, m.Seconds or 3)
-	fx(b, m.Name)
+local function cloud(b: Boss, my: number, m: any, key: string?)
+	local name = moveName(m, key)
+	setMove(b, name, m.Seconds or 3)
+	fx(b, name)
 	hold(b, my, 1.2)
 end
 
@@ -397,18 +408,21 @@ local function attack(b: Boss)
 	if target then
 		local pattern = b.c.Pattern
 		b.step = b.step % #pattern + 1
-		local m = b.c.Moves[pattern[b.step]]
-		if m.Kind == "Lane" then
-			lane(b, my, m, target)
-		elseif m.Kind == "Ring" then
-			ring(b, my, m)
-		elseif m.Kind == "Spots" then
-			spots(b, my, m, target)
-		else
-			cloud(b, my, m)
-		end
-		if b.token == my and m.Weak then
-			tired(b, my)
+		local moveKey = pattern[b.step]
+		local m = b.c.Moves[moveKey]
+		if m then
+			if m.Kind == "Lane" then
+				lane(b, my, m, target, moveKey)
+			elseif m.Kind == "Ring" then
+				ring(b, my, m, moveKey)
+			elseif m.Kind == "Spots" then
+				spots(b, my, m, target, moveKey)
+			else
+				cloud(b, my, m, moveKey)
+			end
+			if b.token == my and m.Weak then
+				tired(b, my)
+			end
 		end
 	end
 	if b.token == my then

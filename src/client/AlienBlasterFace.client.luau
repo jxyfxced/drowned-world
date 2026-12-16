@@ -25,18 +25,40 @@ if not DEF then
 	return
 end
 local IMAGES: { [string]: string }? = DEF.FaceImages
+local APP_SCALE: number = if typeof(DEF.AppearanceScale) == "number" then DEF.AppearanceScale else 1
+local FC = Config.GUNS.BlasterFace or {}
+local CRUNCH_SEC: number = FC.CrunchSeconds or 0.08
+local SETTLE_SEC: number = FC.SettleSeconds or 0.22
+local BREATH_RATE: number = FC.BreathRate or 2.4
+local BREATH_AMP: number = FC.BreathAmp or 0.032
+local WALK_BOB_AMP: number = FC.WalkBobAmp or 0.03
+local WALK_TILT_DEG: number = FC.WalkTiltDeg or 4.5
+local SHOT_TILT_DEG: number = FC.ShotTiltDeg or -9
+local SHOT_PULSE_DECAY: number = FC.ShotPulseDecay or 0.16
+local PANIC_RATE: number = FC.PanicWobbleRate or 28
+local PANIC_AMP: number = FC.PanicWobbleAmp or 0.055
+local YAWN_TILT_DEG: number = FC.YawnTiltDeg or 7
+local EYE_TRACK_SPEED: number = FC.EyeTrackSpeed or 14
+local NOZZLE_OPEN_SCALE: number = FC.NozzleOpenScale or 1.38
+local NOZZLE_OPEN_SPEED: number = FC.NozzleOpenSpeed or 18
+local NOZZLE_CLOSE_SPEED: number = FC.NozzleCloseSpeed or 9
+local NOZZLE_SHOOT_HOLD: number = FC.NozzleShootHold or 0.22
 local MAD_SECONDS = 0.6
 local LIME = Color3.fromRGB(40, 210, 200) -- the Blorp's aqua skin (eyelids, head)
 local LID = Color3.fromRGB(22, 140, 135) -- darker eyelids for blinks and scrunches
 local HOT = Color3.fromRGB(255, 140, 50)
 local DARK = Color3.fromRGB(30, 40, 30)
 
+type HeadEntry = { part: BasePart, baseSize: Vector3, weld: Weld?, baseC0: CFrame? }
+type EyeEntry = { part: BasePart, weld: Weld? }
 type Face = {
 	gui: SurfaceGui, root: Frame, image: ImageLabel?, eyes: { { white: Frame, pupil: Frame, lid: Frame, brow: Frame } },
 	mouth: Frame, teeth: Frame, tongue: Frame, sweat: { Frame }, body: BasePart?, steam: ParticleEmitter?,
 	vents: { { part: BasePart, color: Color3, baseSize: Vector3, isNozzle: boolean } }, lastShot: number, pulseAt: number,
-	nextBlink: number, blinkUntil: number, nextLook: number, look: Vector2, nextYawn: number, yawnUntil: number,
-	heads: { [string]: BasePart }?, eyeWelds: { Weld }?, -- the v7 sculpted heads (GunService Head_<Mood>, Eye1/Eye2)
+	nextBlink: number, blinkUntil: number, nextLook: number, look: Vector2, currentLook: Vector2, nextYawn: number, yawnUntil: number,
+	heads: { [string]: HeadEntry }?, eyeList: { EyeEntry }?, fpScale: number, isFP: boolean,
+	shownKey: string, targetKey: string, transPhase: string, transT: number,
+	shotPulse: number, walkPhase: number, walkAmp: number, nozzleOpen: number, lastCamYaw: number,
 }
 local MOODS = { "Idle", "Mad", "Panic", "Blink", "Yawn" }
 local faces: { [BasePart]: Face } = {}
@@ -74,28 +96,40 @@ local function makeFace(part: BasePart): Face
 	if old then
 		old:Destroy()
 	end
-	local heads: { [string]: BasePart } = {}
+	local heads: { [string]: HeadEntry } = {}
 	local gun = part.Parent
+	local fpScaleAttr = if gun then gun:GetAttribute("FPScale") else nil
+	local fpScale = if typeof(fpScaleAttr) == "number" then fpScaleAttr else 1
+	local cam = workspace.CurrentCamera
+	local isFP = cam ~= nil and part:IsDescendantOf(cam)
 	for _, mood in MOODS do
 		local h = gun and gun:FindFirstChild("Head_" .. mood)
 		if h and h:IsA("BasePart") then
-			heads[mood] = h
+			local w = h:FindFirstChildOfClass("Weld")
+			heads[mood] = {
+				part = h,
+				baseSize = h.Size,
+				weld = w,
+				baseC0 = if w then w.C0 else nil,
+			}
 		end
 	end
-	if heads.Idle and gun then -- sculpted heads: no drawn face, the mood picks the head and moves the eyeballs
-		local welds = {}
+	if heads.Idle and gun then -- sculpted heads: smooth crunch-in squash/stretch + live eyes in both FP and TP
+		local eyeList: { EyeEntry } = {}
 		for i = 1, 2 do
 			local eye = gun:FindFirstChild("Eye" .. i)
-			local w = eye and eye:FindFirstChild("EyeWeld")
-			if w and w:IsA("Weld") then
-				table.insert(welds, w)
+			if eye and eye:IsA("BasePart") then
+				local w = eye:FindFirstChild("EyeWeld")
+				table.insert(eyeList, { part = eye, weld = if w and w:IsA("Weld") then w else nil })
 			end
 		end
 		local t = os.clock()
 		local mf: Face = { gui = nil :: any, root = nil :: any, image = nil, eyes = {}, mouth = nil :: any, teeth = nil :: any,
 			tongue = nil :: any, sweat = {}, body = nil, steam = nil, vents = {}, lastShot = 0, pulseAt = -1,
-			nextBlink = t + 2, blinkUntil = 0, nextLook = t + 1, look = Vector2.zero, nextYawn = t + 10, yawnUntil = 0,
-			heads = heads, eyeWelds = welds }
+			nextBlink = t + 2, blinkUntil = 0, nextLook = t + 1, look = Vector2.zero, currentLook = Vector2.zero,
+			nextYawn = t + 10, yawnUntil = 0, heads = heads, eyeList = eyeList, fpScale = fpScale, isFP = isFP,
+			shownKey = "Idle", targetKey = "Idle", transPhase = "none", transT = 1,
+			shotPulse = 0, walkPhase = 0, walkAmp = 0, nozzleOpen = 0, lastCamYaw = 0 }
 		withParts(mf, part)
 		return mf
 	end
@@ -118,7 +152,10 @@ local function makeFace(part: BasePart): Face
 	local now = os.clock()
 	local f: Face = { gui = gui, root = root, image = nil, eyes = {}, mouth = nil :: any, teeth = nil :: any, tongue = nil :: any, sweat = {}, body = nil, steam = nil,
 		vents = {}, lastShot = 0, pulseAt = -1,
-		nextBlink = now + 2, blinkUntil = 0, nextLook = now + 1, look = Vector2.zero, nextYawn = now + 10, yawnUntil = 0 }
+		nextBlink = now + 2, blinkUntil = 0, nextLook = now + 1, look = Vector2.zero, currentLook = Vector2.zero,
+		nextYawn = now + 10, yawnUntil = 0, fpScale = fpScale, isFP = isFP,
+		shownKey = "Idle", targetKey = "Idle", transPhase = "none", transT = 1,
+		shotPulse = 0, walkPhase = 0, walkAmp = 0, nozzleOpen = 0, lastCamYaw = 0 }
 	if IMAGES then
 		local img = Instance.new("ImageLabel")
 		img.Size = UDim2.fromScale(1, 1)
@@ -176,7 +213,20 @@ local function holderOf(part: BasePart): Player?
 	return if char then Players:GetPlayerFromCharacter(char) else nil
 end
 
-local function draw(f: Face, mood: string, now: number, heat: number)
+local function crunchProfile(key: string): (Vector3, number)
+	if key == "Mad" then
+		return Vector3.new(1.18, 0.78, 1.14), -7
+	elseif key == "Panic" then
+		return Vector3.new(0.84, 1.16, 0.88), 6
+	elseif key == "Blink" then
+		return Vector3.new(1.06, 0.90, 1.04), -2.5
+	elseif key == "Yawn" then
+		return Vector3.new(1.05, 0.91, 1.03), -3
+	end
+	return Vector3.new(1.09, 0.89, 1.07), -2
+end
+
+local function draw(f: Face, mood: string, now: number, dt: number, heat: number, holder: Player?)
 	local blink = now < f.blinkUntil
 	local yawn = mood == "Idle" and now < f.yawnUntil
 	if f.body then
@@ -186,29 +236,187 @@ local function draw(f: Face, mood: string, now: number, heat: number)
 		f.steam.Enabled = mood == "Panic"
 	end
 	if f.heads then
-		local key = if mood ~= "Idle" then mood elseif yawn then "Yawn" elseif blink then "Blink" else "Idle"
-		if not f.heads[key] then
-			key = "Idle"
+		local desiredKey = if mood ~= "Idle" then mood elseif yawn then "Yawn" elseif blink then "Blink" else "Idle"
+		if not f.heads[desiredKey] then
+			desiredKey = "Idle"
 		end
-		for k, h in f.heads do
-			h.Transparency = if k == key then 0 else 1
+
+		-- Smooth squash-and-stretch crunch-in transition so mood swaps feel organic, never a static snap-cut
+		if desiredKey ~= f.targetKey then
+			f.targetKey = desiredKey
+			if f.shownKey == desiredKey then
+				f.transPhase = "settle"
+				f.transT = 0.35
+			else
+				f.transPhase = "crunch"
+				f.transT = 0
+			end
 		end
-		local spec = DEF.Heads and DEF.Heads[key] and DEF.Heads[key].Eyes
-		local look: Vector2 = if mood == "Mad" then Vector2.new(math.sin(now * 23) * 0.05, math.cos(now * 19) * 0.04)
-			elseif mood == "Panic" then Vector2.new(math.sin(now * 30) * 0.08, math.cos(now * 27) * 0.06)
-			else f.look
-		for i, w in f.eyeWelds or {} do
-			local eye = w.Part1
-			local e = spec and spec[i]
-			if eye then
-				eye.Transparency = if e then 0 else 1
-				if e then
-					local size = Vector3.one * (e[2] * 2)
-					if eye.Size ~= size then
-						eye.Size = size
-					end
-					w.C0 = CFrame.new(e[1]) * CFrame.Angles(look.Y * 1.5, look.X * 1.5, 0)
+		if f.transPhase == "crunch" then
+			local dur = if desiredKey == "Blink" then CRUNCH_SEC * 0.55 else CRUNCH_SEC
+			f.transT = math.min(1, f.transT + dt / math.max(0.02, dur))
+			if f.transT >= 1 then
+				f.shownKey = f.targetKey
+				f.transPhase = "settle"
+				f.transT = 0
+			end
+		elseif f.transPhase == "settle" then
+			local dur = if f.shownKey == "Blink" then SETTLE_SEC * 0.5 else SETTLE_SEC
+			f.transT = math.min(1, f.transT + dt / math.max(0.04, dur))
+			if f.transT >= 1 then
+				f.transPhase = "none"
+				f.transT = 1
+			end
+		end
+
+		-- Movement reaction (walking/running subtle bob & side tilt)
+		local speed = 0
+		if holder and holder.Character then
+			local hrp = holder.Character:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") then
+				local vel = hrp.AssemblyLinearVelocity
+				speed = Vector3.new(vel.X, 0, vel.Z).Magnitude
+			end
+		end
+		local wantWalk = math.clamp(speed / 16, 0, 1.25)
+		f.walkAmp += (wantWalk - f.walkAmp) * math.min(1, dt * 8)
+		if speed > 0.6 then
+			f.walkPhase = (f.walkPhase + dt * (5.5 + speed * 0.32)) % (math.pi * 2)
+		end
+
+		-- Decay per-shot crunch pulse
+		f.shotPulse = math.max(0, f.shotPulse - dt / math.max(0.05, SHOT_PULSE_DECAY))
+
+		-- Continuous idle breathing + walking/shooting/mood deformation
+		local breath = math.sin(now * BREATH_RATE) * BREATH_AMP
+		local walkBob = math.sin(f.walkPhase * 2) * WALK_BOB_AMP * f.walkAmp
+		local walkTilt = math.sin(f.walkPhase) * WALK_TILT_DEG * f.walkAmp
+
+		local sx, sy, sz = 1 + breath, 1 - breath * 0.85, 1 + breath * 0.6
+		local pitchDeg = 0
+		local yawDeg = 0
+		local rollDeg = walkTilt
+		local posOff = Vector3.new(0, walkBob + breath * 0.28, 0)
+
+		if f.shownKey == "Mad" then
+			local grit = math.sin(now * 26) * 0.025
+			sx *= 1.07 + grit + f.shotPulse * 0.14
+			sy *= 0.92 - grit - f.shotPulse * 0.14
+			sz *= 1.05 + f.shotPulse * 0.1
+			pitchDeg += SHOT_TILT_DEG * (0.35 + f.shotPulse * 0.9)
+			posOff += Vector3.new(0, -0.025 * f.shotPulse, 0.03 * f.shotPulse)
+		elseif f.shownKey == "Panic" then
+			local wob = math.sin(now * PANIC_RATE) * PANIC_AMP
+			local wob2 = math.cos(now * (PANIC_RATE * 0.85)) * PANIC_AMP
+			sx *= 0.95 + wob
+			sy *= 1.07 - wob
+			sz *= 0.96 + wob2
+			rollDeg += math.sin(now * 22) * 5.5
+			yawDeg += math.cos(now * 19) * 3.5
+			posOff += Vector3.new(math.sin(now * 31) * 0.015, math.abs(wob) * 0.35, 0)
+		elseif f.shownKey == "Yawn" then
+			local yw = 0.5 + 0.5 * math.sin(now * 3.2)
+			sx *= 0.93
+			sy *= 1.11 + yw * 0.04
+			sz *= 0.96
+			pitchDeg += YAWN_TILT_DEG
+			posOff += Vector3.new(0, 0.025, 0)
+		elseif f.shownKey == "Blink" then
+			sx *= 1.04
+			sy *= 0.94
+			sz *= 1.02
+			pitchDeg -= 2
+		end
+
+		-- Apply crunch-in / elastic-settle envelope on top
+		local crunchVec, crunchPitch = crunchProfile(f.targetKey)
+		if f.transPhase == "crunch" then
+			local e = f.transT * f.transT -- fast accelerate into crunch
+			local cScale = Vector3.one:Lerp(crunchVec, e)
+			sx *= cScale.X
+			sy *= cScale.Y
+			sz *= cScale.Z
+			pitchDeg += crunchPitch * e
+			posOff += Vector3.new(0, -0.035 * e, 0)
+		elseif f.transPhase == "settle" then
+			local t = f.transT
+			local inv = 1 - t
+			-- Elastic ease-out with gentle overshoot from crunch shape to 1.0
+			local env = inv * inv * math.cos(t * math.pi * 1.5)
+			local cScale = Vector3.one:Lerp(crunchVec, env)
+			sx *= cScale.X
+			sy *= cScale.Y
+			sz *= cScale.Z
+			pitchDeg += crunchPitch * env
+			posOff += Vector3.new(0, -0.025 * env, 0)
+		end
+
+		local animCF = CFrame.new(posOff) * CFrame.fromEulerAnglesYXZ(math.rad(pitchDeg), math.rad(yawDeg), math.rad(rollDeg))
+		local activeKey = f.shownKey
+		for k, entry in f.heads do
+			local show = k == activeKey
+			entry.part.Transparency = if show then 0 else 1
+			if show then
+				entry.part.Size = Vector3.new(entry.baseSize.X * sx, entry.baseSize.Y * sy, entry.baseSize.Z * sz)
+				if entry.weld and entry.baseC0 then
+					entry.weld.C0 = entry.baseC0 * animCF
+				else
+					entry.part:SetAttribute("FaceAnimCF", animCF)
 				end
+			else
+				if entry.part.Size ~= entry.baseSize then
+					entry.part.Size = entry.baseSize
+				end
+				if not entry.weld then
+					entry.part:SetAttribute("FaceAnimCF", nil)
+				end
+			end
+		end
+
+		-- Active eye-tracking (smooth exponential lerp; reacts to movement, camera turns, shooting, panic)
+		local spec = DEF.Heads and DEF.Heads[activeKey] and DEF.Heads[activeKey].Eyes
+		local targetLook: Vector2
+		if mood == "Mad" then
+			targetLook = Vector2.new(math.sin(now * 23) * 0.06, -0.06 + math.cos(now * 19) * 0.04)
+		elseif mood == "Panic" then
+			targetLook = Vector2.new(math.sin(now * 30) * 0.14, math.cos(now * 27) * 0.11)
+		else
+			local cam = workspace.CurrentCamera
+			local turnBias = 0
+			if f.isFP and cam then
+				local lv = cam.CFrame.LookVector
+				local yaw = math.atan2(-lv.X, -lv.Z)
+				local dy = (yaw - f.lastCamYaw + math.pi * 3) % (math.pi * 2) - math.pi
+				f.lastCamYaw = yaw
+				turnBias = math.clamp(dy * 4, -0.22, 0.22)
+			end
+			targetLook = Vector2.new(
+				math.clamp(f.look.X + turnBias, -0.35, 0.35),
+				math.clamp(f.look.Y + math.sin(f.walkPhase) * 0.04 * f.walkAmp, -0.25, 0.25)
+			)
+		end
+		local alpha = 1 - math.exp(-EYE_TRACK_SPEED * dt)
+		f.currentLook = f.currentLook:Lerp(targetLook, alpha)
+
+		local eyeScale = APP_SCALE * (if f.isFP then f.fpScale else 1)
+		for i, eyeEntry in f.eyeList or {} do
+			local eye = eyeEntry.part
+			local e = spec and spec[i]
+			eye.Transparency = if e then 0 else 1
+			if e then
+				local size = Vector3.one * (e[2] * 2 * eyeScale)
+				if (eye.Size - size).Magnitude > 1e-4 then
+					eye.Size = size
+				end
+				local eyePos = (e[1] * APP_SCALE) + posOff * 0.75
+				local eyeCF = CFrame.new(eyePos) * CFrame.Angles(f.currentLook.Y * 1.5, f.currentLook.X * 1.5, 0)
+				if eyeEntry.weld then
+					eyeEntry.weld.C0 = eyeCF
+				else
+					eye:SetAttribute("FaceEyeCF", eyeCF)
+				end
+			elseif not eyeEntry.weld then
+				eye:SetAttribute("FaceEyeCF", nil)
 			end
 		end
 		return
@@ -282,7 +490,7 @@ end
 local scanClock = 0
 RunService.RenderStepped:Connect(function(dt)
 	scanClock += dt
-	if scanClock >= 0.3 then -- find held blasters (and forget gone ones)
+	if scanClock >= 0.1 then -- find held blasters (and forget gone ones)
 		scanClock = 0
 		for part in faces do
 			if not part:IsDescendantOf(workspace) then
@@ -336,11 +544,23 @@ RunService.RenderStepped:Connect(function(dt)
 		if typeof(shotAt) == "number" and shotAt ~= f.lastShot then
 			f.lastShot = shotAt
 			f.pulseAt = now
+			f.shotPulse = 1
 		end
 		local pulse = math.max(0, 1 - (now - f.pulseAt) / 0.25)
-		for _, v in f.vents do
-			v.part.Color = v.color:Lerp(Color3.new(1, 1, 1), pulse * 0.8); if v.isNozzle then local k = 1 + pulse * 0.45; v.part.Size = Vector3.new(v.baseSize.X, v.baseSize.Y * k, v.baseSize.Z * k) end
+		local shooting = (now - f.pulseAt) < NOZZLE_SHOOT_HOLD
+		local nozzleTarget = if shooting then 1 else 0
+		local nozzleSpeed = if nozzleTarget > f.nozzleOpen then NOZZLE_OPEN_SPEED else NOZZLE_CLOSE_SPEED
+		f.nozzleOpen += (nozzleTarget - f.nozzleOpen) * (1 - math.exp(-nozzleSpeed * dt))
+		if f.nozzleOpen < 1e-3 and nozzleTarget == 0 then
+			f.nozzleOpen = 0
 		end
-		draw(f, mood, now, if typeof(heat) == "number" then heat else 0)
+		for _, v in f.vents do
+			v.part.Color = v.color:Lerp(Color3.new(1, 1, 1), pulse * 0.8)
+			if v.isNozzle then
+				local k = 1 + f.nozzleOpen * (NOZZLE_OPEN_SCALE - 1)
+				v.part.Size = Vector3.new(v.baseSize.X, v.baseSize.Y * k, v.baseSize.Z * k)
+			end
+		end
+		draw(f, mood, now, dt, if typeof(heat) == "number" then heat else 0, holder)
 	end
 end)

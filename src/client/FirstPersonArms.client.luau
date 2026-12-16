@@ -412,29 +412,95 @@ local function helmOf(key: string, kind: string, boat: string?): { HelmLook.Piec
 	return list
 end
 
-local function addHeld(item: Instance)
-	if not vm or helds[item] then
+local heldRebuildSeq: { [Instance]: number } = {}
+
+local function removeHeld(item: Instance)
+	heldRebuildSeq[item] = nil
+	local h = helds[item]
+	if not h then
 		return
+	end
+	helds[item] = nil
+	if h.parts[1] then
+		local top: Instance = h.parts[1]
+		while top.Parent and top.Parent ~= vm do
+			top = top.Parent
+		end
+		top:Destroy()
+	end
+end
+
+local function partOffsetFromWelds(root: BasePart, s: BasePart): CFrame
+	if s == root then
+		return CFrame.identity
+	end
+	local function check(w: Instance): CFrame?
+		if not w:IsA("JointInstance") then
+			return nil
+		end
+		if w.Part0 == root and w.Part1 == s then
+			return w.C0 * w.C1:Inverse()
+		elseif w.Part1 == root and w.Part0 == s then
+			return w.C1 * w.C0:Inverse()
+		end
+		return nil
+	end
+	for _, c in s:GetChildren() do
+		local cf = check(c)
+		if cf then
+			return cf
+		end
+	end
+	for _, c in root:GetChildren() do
+		local cf = check(c)
+		if cf then
+			return cf
+		end
+	end
+	return root.CFrame:ToObjectSpace(s.CFrame)
+end
+
+local function addHeld(item: Instance, replace: boolean?)
+	if not vm then
+		return
+	end
+	if helds[item] then
+		if not replace then
+			return
+		end
+		removeHeld(item)
 	end
 	local root = if item:IsA("BasePart") then item elseif item:IsA("Model") then (item.PrimaryPart or item:FindFirstChildWhichIsA("BasePart", true)) else nil
 	if not root then
 		return
 	end
-	-- the joint that holds it to the arm: its exact offset (a WeldConstraint or none: the offset it has now)
+	-- the joint that holds it to the arm: prefer HandGrip and read rest C1 (BaseC1) so recoil never bakes into rel
 	local char = player.Character
 	local anchor: BasePart? = nil
 	local rel: CFrame? = nil
-	local joint: JointInstance? = nil -- the hand joint, read each frame for the gun's kick (Gun.client gunReact)
-	for _, d in item:GetDescendants() do
+	local joint: JointInstance? = nil
+	local baseC1: CFrame? = nil
+	local function tryJoint(d: Instance): boolean
 		if d:IsA("JointInstance") then
 			local p0, p1 = d.Part0, d.Part1
 			if p0 and p1 and char and p0:IsDescendantOf(char) and not p0:IsDescendantOf(item) and IS_ARM[p0.Name] then
+				local restC1 = d:GetAttribute("BaseC1")
+				local c1 = if typeof(restC1) == "CFrame" then restC1 else d.C1
+				local tail = if p1 == root then CFrame.identity else partOffsetFromWelds(p1, root)
 				anchor = p0
 				joint = d
-				rel = d.C0 * d.C1:Inverse() * p1.CFrame:ToObjectSpace(root.CFrame)
+				baseC1 = c1
+				rel = d.C0 * c1:Inverse() * tail
+				return true
 			elseif p0 and p1 and char and p1:IsDescendantOf(char) and not p1:IsDescendantOf(item) and IS_ARM[p1.Name] then
+				local restC1 = d:GetAttribute("BaseC1")
+				local c1 = if typeof(restC1) == "CFrame" then restC1 else d.C1
+				local tail = if p0 == root then CFrame.identity else partOffsetFromWelds(p0, root)
 				anchor = p1
-				rel = d.C1 * d.C0:Inverse() * p0.CFrame:ToObjectSpace(root.CFrame)
+				joint = d
+				baseC1 = c1
+				rel = c1 * d.C0:Inverse() * tail
+				return true
 			end
 		elseif d:IsA("WeldConstraint") then
 			local p0, p1 = d.Part0, d.Part1
@@ -442,20 +508,29 @@ local function addHeld(item: Instance)
 				if p and char and p:IsDescendantOf(char) and not p:IsDescendantOf(item) and IS_ARM[p.Name] then
 					anchor = p
 					rel = p.CFrame:ToObjectSpace(root.CFrame)
+					return true
 				end
 			end
 		end
-		if anchor then
-			break
+		return false
+	end
+	local handGrip = item:FindFirstChild("HandGrip", true)
+	if not (handGrip and tryJoint(handGrip)) then
+		for _, d in item:GetDescendants() do
+			if tryJoint(d) then
+				break
+			end
 		end
 	end
 	if not anchor or not rel or not vmParts[anchor.Name] then
 		return
 	end
+	local isGun = item:GetAttribute("Tool") == "Gun" or item:GetAttribute("Gun") ~= nil
 	-- a bundle that sits loose under the fist (the net) is held up in view, so it is shrunk more (Config HeldBundle)
-	local bundle = rel.LookVector:Dot(Vector3.new(0, 0, -1)) > 0.99 and rel.Position.Y < 0
+	local bundle = not isGun and rel.LookVector:Dot(Vector3.new(0, 0, -1)) > 0.99 and rel.Position.Y < 0
 	local sc = if bundle then V.HeldBundle else V.HeldScale
 	local copy = item:Clone()
+	copy:SetAttribute("FPScale", sc)
 	local parts: { BasePart } = {}
 	local offs: { CFrame } = {}
 	local copyRoot: BasePart? = nil
@@ -482,6 +557,7 @@ local function addHeld(item: Instance)
 			table.insert(srcParts, d)
 		end
 	end
+	local isBlaster = item:GetAttribute("Gun") == "AlienBlaster"
 	local i = 0
 	for _, d in copyAll do
 		if d:IsA("BasePart") then
@@ -489,7 +565,10 @@ local function addHeld(item: Instance)
 			local s = srcParts[i]
 			if s then
 				table.insert(parts, d)
-				local w = s:FindFirstChildOfClass("Weld"); local o = if w and w.Part0 == root and w.Part1 == s then w.C0 * w.C1:Inverse() else root.CFrame:ToObjectSpace(s.CFrame)
+				local o = partOffsetFromWelds(root, s)
+				if isBlaster and (s.Name == "Eye1" or s.Name == "Eye2") then
+					o = CFrame.new(o.Position) -- strip any live third-person eye look angle
+				end
 				table.insert(offs, o.Rotation + o.Position * sc)
 				if s == root then
 					copyRoot = d
@@ -507,10 +586,10 @@ local function addHeld(item: Instance)
 	-- Point it along HeldAim (boss 2026-12-12: "the knife points straight up through the middle of the screen"): the
 	-- farthest corner from the fist is its tip; turn round the fist so the tip lies along the aim at the Melee hold.
 	local corr = CFrame.identity
-	if not bundle and item:GetAttribute("Tool") ~= "Gun" and (V.HeldTilt or 0) > 0 then
+	if not bundle and not isGun and (V.HeldTilt or 0) > 0 then
 		local tip = Vector3.zero
-		for i, p in parts do
-			local cf = relS * offs[i]
+		for idx, p in parts do
+			local cf = relS * offs[idx]
 			local h = p.Size / 2
 			for _, s in { Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(1, -1, -1), Vector3.new(-1, -1, -1) } do
 				local c = cf * (h * s)
@@ -533,7 +612,19 @@ local function addHeld(item: Instance)
 		end
 	end
 	helds[item] = { src = item, anchor = anchor.Name, rel = relS, parts = parts, offs = offs, hang = hang, corr = corr,
-		joint = joint, c1 = if joint then joint.C1 else nil, sc = sc }
+		joint = joint, c1 = baseC1, sc = sc }
+end
+
+local function scheduleHeld(char: Model, item: Instance, delaySec: number?)
+	local seq = (heldRebuildSeq[item] or 0) + 1
+	heldRebuildSeq[item] = seq
+	task.delay(delaySec or 0.04, function()
+		if heldRebuildSeq[item] ~= seq or item.Parent ~= char or builtFor ~= char then
+			return
+		end
+		collectHidden(char)
+		addHeld(item, true)
+	end)
 end
 
 local BUNDLE_TURN: Vector3 = V.HeldBundleTurn or Vector3.new(160, -20, -25) -- how the net bundle leans (pitch, yaw, roll)
@@ -612,40 +703,48 @@ local function build(char: Model)
 	end
 	for _, c in char:GetChildren() do
 		if HELD_NAMES[c.Name] then
-			collectHidden(char); addHeld(c)
+			collectHidden(char)
+			addHeld(c, true)
+			scheduleHeld(char, c, 0.08)
 		end
 	end
 	collectHidden(char)
 end
 
+local function watchHeld(char: Model, c: Instance)
+	c.DescendantAdded:Connect(function(d)
+		if builtFor ~= char then
+			return
+		end
+		if d:IsA("BasePart") and not KEEP_SHOWN[d.Name] and d.Name ~= "HumanoidRootPart" then
+			table.insert(realHidden, d)
+			scheduleHeld(char, c, 0.04)
+		elseif d:IsA("JointInstance") or d:IsA("WeldConstraint") then
+			scheduleHeld(char, c, 0.04)
+		end
+	end)
+	scheduleHeld(char, c, 0.04)
+end
+
 local function watchCharacter(char: Model)
 	dirty = true
+	for _, c in char:GetChildren() do
+		if HELD_NAMES[c.Name] then
+			watchHeld(char, c)
+		end
+	end
 	char.ChildAdded:Connect(function(c)
 		if IS_ARM[c.Name] or c:IsA("Shirt") then
 			dirty = true
 		elseif HELD_NAMES[c.Name] then
-			c.DescendantAdded:Connect(function(d) if builtFor == char and d:IsA("BasePart") and not KEEP_SHOWN[d.Name] and d.Name ~= "HumanoidRootPart" then table.insert(realHidden, d) end end); task.delay(0.12, function() -- wait for late-replicating heads/eyes
-				if c.Parent == char and builtFor == char then
-					collectHidden(char); addHeld(c)
-				end
-			end)
+			watchHeld(char, c)
 		end
 		if builtFor == char then
 			task.defer(collectHidden, char)
 		end
 	end)
 	char.ChildRemoved:Connect(function(c)
-		local h = helds[c]
-		if h then
-			helds[c] = nil
-			if h.parts[1] then
-				local top = h.parts[1]
-				while top.Parent and top.Parent ~= vm do
-					top = top.Parent :: any
-				end
-				top:Destroy()
-			end
-		end
+		removeHeld(c)
 		if IS_ARM[c.Name] then
 			dirty = true
 		end
@@ -1194,8 +1293,18 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 			if at then
 				for i, p in held.parts do
 					p.LocalTransparencyModifier = if helm then 1 else 0
+					local eyeCF = p:GetAttribute("FaceEyeCF")
+					local animCF = p:GetAttribute("FaceAnimCF")
+					local targetCF: CFrame
+					if typeof(eyeCF) == "CFrame" then
+						targetCF = at * (eyeCF.Rotation + eyeCF.Position * held.sc)
+					elseif typeof(animCF) == "CFrame" then
+						targetCF = at * held.offs[i] * (animCF.Rotation + animCF.Position * held.sc)
+					else
+						targetCF = at * held.offs[i]
+					end
 					table.insert(outParts, p)
-					table.insert(outCFs, at * held.offs[i])
+					table.insert(outCFs, targetCF)
 				end
 			end
 		end

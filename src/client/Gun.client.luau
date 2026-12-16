@@ -63,6 +63,7 @@ local function syncHold()
 			local ok, track = pcall(function()
 				return animator:LoadAnimation(anim)
 			end)
+			anim:Destroy()
 			holdTrack = if ok then track else nil
 			if holdTrack then
 				holdTrack.Priority = Enum.AnimationPriority.Action
@@ -70,10 +71,10 @@ local function syncHold()
 			end
 		end
 		if holdTrack and not holdTrack.IsPlaying then
-			holdTrack:Play(0.15)
+			holdTrack:Play(0.1)
 		end
 	elseif holdTrack and holdTrack.IsPlaying then
-		holdTrack:Stop(0.15)
+		holdTrack:Stop(0.1)
 	end
 end
 
@@ -229,6 +230,7 @@ local function gunReact(char: Model?, gun: any, muzzle: Vector3, to: Vector3)
 		if not base then
 			base = grip.C1
 			kickBase[grip] = base
+			grip:SetAttribute("BaseC1", base)
 			grip.Destroying:Once(function()
 				kickBase[grip] = nil
 				kickTween[grip] = nil

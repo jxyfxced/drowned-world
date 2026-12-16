@@ -6325,6 +6325,24 @@ local Config = {
 		Glob = { Cooldown = 3.5, Range = 55, FlightSeconds = 0.62, ArcHeight = 7, ChargeSeconds = 0.45, Power = 3.2, Push = 12,
 			WeakSpotMultiplier = 2, LaunchSpeed = 42, LaunchUp = 18, ChargeColor = Color3.fromRGB(110, 255, 130) },
 		BlorpQuipSeconds = 2,
+		BlasterFace = {
+			CrunchSeconds = 0.08,
+			SettleSeconds = 0.22,
+			BreathRate = 2.4,
+			BreathAmp = 0.032,
+			WalkBobAmp = 0.03,
+			WalkTiltDeg = 4.5,
+			ShotTiltDeg = -9,
+			ShotPulseDecay = 0.16,
+			PanicWobbleRate = 28,
+			PanicWobbleAmp = 0.055,
+			YawnTiltDeg = 7,
+			EyeTrackSpeed = 14,
+			NozzleOpenScale = 1.38,
+			NozzleOpenSpeed = 18,
+			NozzleCloseSpeed = 9,
+			NozzleShootHold = 0.22,
+		},
 		Overheat = { Shots = 12, CoolSeconds = 3, CoolPerSecond = 4 }, -- Alien Blaster: shots to overheat; heat lost per second resting
 		-- Scoped Rifle zoom (Gun.client), like the binoculars (BINO): field of view while scoped, blend time, mouse slowed
 		-- by the zoom.
