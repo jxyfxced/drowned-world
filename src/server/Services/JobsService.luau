@@ -61,6 +61,25 @@ local function loadJobs(player: Player)
 	local lastGift = if pr and typeof(pr.DailyGiftAt) == "number" then pr.DailyGiftAt else 0
 	local cd = (Config.DAILY_GIFT and Config.DAILY_GIFT.CooldownSeconds) or 86400
 	player:SetAttribute("DailyGiftNextAt", if lastGift > 0 then lastGift + cd else 0)
+	local streak = if pr and typeof(pr.LoginStreak) == "number" then pr.LoginStreak else 0
+	local grace = (Config.DAILY_GIFT and Config.DAILY_GIFT.GraceSeconds) or 172800
+	if lastGift > 0 and os.time() - lastGift > grace then
+		streak = 0
+	end
+	player:SetAttribute("LoginStreak", math.clamp(streak, 0, 7))
+	-- Companions & Charms attributes
+	local comps = if pr and typeof(pr.Companions) == "table" then pr.Companions else {}
+	for _, comp in Config.COMPANIONS do
+		player:SetAttribute("Comp_" .. comp.Id, comps[comp.Id] == true)
+	end
+	local eqComp = if pr and typeof(pr.EquippedCompanion) == "string" and comps[pr.EquippedCompanion] then pr.EquippedCompanion else ""
+	player:SetAttribute("EquippedCompanion", eqComp)
+	local charms = if pr and typeof(pr.Charms) == "table" then pr.Charms else {}
+	for _, ch in Config.CHARMS do
+		player:SetAttribute("Charm_" .. ch.Id, math.clamp(tonumber(charms[ch.Id]) or 0, 0, 3))
+	end
+	local eqCharm = if pr and typeof(pr.EquippedCharm) == "string" and (tonumber(charms[pr.EquippedCharm]) or 0) >= 1 then pr.EquippedCharm else ""
+	player:SetAttribute("EquippedCharm", eqCharm)
 end
 
 local function buy(player: Player, id: any)
@@ -166,6 +185,218 @@ local function redeemCode(player: Player, raw: any)
 	remote:FireClient(player, "CodeResult", true, `+{reward} 💎 redeemed!`)
 end
 
+local function findCompanion(id: any): { [string]: any }?
+	for _, c in Config.COMPANIONS do
+		if c.Id == id then
+			return c
+		end
+	end
+	return nil
+end
+
+local function findCrate(id: any): { [string]: any }?
+	for _, c in Config.COMPANION_CRATES do
+		if c.Id == id then
+			return c
+		end
+	end
+	return nil
+end
+
+local function findCharm(id: any): { [string]: any }?
+	for _, c in Config.CHARMS do
+		if c.Id == id then
+			return c
+		end
+	end
+	return nil
+end
+
+local function currentCharmStock(): { [string]: boolean }
+	local cfg = Config.CHARM_SHOP
+	local slot = math.floor(os.time() / math.max(cfg.RotateSeconds, 60))
+	local rng = Random.new(slot * 48271 + 1337)
+	local pool = table.clone(Config.CHARMS)
+	local out: { [string]: boolean } = {}
+	for _ = 1, math.min(cfg.StockCount, #pool) do
+		local idx = rng:NextInteger(1, #pool)
+		local picked = table.remove(pool, idx)
+		if picked then
+			out[picked.Id] = true
+		end
+	end
+	return out
+end
+
+local function grantCompanion(player: Player, pr: any, compId: string): boolean
+	if typeof(pr.Companions) ~= "table" then
+		pr.Companions = {}
+	end
+	local already = pr.Companions[compId] == true
+	pr.Companions[compId] = true
+	player:SetAttribute("Comp_" .. compId, true)
+	if (player:GetAttribute("EquippedCompanion") or "") == "" then
+		pr.EquippedCompanion = compId
+		player:SetAttribute("EquippedCompanion", compId)
+	end
+	return already
+end
+
+local function openCrate(player: Player, crateId: any)
+	if player:GetAttribute("InLobby") ~= true or player:GetAttribute("DataLoaded") ~= true then
+		return
+	end
+	local now = os.clock()
+	if now - (lastBuy[player] or 0) < 0.4 then
+		return
+	end
+	lastBuy[player] = now
+	local crate = findCrate(crateId)
+	local pr = SaveService.GetProgress(player)
+	if not crate or not pr then
+		return
+	end
+	if not SaveService.SpendPearls(player, crate.Price) then
+		remote:FireClient(player, "CrateResult", false, "Not enough 💎!")
+		return
+	end
+	local total = 0
+	for _, d in crate.Drops do
+		total += d.Odds
+	end
+	local roll = math.random() * total
+	local wonId = crate.Drops[1].Id
+	local acc = 0
+	for _, d in crate.Drops do
+		acc += d.Odds
+		if roll <= acc then
+			wonId = d.Id
+			break
+		end
+	end
+	local comp = findCompanion(wonId)
+	local dup = grantCompanion(player, pr, wonId)
+	local msg = if comp then `{comp.Icon} Won {comp.Title}!` else `Won {wonId}!`
+	if dup then
+		local refund = math.floor(crate.Price * 0.4 + 0.5)
+		SaveService.AddPearls(player, refund)
+		msg = `{msg} (Duplicate +{refund} 💎)`
+	end
+	remote:FireClient(player, "CrateResult", true, msg, wonId)
+end
+
+local function equipCompanion(player: Player, compId: any)
+	if player:GetAttribute("DataLoaded") ~= true or typeof(compId) ~= "string" then
+		return
+	end
+	local pr = SaveService.GetProgress(player)
+	if not pr then
+		return
+	end
+	if compId == "" then
+		pr.EquippedCompanion = ""
+		player:SetAttribute("EquippedCompanion", "")
+		return
+	end
+	local comps = if typeof(pr.Companions) == "table" then pr.Companions else {}
+	if comps[compId] ~= true then
+		return
+	end
+	pr.EquippedCompanion = compId
+	player:SetAttribute("EquippedCompanion", compId)
+end
+
+local function buyCharm(player: Player, charmId: any)
+	if player:GetAttribute("InLobby") ~= true or player:GetAttribute("DataLoaded") ~= true then
+		return
+	end
+	local now = os.clock()
+	if now - (lastBuy[player] or 0) < 0.4 then
+		return
+	end
+	lastBuy[player] = now
+	local ch = findCharm(charmId)
+	local pr = SaveService.GetProgress(player)
+	if not ch or not pr then
+		return
+	end
+	if typeof(pr.Charms) ~= "table" then
+		pr.Charms = {}
+	end
+	local tier = tonumber(pr.Charms[ch.Id]) or 0
+	if tier >= 1 then
+		remote:FireClient(player, "CharmResult", false, "Already owned! Upgrade in MY CHARMS.")
+		return
+	end
+	local stock = currentCharmStock()
+	if not stock[ch.Id] then
+		remote:FireClient(player, "CharmResult", false, "Out of stock — wait for rotation!")
+		return
+	end
+	if not SaveService.SpendPearls(player, ch.Price) then
+		remote:FireClient(player, "CharmResult", false, "Not enough 💎!")
+		return
+	end
+	pr.Charms[ch.Id] = 1
+	player:SetAttribute("Charm_" .. ch.Id, 1)
+	if (player:GetAttribute("EquippedCharm") or "") == "" then
+		pr.EquippedCharm = ch.Id
+		player:SetAttribute("EquippedCharm", ch.Id)
+	end
+	remote:FireClient(player, "CharmResult", true, `{ch.Icon} {ch.Title} (Tier I) bought!`)
+end
+
+local function upgradeCharm(player: Player, charmId: any)
+	if player:GetAttribute("InLobby") ~= true or player:GetAttribute("DataLoaded") ~= true then
+		return
+	end
+	local now = os.clock()
+	if now - (lastBuy[player] or 0) < 0.4 then
+		return
+	end
+	lastBuy[player] = now
+	local ch = findCharm(charmId)
+	local pr = SaveService.GetProgress(player)
+	if not ch or not pr or typeof(pr.Charms) ~= "table" then
+		return
+	end
+	local tier = tonumber(pr.Charms[ch.Id]) or 0
+	if tier < 1 or tier >= 3 then
+		return
+	end
+	local price = ch.UpgradePrices[tier] or 100
+	if not SaveService.SpendPearls(player, price) then
+		remote:FireClient(player, "CharmResult", false, "Not enough 💎!")
+		return
+	end
+	tier += 1
+	pr.Charms[ch.Id] = tier
+	player:SetAttribute("Charm_" .. ch.Id, tier)
+	local roman = if tier == 2 then "II" else "III"
+	remote:FireClient(player, "CharmResult", true, `{ch.Icon} {ch.Title} upgraded to Tier {roman}!`)
+end
+
+local function equipCharm(player: Player, charmId: any)
+	if player:GetAttribute("DataLoaded") ~= true or typeof(charmId) ~= "string" then
+		return
+	end
+	local pr = SaveService.GetProgress(player)
+	if not pr then
+		return
+	end
+	if charmId == "" then
+		pr.EquippedCharm = ""
+		player:SetAttribute("EquippedCharm", "")
+		return
+	end
+	local charms = if typeof(pr.Charms) == "table" then pr.Charms else {}
+	if (tonumber(charms[charmId]) or 0) < 1 then
+		return
+	end
+	pr.EquippedCharm = charmId
+	player:SetAttribute("EquippedCharm", charmId)
+end
+
 local function claimDailyGift(player: Player)
 	if player:GetAttribute("InLobby") ~= true or player:GetAttribute("DataLoaded") ~= true then
 		return
@@ -179,7 +410,7 @@ local function claimDailyGift(player: Player)
 	if not pr then
 		return
 	end
-	local cfg = Config.DAILY_GIFT or { CooldownSeconds = 86400, Reward = 50 }
+	local cfg = Config.DAILY_GIFT
 	local nowUnix = os.time()
 	local lastAt = if typeof(pr.DailyGiftAt) == "number" then pr.DailyGiftAt else 0
 	if nowUnix - lastAt < cfg.CooldownSeconds then
@@ -187,10 +418,27 @@ local function claimDailyGift(player: Player)
 		remote:FireClient(player, "GiftResult", false, "Come back tomorrow!")
 		return
 	end
+	local streak = if typeof(pr.LoginStreak) == "number" then pr.LoginStreak else 0
+	if lastAt > 0 and nowUnix - lastAt > (cfg.GraceSeconds or 172800) then
+		streak = 0
+	end
+	streak = (streak % 7) + 1
+	pr.LoginStreak = streak
 	pr.DailyGiftAt = nowUnix
-	SaveService.AddPearls(player, cfg.Reward)
+	local rewardDef = cfg.Days[streak] or { Pearls = cfg.Reward, Desc = `+{cfg.Reward} 💎` }
+	local pearls = rewardDef.Pearls or cfg.Reward
+	local extraMsg = ""
+	if rewardDef.Companion then
+		local dup = grantCompanion(player, pr, rewardDef.Companion)
+		if dup then
+			pearls += 50
+			extraMsg = " (+50 💎 duplicate bonus)"
+		end
+	end
+	SaveService.AddPearls(player, pearls)
+	player:SetAttribute("LoginStreak", streak)
 	player:SetAttribute("DailyGiftNextAt", nowUnix + cfg.CooldownSeconds)
-	remote:FireClient(player, "GiftResult", true, `+{cfg.Reward} 💎 Daily Gift claimed!`)
+	remote:FireClient(player, "GiftResult", true, `Day {streak} claimed: {rewardDef.Desc}{extraMsg}!`)
 end
 
 -- The run perks of the picked job (GearService.ClassOf already applies the multipliers).
@@ -730,6 +978,16 @@ function JobsService.Start()
 			redeemCode(player, id)
 		elseif action == "ClaimDailyGift" then
 			claimDailyGift(player)
+		elseif action == "OpenCrate" then
+			openCrate(player, id)
+		elseif action == "EquipCompanion" then
+			equipCompanion(player, id)
+		elseif action == "BuyCharm" then
+			buyCharm(player, id)
+		elseif action == "UpgradeCharm" then
+			upgradeCharm(player, id)
+		elseif action == "EquipCharm" then
+			equipCharm(player, id)
 		end
 	end)
 	Players.PlayerAdded:Connect(onPlayer)

@@ -1250,12 +1250,12 @@ local function showToast(msg: string, col: Color3?)
 	end)
 end
 
--- 1. UNIFIED NAUTICAL WOOD BOTTOM LOBBY DOCK BAR (right beneath PLAY: BADGES, CLASSES, COMPANIONS, DAILY GIFT)
+-- 1. UNIFIED NAUTICAL WOOD 5-BUTTON BOTTOM LOBBY DOCK BAR (BADGES | CLASSES | CHARMS | COMPANIONS | DAILY LOGIN)
 local dockBar = Instance.new("Frame")
 dockBar.Name = "BottomDock"
 dockBar.AnchorPoint = Vector2.new(0.5, 1)
 dockBar.Position = UDim2.new(0.5, 0, 1, -10)
-dockBar.Size = UDim2.fromOffset(500, 56)
+dockBar.Size = UDim2.fromOffset(600, 56)
 dockBar.BackgroundColor3 = WOOD_DARK
 dockBar.BackgroundTransparency = 0.06
 dockBar.Parent = gui
@@ -1269,13 +1269,13 @@ local dockList = Instance.new("UIListLayout")
 dockList.FillDirection = Enum.FillDirection.Horizontal
 dockList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 dockList.VerticalAlignment = Enum.VerticalAlignment.Center
-dockList.Padding = UDim.new(0, 8)
+dockList.Padding = UDim.new(0, 6)
 dockList.Parent = dockBar
 
 local function dockBtn(name: string, icon: string, labelText: string, accent: Color3): (TextButton, TextLabel)
 	local b = Instance.new("TextButton")
 	b.Name = name
-	b.Size = UDim2.new(0.25, -6, 1, 0)
+	b.Size = UDim2.new(0.2, -5, 1, 0)
 	b.BackgroundColor3 = PARCHMENT
 	b.Text = ""
 	b.AutoButtonColor = true
@@ -1296,8 +1296,8 @@ local function dockBtn(name: string, icon: string, labelText: string, accent: Co
 	local lbl = Instance.new("TextLabel")
 	lbl.Name = "Sub"
 	lbl.BackgroundTransparency = 1
-	lbl.Position = UDim2.fromScale(0.04, 0.54)
-	lbl.Size = UDim2.fromScale(0.92, 0.42)
+	lbl.Position = UDim2.fromScale(0.03, 0.54)
+	lbl.Size = UDim2.fromScale(0.94, 0.42)
 	lbl.TextScaled = true
 	lbl.Font = Enum.Font.GothamBlack
 	lbl.TextColor3 = INK_DARK
@@ -1308,19 +1308,15 @@ end
 
 local dockBadges, _ = dockBtn("Badges", "🏅", "BADGES", Color3.fromRGB(230, 175, 55))
 local dockClasses, _ = dockBtn("Classes", "🧭", "CLASSES", Color3.fromRGB(70, 175, 225))
+local dockCharms, _ = dockBtn("Charms", "🔮", "CHARMS", Color3.fromRGB(115, 195, 255))
 local dockCompanions, _ = dockBtn("Companions", "🐾", "COMPANIONS", Color3.fromRGB(165, 110, 220))
-local dockGift, dockGiftLbl = dockBtn("DailyGift", "🎁", "DAILY GIFT", SEA_GREEN)
+local dockGift, dockGiftLbl = dockBtn("DailyLogin", "🎁", "DAILY LOGIN", SEA_GREEN)
 
 -- Move the ready-to-level-up red dot onto the unified dock Classes button
 jobDot.Parent = dockClasses
 
 dockBadges.Activated:Connect(function()
-	local fired = pcall(function()
-		HudBus.Fire("Badges")
-	end)
-	if not fired then
-		showToast("🏅 Badges coming in Pass 2!", GOLD_ACCENT)
-	end
+	HudBus.Toggle("Badges")
 end)
 dockClasses.Activated:Connect(function()
 	if picker.Visible then
@@ -1329,11 +1325,14 @@ dockClasses.Activated:Connect(function()
 		openPicker(nil)
 	end
 end)
+dockCharms.Activated:Connect(function()
+	HudBus.Toggle("Charms")
+end)
 dockCompanions.Activated:Connect(function()
-	showToast("🐾 Companions arriving in Pass 2!", Color3.fromRGB(205, 165, 255))
+	HudBus.Toggle("Companions")
 end)
 dockGift.Activated:Connect(function()
-	jobsRemote:FireServer("ClaimDailyGift")
+	HudBus.Toggle("DailyLogin")
 end)
 
 local function formatCountdown(sec: number): string

@@ -172,8 +172,21 @@ local function updateBadge(player: Player)
 	local label = (badge :: Instance):FindFirstChild("Text")
 	local class = classOf(player:GetAttribute("Class"))
 	local best = tonumber(player:GetAttribute("BestDay")) or 0
+	local pinId = player:GetAttribute("PinnedBadge")
+	local pinText = ""
+	if typeof(pinId) == "string" and pinId ~= "" then
+		for _, bd in Config.BADGES do
+			if bd.Id == pinId then
+				pinText = `  [{bd.Icon} {bd.Title}]`
+				break
+			end
+		end
+	end
 	if label and label:IsA("TextLabel") then
-		label.Text = `{if class then class.Icon else "⛵"}  🏆 Day {best}` -- class + the most days you survived
+		label.Text = `{if class then class.Icon else "⛵"} 🏆 Day {best}{pinText}` -- class + best day + SHOW OFF badge pin
+	end
+	if badge and badge:IsA("BillboardGui") then
+		badge.Size = if pinText ~= "" then UDim2.fromOffset(230, 36) else UDim2.fromOffset(140, 34)
 	end
 end
 
@@ -258,6 +271,15 @@ local function makeBoat(index: number, centre: Vector3): Boat
 	model:SetAttribute("Title", def.Title)
 	model:SetAttribute("Seats", seats)
 	model:SetAttribute("Count", 0)
+	local partyPrompt = Instance.new("ProximityPrompt")
+	partyPrompt.Name = "PartyPrompt"
+	partyPrompt.ActionText = "Create Party"
+	partyPrompt.ObjectText = def.Title .. " Launch Pad"
+	partyPrompt.HoldDuration = 0
+	partyPrompt.MaxActivationDistance = 16
+	partyPrompt.RequiresLineOfSight = false
+	partyPrompt.Parent = deck
+	CollectionService:AddTag(partyPrompt, "PartyPadPrompt")
 	CollectionService:AddTag(model, "LobbyBoat")
 	return { index = index, kind = def.Kind, model = model, centre = centre, members = {}, left = nil, signs = {} }
 end
@@ -651,7 +673,7 @@ local function onPlayerAdded(player: Player)
 	if player:GetAttribute("Class") == nil then
 		player:SetAttribute("Class", Config.CLASS_DEFAULT) -- SaveService puts the saved pick here when the profile loads
 	end
-	for _, attr in { "InLobby", "Class", "BestDay" } do
+	for _, attr in { "InLobby", "Class", "BestDay", "PinnedBadge" } do
 		player:GetAttributeChangedSignal(attr):Connect(function()
 			updateBadge(player)
 		end)
@@ -692,6 +714,39 @@ local function onRequest(player: Player, action: any, arg: any)
 			lastClass[player] = now
 			SaveService.SetClass(player, class.Id)
 			updateBadge(player)
+		end
+		return
+	end
+	if action == "CreateParty" and typeof(arg) == "table" then
+		local now = os.clock()
+		if now - (lastLeave[player] or 0) < 0.8 then
+			return
+		end
+		lastLeave[player] = now
+		local mode = if arg.Mode == "Hardcore" then "Hardcore" else "Normal"
+		local crewSize = math.clamp(math.floor(tonumber(arg.CrewSize) or 4), 1, 5)
+		local rawSeed = if typeof(arg.Seed) == "string" then string.sub(arg.Seed, 1, 24) else ""
+		local seed = string.gsub(rawSeed, "[^%w%-%_]", "")
+		local tier = if mode == "Hardcore" then math.clamp(math.floor(tonumber(arg.Tier) or 1), 1, #Config.PARTY_TIERS) else 0
+		local tierDef = if tier > 0 then Config.PARTY_TIERS[tier] else nil
+		player:SetAttribute("PartyMode", mode)
+		player:SetAttribute("PartyCrewSize", crewSize)
+		player:SetAttribute("PartySeed", seed)
+		player:SetAttribute("PartyTier", tier)
+		player:SetAttribute("PartyDiamondMult", if tierDef then tierDef.DiamondMult else 1.0)
+		local wantKind = if arg.PadKind == "Private" then "Private" else "Everyone"
+		if not runOpen(1) then
+			toNewServer({ player })
+			return
+		end
+		local char = player.Character
+		for _, boat in boats do
+			if boat.kind == wantKind and char then
+				local a = math.random() * math.pi * 2
+				local r = math.random() * C.PadRadius * 0.45
+				char:PivotTo(CFrame.new(boat.centre + Vector3.new(math.cos(a) * r, 4, math.sin(a) * r)))
+				return
+			end
 		end
 		return
 	end

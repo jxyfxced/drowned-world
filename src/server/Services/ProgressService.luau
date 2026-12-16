@@ -269,6 +269,16 @@ local function onRequest(player: Player, action: any, a: any, b: any)
 	elseif action == "Setting" and a == "StoryVoice" and (b == "F" or b == "M" or b == "N" or b == "") then
 		pr.StoryVoice = b
 		player:SetAttribute("SetStoryVoice", b) -- StoryVoiceService turns it into StoryVoice
+	elseif action == "PinBadge" and typeof(a) == "string" then
+		if a == "" then
+			(pr :: any).PinnedBadge = ""
+			player:SetAttribute("PinnedBadge", "")
+			push(player)
+		elseif pr.Badges[a] == true then
+			(pr :: any).PinnedBadge = a
+			player:SetAttribute("PinnedBadge", a)
+			push(player)
+		end
 	end
 end
 
@@ -325,6 +335,8 @@ local function onPlayerAdded(player: Player)
 			player:SetAttribute("SetFirstPerson", pr.FirstPerson)
 			player:SetAttribute("SetScenes", pr.Scenes) -- nil / true = on (Downed.client, CameraView.client)
 			player:SetAttribute("SetStoryVoice", pr.StoryVoice)
+			local pin = (pr :: any).PinnedBadge
+			player:SetAttribute("PinnedBadge", if typeof(pin) == "string" and pr.Badges[pin] == true then pin else "")
 			checkBadges(player, pr)
 		end
 		push(player)

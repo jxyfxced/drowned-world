@@ -463,6 +463,119 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		bench(world, CFrame.lookAt(seat, where))
 	end
 
+	-- Physical wooden Daily Quests plank board (3 daily quests with live progress bars & Diamond rewards)
+	-- and Your Stats board in the Marina Hub (client-filled by LobbyExtras via tags LobbyQuests & LobbyMyStats).
+	do
+		local qPos = at(-30, 74)
+		local qFace = facingSpawn(qPos)
+		local qBoard = stand(world, "DailyQuestsBoard", qPos, qFace, 20, 13.5, RGB(112, 74, 44))
+		qBoard.Material = Enum.Material.WoodPlanks
+		local qg = surface(qBoard, 30)
+		local ql = Instance.new("UIListLayout")
+		ql.SortOrder = Enum.SortOrder.LayoutOrder
+		ql.Padding = UDim.new(0.03, 0)
+		ql.Parent = qg
+		local qp = Instance.new("UIPadding")
+		qp.PaddingLeft, qp.PaddingRight = UDim.new(0.04, 0), UDim.new(0.04, 0)
+		qp.PaddingTop, qp.PaddingBottom = UDim.new(0.04, 0), UDim.new(0.04, 0)
+		qp.Parent = qg
+		local qHead = label(qg, "Title", "📜 DAILY QUESTS", UDim2.new(), UDim2.fromScale(1, 0.2), GOLD, Enum.Font.GothamBlack)
+		qHead.LayoutOrder = 1
+		for i = 1, 3 do
+			local row = Instance.new("Frame")
+			row.Name = "Q" .. i
+			row.LayoutOrder = i + 1
+			row.Size = UDim2.fromScale(1, 0.23)
+			row.BackgroundColor3 = RGB(242, 232, 206)
+			row.BorderSizePixel = 0
+			row.Parent = qg
+			Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
+			local t = label(row, "Line" .. i, "Loading quest...", UDim2.fromScale(0.04, 0.06), UDim2.fromScale(0.92, 0.52), RGB(42, 30, 20), Enum.Font.GothamBlack)
+			t.TextXAlignment = Enum.TextXAlignment.Left
+			t.TextStrokeTransparency = 1
+			local track = Instance.new("Frame")
+			track.Name = "Track" .. i
+			track.Position = UDim2.fromScale(0.04, 0.64)
+			track.Size = UDim2.fromScale(0.92, 0.26)
+			track.BackgroundColor3 = RGB(74, 52, 36)
+			track.BorderSizePixel = 0
+			track.Parent = row
+			Instance.new("UICorner", track).CornerRadius = UDim.new(0, 6)
+			local fill = Instance.new("Frame")
+			fill.Name = "Fill" .. i
+			fill.Size = UDim2.fromScale(0, 1)
+			fill.BackgroundColor3 = RGB(56, 192, 114)
+			fill.BorderSizePixel = 0
+			fill.Parent = track
+			Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 6)
+		end
+		CollectionService:AddTag(qBoard, "LobbyQuests")
+		local qPrompt = Instance.new("ProximityPrompt")
+		qPrompt.ActionText = "Open Quests"
+		qPrompt.ObjectText = "📜 Daily Quests"
+		qPrompt.HoldDuration = 0
+		qPrompt.MaxActivationDistance = 14
+		qPrompt.RequiresLineOfSight = false
+		qPrompt.Parent = qBoard
+		CollectionService:AddTag(qPrompt, "LobbyQuestsPrompt")
+
+		local sPos = at(30, 74)
+		local sFace = facingSpawn(sPos)
+		local sBoard = stand(world, "YourStatsBoard", sPos, sFace, 18, 13.5, RGB(30, 52, 74))
+		local sg = surface(sBoard, 30)
+		local sl = Instance.new("UIListLayout")
+		sl.SortOrder = Enum.SortOrder.LayoutOrder
+		sl.Parent = sg
+		local sp = Instance.new("UIPadding")
+		sp.PaddingLeft, sp.PaddingRight, sp.PaddingTop = UDim.new(0.05, 0), UDim.new(0.05, 0), UDim.new(0.04, 0)
+		sp.Parent = sg
+		for i, name in { "Title", "Line1", "Line2", "Line3", "Line4", "Line5", "Line6" } do
+			local t = label(sg, name, if i == 1 then "⭐ YOUR STATS" else "", UDim2.new(), UDim2.fromScale(1, if i == 1 then 0.2 else 0.13), if i == 1 then GOLD else WHITE)
+			t.LayoutOrder = i
+			t.TextXAlignment = if i == 1 then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		end
+		CollectionService:AddTag(sBoard, "LobbyMyStats")
+	end
+
+	-- Physical wooden Companion Stall in the Marina Hub (warm timber counter, striped awning, display crates & prompt)
+	do
+		local stallM = Instance.new("Model")
+		stallM.Name = "CompanionStall"
+		stallM.Parent = world
+		local sBase = at(42, 114)
+		local sCF = CFrame.lookAt(sBase, sBase + facingSpawn(sBase))
+		local counter = part(stallM, "Counter", V(11, 3.4, 4.2), sCF * CFrame.new(0, 1.7, 0), PLANK, Enum.Material.WoodPlanks)
+		part(stallM, "CounterTop", V(11.6, 0.45, 4.8), sCF * CFrame.new(0, 3.55, 0), WEATHERED, Enum.Material.Wood)
+		for _, sx in { -5.0, 5.0 } do
+			for _, sz in { -1.8, 1.8 } do
+				part(stallM, "Post", V(0.7, 8.6, 0.7), sCF * CFrame.new(sx, 4.3, sz), WEATHERED, Enum.Material.Wood)
+			end
+		end
+		-- Striped coastal awning
+		for i = 0, 5 do
+			local ax = -4.75 + i * 1.9
+			local col = if i % 2 == 0 then RGB(224, 72, 68) else WHITE
+			part(stallM, "Awning", V(1.9, 0.4, 6.2), sCF * CFrame.new(ax, 8.9, -0.2) * CFrame.Angles(math.rad(-14), 0, 0), col, Enum.Material.Fabric)
+		end
+		-- Signboard above counter
+		local sign = part(stallM, "Sign", V(9.6, 2.2, 0.4), sCF * CFrame.new(0, 10.6, -2.1), RGB(68, 44, 28), Enum.Material.WoodPlanks)
+		label(surface(sign, 26), "Title", "🐾 COMPANION CRATES", UDim2.fromScale(0.03, 0.08), UDim2.fromScale(0.94, 0.84), GOLD, Enum.Font.GothamBlack)
+		-- Display crates on the counter
+		for idx, cCol in { RGB(168, 118, 72), RGB(48, 174, 198), RGB(56, 86, 148), RGB(82, 214, 148) } do
+			local cx = -3.6 + (idx - 1) * 2.4
+			deco(part(stallM, "Crate_" .. idx, V(1.5, 1.4, 1.5), sCF * CFrame.new(cx, 4.45, -0.3) * CFrame.Angles(0, math.rad(idx * 17), 0), cCol, Enum.Material.WoodPlanks))
+		end
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "CompanionPrompt"
+		prompt.ActionText = "Open Shop"
+		prompt.ObjectText = "🐾 Sunny Bay Companions"
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 14
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = counter
+		CollectionService:AddTag(prompt, "CompanionStall")
+	end
+
 	umbrella(world, at(78, 128), RGB(255, 120, 150))
 	umbrella(world, at(-78, 132), RGB(90, 200, 230))
 

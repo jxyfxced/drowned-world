@@ -6686,11 +6686,74 @@ local Config = {
 		SAILEAST = 25,
 	} :: { [string]: number },
 
-	-- Bottom-dock Daily Gift reward (server-authoritative 24h timer in JobsService).
+	-- 7-Day Daily Login Streak (server-authoritative 24h cooldown in JobsService).
 	DAILY_GIFT = {
 		CooldownSeconds = 86400,
+		GraceSeconds = 172800, -- 48h before streak resets to Day 1
 		Reward = 50,
+		Days = {
+			{ Day = 1, Title = "Day 1", Icon = "💎", Pearls = 35, Desc = "+35 💎" },
+			{ Day = 2, Title = "Day 2", Icon = "🦀", Pearls = 25, Companion = "SunnyCrab", Desc = "Sunny Crab + 25 💎" },
+			{ Day = 3, Title = "Day 3", Icon = "💎", Pearls = 60, Desc = "+60 💎" },
+			{ Day = 4, Title = "Day 4", Icon = "📦", Pearls = 85, Desc = "Supply Bonus 85 💎" },
+			{ Day = 5, Title = "Day 5", Icon = "💎", Pearls = 110, Desc = "+110 💎" },
+			{ Day = 6, Title = "Day 6", Icon = "💎", Pearls = 150, Desc = "+150 💎" },
+			{ Day = 7, Title = "Day 7", Icon = "👑", Pearls = 250, Companion = "Pelican", Desc = "Prestige 250 💎 + Pelican" },
+		},
 	},
+
+	-- Sunny Bay 3D Follower Companions (JobsService + CompanionFollower.client)
+	COMPANIONS = {
+		{ Id = "SunnyCrab", Title = "Sunny Crab", Icon = "🦀", Stars = 1, Color = Color3.fromRGB(235, 86, 58), Accent = Color3.fromRGB(255, 198, 92), PerkText = "+5% scrap & loot", Shape = "Crab" },
+		{ Id = "ReefTurtle", Title = "Reef Turtle", Icon = "🐢", Stars = 2, Color = Color3.fromRGB(58, 168, 102), Accent = Color3.fromRGB(165, 224, 130), PerkText = "+12% underwater breath", Shape = "Turtle" },
+		{ Id = "Pelican", Title = "Pelican", Icon = "🦤", Stars = 2, Color = Color3.fromRGB(246, 244, 236), Accent = Color3.fromRGB(248, 178, 52), PerkText = "+10% faster fishing", Shape = "Bird" },
+		{ Id = "MiniShark", Title = "Mini Shark", Icon = "🦈", Stars = 3, Color = Color3.fromRGB(82, 138, 186), Accent = Color3.fromRGB(224, 238, 248), PerkText = "+10% swim speed", Shape = "Shark" },
+		{ Id = "NeonJelly", Title = "Neon Jelly", Icon = "🪼", Stars = 4, Color = Color3.fromRGB(115, 235, 255), Accent = Color3.fromRGB(210, 120, 255), PerkText = "+15% night glow", Shape = "Jelly" },
+		{ Id = "BabyBlorp", Title = "Baby Blorp", Icon = "👽", Stars = 4, Color = Color3.fromRGB(78, 245, 168), Accent = Color3.fromRGB(255, 92, 148), PerkText = "+12% blaster cooling", Shape = "Blorp" },
+		{ Id = "CoralGolem", Title = "Coral Golem", Icon = "🪸", Stars = 5, Color = Color3.fromRGB(245, 118, 138), Accent = Color3.fromRGB(120, 230, 200), PerkText = "+15 max health", Shape = "Golem" },
+		{ Id = "LavaSnail", Title = "Lava Snail", Icon = "🐌", Stars = 5, Color = Color3.fromRGB(255, 112, 38), Accent = Color3.fromRGB(255, 218, 68), PerkText = "+15% burn damage", Shape = "Snail" },
+	} :: { { Id: string, Title: string, Icon: string, Stars: number, Color: Color3, Accent: Color3, PerkText: string, Shape: string } },
+
+	COMPANION_CRATES = {
+		{ Id = "HarborCrate", Title = "Harbor Crate", Icon = "📦", Price = 40, Color = Color3.fromRGB(168, 118, 72),
+			Drops = { { Id = "SunnyCrab", Odds = 40 }, { Id = "ReefTurtle", Odds = 30 }, { Id = "Pelican", Odds = 25 }, { Id = "MiniShark", Odds = 5 } } },
+		{ Id = "ReefCrate", Title = "Reef Crate", Icon = "🐚", Price = 80, Color = Color3.fromRGB(48, 174, 198),
+			Drops = { { Id = "ReefTurtle", Odds = 30 }, { Id = "Pelican", Odds = 25 }, { Id = "MiniShark", Odds = 30 }, { Id = "NeonJelly", Odds = 10 }, { Id = "CoralGolem", Odds = 5 } } },
+		{ Id = "SunkenCrate", Title = "Sunken Crate", Icon = "⚓", Price = 140, Color = Color3.fromRGB(56, 86, 148),
+			Drops = { { Id = "MiniShark", Odds = 30 }, { Id = "NeonJelly", Odds = 25 }, { Id = "BabyBlorp", Odds = 25 }, { Id = "CoralGolem", Odds = 12.5 }, { Id = "LavaSnail", Odds = 7.5 } } },
+		{ Id = "AlienCrashCrate", Title = "Alien Crash Crate", Icon = "🛸", Price = 200, Color = Color3.fromRGB(82, 214, 148),
+			Drops = { { Id = "NeonJelly", Odds = 30 }, { Id = "BabyBlorp", Odds = 30 }, { Id = "CoralGolem", Odds = 22.5 }, { Id = "LavaSnail", Odds = 17.5 } } },
+	} :: { { Id: string, Title: string, Icon: string, Price: number, Color: Color3, Drops: { { Id: string, Odds: number } } } },
+
+	-- Sunny Bay Charms (rotating shop + Tier I / II / III upgrades)
+	CHARM_SHOP = {
+		RotateSeconds = 1800, -- rotates every 30 minutes
+		StockCount = 4,
+	},
+	CHARMS = {
+		{ Id = "HookCharm", Title = "Hook Charm", Icon = "🪝", Price = 55, UpgradePrices = { 70, 150 },
+			Tiers = { "+10% hook range", "+20% hook range", "+32% hook range & speed" } },
+		{ Id = "BladeCharm", Title = "Blade Charm", Icon = "🗡️", Price = 70, UpgradePrices = { 85, 180 },
+			Tiers = { "+8% melee damage", "+16% melee damage", "+25% melee damage" } },
+		{ Id = "HearthCharm", Title = "Hearth Charm", Icon = "🔥", Price = 65, UpgradePrices = { 80, 165 },
+			Tiers = { "+15% warmth & burn", "+28% warmth & burn", "+42% warmth & burn" } },
+		{ Id = "TurboFinCharm", Title = "Turbo Fin Charm", Icon = "🐬", Price = 75, UpgradePrices = { 90, 190 },
+			Tiers = { "+10% swim speed", "+20% swim speed", "+32% swim speed" } },
+		{ Id = "RifleCharm", Title = "Rifle Charm", Icon = "🎯", Price = 90, UpgradePrices = { 110, 220 },
+			Tiers = { "+8% faster fire rate", "+16% faster fire rate", "+25% faster fire rate" } },
+		{ Id = "BoatCharm", Title = "Boat Charm", Icon = "⛵", Price = 85, UpgradePrices = { 105, 210 },
+			Tiers = { "+10% boat speed", "+20% boat speed", "+30% boat speed" } },
+	} :: { { Id: string, Title: string, Icon: string, Price: number, UpgradePrices: { number }, Tiers: { string } } },
+
+	-- Create Party Hardcore Challenge Tiers 1-6 (LobbyService + Create Party modal)
+	PARTY_TIERS = {
+		{ Tier = 1, Name = "Rough Tide", EnemyHp = 1.2, Hunger = 1.1, DiamondMult = 1.25 },
+		{ Tier = 2, Name = "Storm Surge", EnemyHp = 1.4, Hunger = 1.2, DiamondMult = 1.5 },
+		{ Tier = 3, Name = "Reef Terror", EnemyHp = 1.65, Hunger = 1.35, DiamondMult = 1.75 },
+		{ Tier = 4, Name = "Abyssal Night", EnemyHp = 1.9, Hunger = 1.5, DiamondMult = 2.0 },
+		{ Tier = 5, Name = "Maelstrom", EnemyHp = 2.2, Hunger = 1.65, DiamondMult = 2.25 },
+		{ Tier = 6, Name = "Sunny Bay Hell", EnemyHp = 2.6, Hunger = 1.85, DiamondMult = 2.5 },
+	} :: { { Tier: number, Name: string, EnemyHp: number, Hunger: number, DiamondMult: number } },
 
 	-- Lobby day and night (brother A 2026-12-09: "time can change in lobby"; LobbySky.client.luau). Display only:
 	-- while you stand on the Dock (player attribute InLobby) your client runs its own slow clock instead of the sea's
@@ -7056,8 +7119,13 @@ local Config = {
 		Tickets = { 10, 10, 15, 10, 15, 30, 10, 15, 15, 20, 15, 40, 15, 20, 20, 25, 20, 50, 20, 25, 25, 30, 40, 150 },
 	},
 
-	-- Badge book groups, in order (LobbyExtras): Group id -> heading.
-	BADGE_GROUPS = { { Id = "Days", Title = "DAYS AT SEA" }, { Id = "Fights", Title = "FIGHTS" }, { Id = "Finds", Title = "FISH, FINDS, CRAFTS" }, { Id = "Crew", Title = "CREW AND HELPERS" } },
+	-- Badge book category tabs, in order (LobbyExtras Medallion Book): Survival, Islands & Bosses, Combat, Raft & Craft.
+	BADGE_GROUPS = {
+		{ Id = "Days", Title = "Survival", Icon = "🏕️" },
+		{ Id = "Finds", Title = "Islands & Bosses", Icon = "🗺️" },
+		{ Id = "Fights", Title = "Combat", Icon = "⚔️" },
+		{ Id = "Crew", Title = "Raft & Craft", Icon = "⛵" },
+	},
 
 	-- (CODES merged above near LOBBY.DAILY_GIFT)
 
