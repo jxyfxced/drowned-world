@@ -11,7 +11,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Icons = require(Shared:WaitForChild("Icons"))
+local ModelPreview = require(Shared:WaitForChild("ModelPreview"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 
@@ -20,14 +23,14 @@ local playerGui = player:WaitForChild("PlayerGui")
 local jobsRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Jobs") :: RemoteEvent
 local lobbyRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Lobby") :: RemoteEvent
 
-local WOOD_DARK = Color3.fromRGB(68, 44, 28)
-local WOOD_MID = Color3.fromRGB(108, 72, 44)
-local PARCHMENT = Color3.fromRGB(242, 232, 206)
-local PARCHMENT_DARK = Color3.fromRGB(218, 202, 168)
-local INK_DARK = Color3.fromRGB(42, 30, 20)
-local GOLD = Color3.fromRGB(240, 192, 68)
-local SEA_GREEN = Color3.fromRGB(48, 178, 112)
-local CRIMSON = Color3.fromRGB(185, 62, 54)
+local WOOD_DARK = UiTheme.WOOD_DARK
+local WOOD_INK = UiTheme.WOOD_INK
+local CREAM = Color3.fromRGB(255, 248, 230)
+local TRAY_WOOD = Color3.fromRGB(90, 56, 30)
+local INK_DARK = Color3.fromRGB(48, 28, 14)
+local GOLD = Color3.fromRGB(255, 212, 74)
+local SEA_GREEN = Color3.fromRGB(58, 192, 108)
+local CRIMSON = Color3.fromRGB(218, 62, 56)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "LobbyRetention"
@@ -111,45 +114,35 @@ local function openModal(name: string)
 	player:SetAttribute("PanelOpen", true)
 end
 
-local function makeBookModal(name: string, titleTxt: string, maxW: number, maxH: number): Frame
+-- Crew-matched chunky coastal wood-plank modal: glossy gold top pill + ocean-blue banner + coral-red circular X
+local function makeCrewModal(name: string, pillTitle: string, pillIcon: string, bannerTitle: string, w: number, h: number, rightChip: string?): (Frame, TextLabel?)
 	local f = Instance.new("Frame")
 	f.Name = name
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Position = UDim2.fromScale(0.5, 0.5)
-	f.Size = UDim2.fromScale(0.88, 0.84)
-	f.BackgroundColor3 = PARCHMENT
+	f.Position = UDim2.fromScale(0.5, 0.52)
+	f.Size = UDim2.fromOffset(w, h)
 	f.Visible = false
 	f.ZIndex = 20
 	f.Parent = gui
-	corner(f, 16)
-	UiTheme.Outline(f, WOOD_DARK, 6)
-	local c = Instance.new("UISizeConstraint")
-	c.MinSize = Vector2.new(310, 270)
-	c.MaxSize = Vector2.new(maxW, maxH)
-	c.Parent = f
-
-	local head = Instance.new("Frame")
-	head.Size = UDim2.new(1, 0, 0, 46)
-	head.BackgroundColor3 = WOOD_DARK
-	head.Parent = f
-	corner(head, 12)
-	label(head, titleTxt, UDim2.fromOffset(14, 6), UDim2.new(1, -64, 1, -12), GOLD, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
-
-	local closeBtn = Instance.new("TextButton")
-	closeBtn.AnchorPoint = Vector2.new(1, 0.5)
-	closeBtn.Position = UDim2.new(1, -8, 0.5, 0)
-	closeBtn.Size = UDim2.fromOffset(34, 34)
-	closeBtn.BackgroundColor3 = CRIMSON
-	closeBtn.TextColor3 = Color3.new(1, 1, 1)
-	closeBtn.Font = Enum.Font.GothamBlack
-	closeBtn.TextScaled = true
-	closeBtn.Text = "X"
-	closeBtn.Parent = head
-	corner(closeBtn, 8)
-	closeBtn.Activated:Connect(closeAll)
-
+	UiTheme.Skin(gui, f, pillTitle, pillIcon, closeAll)
+	UiTheme.Story(f, "wood")
+	local _, _, chip = UiTheme.CrewBanner(f, bannerTitle, rightChip)
 	modals[name] = f
-	return f
+	return f, chip
+end
+
+local function makeTray(parent: Frame, pos: UDim2, size: UDim2): Frame
+	local t = Instance.new("Frame")
+	t.Position = pos
+	t.Size = size
+	t.BackgroundColor3 = TRAY_WOOD
+	t.BackgroundTransparency = 0.28
+	t.BorderSizePixel = 0
+	t.ZIndex = 2
+	t.Parent = parent
+	corner(t, 14)
+	UiTheme.Outline(t, Color3.fromRGB(255, 226, 160), 2)
+	return t
 end
 
 local function findCompanion(id: string): { [string]: any }?
@@ -162,40 +155,44 @@ local function findCompanion(id: string): { [string]: any }?
 end
 
 -- ============================================================================================================
--- 1. COMPANION CRATE SHOP & MY COMPANIONS (4 Sunny Bay Crates with exact drop-rate odds + 8 3D follower pets)
+-- 1. COMPANION CRATE SHOP & MY COMPANIONS (Crew-matched coastal wood + live 3D ViewportFrame companion models)
 -- ============================================================================================================
-local compModal = makeBookModal("Companions", "🐾 SUNNY BAY COMPANIONS", 820, 500)
+local compModal = makeCrewModal("Companions", "Companions", "🐾", "SUNNY BAY COMPANIONS", 820, 520)
 local compTab = "Shop"
 
 local compShopTabBtn = Instance.new("TextButton")
-compShopTabBtn.Position = UDim2.new(0, 14, 0, 54)
-compShopTabBtn.Size = UDim2.fromOffset(165, 34)
-compShopTabBtn.Font = Enum.Font.GothamBlack
+compShopTabBtn.Position = UDim2.new(0, 18, 0, 80)
+compShopTabBtn.Size = UDim2.fromOffset(180, 38)
 compShopTabBtn.TextScaled = true
-compShopTabBtn.Text = "📦 CRATE SHOP"
+compShopTabBtn.Text = "CRATE SHOP"
+compShopTabBtn.ZIndex = 3
 compShopTabBtn.Parent = compModal
-corner(compShopTabBtn, 8)
+UiTheme.Chunky(compShopTabBtn, "main")
 
 local compInvTabBtn = Instance.new("TextButton")
-compInvTabBtn.Position = UDim2.new(0, 188, 0, 54)
-compInvTabBtn.Size = UDim2.fromOffset(175, 34)
-compInvTabBtn.Font = Enum.Font.GothamBlack
+compInvTabBtn.Position = UDim2.new(0, 208, 0, 80)
+compInvTabBtn.Size = UDim2.fromOffset(195, 38)
 compInvTabBtn.TextScaled = true
-compInvTabBtn.Text = "🐾 MY COMPANIONS"
+compInvTabBtn.Text = "MY COMPANIONS"
+compInvTabBtn.ZIndex = 3
 compInvTabBtn.Parent = compModal
-corner(compInvTabBtn, 8)
+UiTheme.Chunky(compInvTabBtn, "info")
+
+local compTray = makeTray(compModal, UDim2.new(0, 18, 0, 126), UDim2.new(1, -36, 1, -142))
 
 local compShopScroll = Instance.new("ScrollingFrame")
 compShopScroll.BackgroundTransparency = 1
 compShopScroll.BorderSizePixel = 0
-compShopScroll.Position = UDim2.new(0, 14, 0, 96)
-compShopScroll.Size = UDim2.new(1, -28, 1, -108)
+compShopScroll.Position = UDim2.fromOffset(8, 8)
+compShopScroll.Size = UDim2.new(1, -16, 1, -16)
 compShopScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 compShopScroll.CanvasSize = UDim2.new()
 compShopScroll.ScrollBarThickness = 6
-compShopScroll.Parent = compModal
+compShopScroll.ScrollBarImageColor3 = GOLD
+compShopScroll.ZIndex = 3
+compShopScroll.Parent = compTray
 local compShopGrid = Instance.new("UIGridLayout")
-compShopGrid.CellSize = UDim2.new(0.5, -8, 0, 185)
+compShopGrid.CellSize = UDim2.new(0.5, -8, 0, 174)
 compShopGrid.CellPadding = UDim2.fromOffset(10, 10)
 compShopGrid.SortOrder = Enum.SortOrder.LayoutOrder
 compShopGrid.Parent = compShopScroll
@@ -203,44 +200,57 @@ compShopGrid.Parent = compShopScroll
 for idx, crate in Config.COMPANION_CRATES do
 	local card = Instance.new("Frame")
 	card.LayoutOrder = idx
-	card.BackgroundColor3 = PARCHMENT_DARK
+	card.BackgroundColor3 = CREAM
+	card.ZIndex = 3
 	card.Parent = compShopScroll
-	corner(card, 12)
-	UiTheme.Outline(card, crate.Color, 3)
+	corner(card, 14)
+	UiTheme.Outline(card, WOOD_INK, 3)
 
-	label(card, `{crate.Icon} {crate.Title}`, UDim2.new(0, 10, 0, 6), UDim2.new(1, -20, 0, 26), INK_DARK, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
+	-- Live 3D ViewportFrame of the crate's featured companion on the left
+	local previewHost = Instance.new("Frame")
+	previewHost.Name = "Preview3D"
+	previewHost.Position = UDim2.fromOffset(10, 10)
+	previewHost.Size = UDim2.fromOffset(92, 92)
+	previewHost.BackgroundTransparency = 1
+	previewHost.ZIndex = 4
+	previewHost.Parent = card
+	local leadDrop = crate.Drops[1]
+	if leadDrop then
+		ModelPreview.Attach(previewHost, leadDrop.Id, { Bg = crate.Color, StrokeColor = WOOD_INK, StrokeThickness = 2.5, CornerRadius = 12 })
+	end
+
+	label(card, crate.Title, UDim2.new(0, 110, 0, 8), UDim2.new(1, -118, 0, 26), INK_DARK, UiTheme.TITLE_FONT, Enum.TextXAlignment.Left).ZIndex = 4
 
 	local oddsLines = {}
 	for _, d in crate.Drops do
 		local c = findCompanion(d.Id)
 		local stars = if c then string.rep("★", c.Stars) else "★"
-		local title = if c then `{c.Icon} {c.Title}` else d.Id
+		local title = if c then c.Title else d.Id
 		table.insert(oddsLines, `{title} ({stars}) — {d.Odds}%`)
 	end
 	local oddsLbl = Instance.new("TextLabel")
 	oddsLbl.BackgroundTransparency = 1
-	oddsLbl.Position = UDim2.new(0, 10, 0, 34)
-	oddsLbl.Size = UDim2.new(1, -20, 1, -86)
+	oddsLbl.Position = UDim2.new(0, 110, 0, 36)
+	oddsLbl.Size = UDim2.new(1, -118, 0, 74)
 	oddsLbl.Text = table.concat(oddsLines, "\n")
 	oddsLbl.TextWrapped = true
 	oddsLbl.TextScaled = true
 	oddsLbl.Font = Enum.Font.GothamBold
-	oddsLbl.TextColor3 = Color3.fromRGB(62, 46, 32)
+	oddsLbl.TextColor3 = Color3.fromRGB(68, 46, 28)
 	oddsLbl.TextXAlignment = Enum.TextXAlignment.Left
 	oddsLbl.TextYAlignment = Enum.TextYAlignment.Top
+	oddsLbl.ZIndex = 4
 	oddsLbl.Parent = card
 
 	local openBtn = Instance.new("TextButton")
 	openBtn.AnchorPoint = Vector2.new(0.5, 1)
 	openBtn.Position = UDim2.new(0.5, 0, 1, -8)
-	openBtn.Size = UDim2.new(1, -20, 0, 38)
-	openBtn.BackgroundColor3 = SEA_GREEN
-	openBtn.TextColor3 = Color3.new(1, 1, 1)
-	openBtn.Font = Enum.Font.GothamBlack
+	openBtn.Size = UDim2.new(1, -20, 0, 40)
 	openBtn.TextScaled = true
-	openBtn.Text = `OPEN CRATE  💎 {crate.Price}`
+	openBtn.Text = `OPEN CRATE · {crate.Price} 💎`
+	openBtn.ZIndex = 4
 	openBtn.Parent = card
-	corner(openBtn, 9)
+	UiTheme.Chunky(openBtn, "go")
 	openBtn.Activated:Connect(function()
 		jobsRemote:FireServer("OpenCrate", crate.Id)
 	end)
@@ -249,15 +259,17 @@ end
 local compInvScroll = Instance.new("ScrollingFrame")
 compInvScroll.BackgroundTransparency = 1
 compInvScroll.BorderSizePixel = 0
-compInvScroll.Position = UDim2.new(0, 14, 0, 96)
-compInvScroll.Size = UDim2.new(1, -28, 1, -108)
+compInvScroll.Position = UDim2.fromOffset(8, 8)
+compInvScroll.Size = UDim2.new(1, -16, 1, -16)
 compInvScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 compInvScroll.CanvasSize = UDim2.new()
 compInvScroll.ScrollBarThickness = 6
+compInvScroll.ScrollBarImageColor3 = GOLD
 compInvScroll.Visible = false
-compInvScroll.Parent = compModal
+compInvScroll.ZIndex = 3
+compInvScroll.Parent = compTray
 local compInvGrid = Instance.new("UIGridLayout")
-compInvGrid.CellSize = UDim2.new(0.25, -8, 0, 165)
+compInvGrid.CellSize = UDim2.new(0.25, -8, 0, 178)
 compInvGrid.CellPadding = UDim2.fromOffset(8, 8)
 compInvGrid.SortOrder = Enum.SortOrder.LayoutOrder
 compInvGrid.Parent = compInvScroll
@@ -266,23 +278,34 @@ local compCards: { [string]: TextButton } = {}
 for idx, c in Config.COMPANIONS do
 	local card = Instance.new("Frame")
 	card.LayoutOrder = idx
-	card.BackgroundColor3 = PARCHMENT_DARK
+	card.BackgroundColor3 = CREAM
+	card.ZIndex = 3
 	card.Parent = compInvScroll
-	corner(card, 10)
-	UiTheme.Outline(card, c.Color, 2)
-	label(card, c.Icon, UDim2.new(0, 4, 0, 6), UDim2.new(1, -8, 0, 46), INK_DARK, Enum.Font.FredokaOne)
-	label(card, c.Title, UDim2.new(0, 6, 0, 52), UDim2.new(1, -12, 0, 22), INK_DARK, Enum.Font.GothamBlack)
-	label(card, string.rep("★", c.Stars), UDim2.new(0, 6, 0, 74), UDim2.new(1, -12, 0, 16), Color3.fromRGB(190, 128, 22), Enum.Font.GothamBold)
-	label(card, c.PerkText, UDim2.new(0, 6, 0, 92), UDim2.new(1, -12, 0, 26), Color3.fromRGB(68, 52, 36), Enum.Font.GothamMedium)
+	corner(card, 12)
+	UiTheme.Outline(card, WOOD_INK, 3)
+
+	-- Live 3D ViewportFrame thumbnail of this companion
+	local vpHost = Instance.new("Frame")
+	vpHost.Name = "Preview3D"
+	vpHost.AnchorPoint = Vector2.new(0.5, 0)
+	vpHost.Position = UDim2.new(0.5, 0, 0, 8)
+	vpHost.Size = UDim2.fromOffset(66, 66)
+	vpHost.BackgroundTransparency = 1
+	vpHost.ZIndex = 4
+	vpHost.Parent = card
+	ModelPreview.Attach(vpHost, c.Id, { Bg = Color3.fromRGB(48, 86, 118), StrokeColor = WOOD_INK, StrokeThickness = 2.5, CornerRadius = 10 })
+
+	label(card, c.Title, UDim2.new(0, 6, 0, 76), UDim2.new(1, -12, 0, 20), INK_DARK, UiTheme.TITLE_FONT).ZIndex = 4
+	label(card, string.rep("★", c.Stars), UDim2.new(0, 6, 0, 96), UDim2.new(1, -12, 0, 16), Color3.fromRGB(210, 140, 18), Enum.Font.GothamBlack).ZIndex = 4
+	label(card, c.PerkText, UDim2.new(0, 6, 0, 112), UDim2.new(1, -12, 0, 22), Color3.fromRGB(72, 50, 32), Enum.Font.GothamBold).ZIndex = 4
 	local eqBtn = Instance.new("TextButton")
 	eqBtn.AnchorPoint = Vector2.new(0.5, 1)
 	eqBtn.Position = UDim2.new(0.5, 0, 1, -8)
 	eqBtn.Size = UDim2.new(1, -14, 0, 34)
-	eqBtn.Font = Enum.Font.GothamBlack
 	eqBtn.TextScaled = true
-	eqBtn.TextColor3 = Color3.new(1, 1, 1)
+	eqBtn.ZIndex = 4
 	eqBtn.Parent = card
-	corner(eqBtn, 8)
+	UiTheme.Chunky(eqBtn, "off")
 	eqBtn.Activated:Connect(function()
 		if player:GetAttribute("Comp_" .. c.Id) ~= true then
 			return
@@ -296,21 +319,21 @@ end
 local function refreshCompanions()
 	compShopScroll.Visible = compTab == "Shop"
 	compInvScroll.Visible = compTab == "Inv"
-	compShopTabBtn.BackgroundColor3 = if compTab == "Shop" then GOLD else PARCHMENT_DARK
-	compInvTabBtn.BackgroundColor3 = if compTab == "Inv" then GOLD else PARCHMENT_DARK
+	UiTheme.Chunky(compShopTabBtn, if compTab == "Shop" then "main" else "info")
+	UiTheme.Chunky(compInvTabBtn, if compTab == "Inv" then "main" else "info")
 	local eqId = player:GetAttribute("EquippedCompanion")
 	for _, c in Config.COMPANIONS do
 		local btn = compCards[c.Id]
 		local owned = player:GetAttribute("Comp_" .. c.Id) == true
 		if eqId == c.Id then
-			btn.Text = "✓ EQUIPPED"
-			btn.BackgroundColor3 = Color3.fromRGB(218, 152, 42)
+			btn.Text = "EQUIPPED"
+			UiTheme.Chunky(btn, "main")
 		elseif owned then
 			btn.Text = "EQUIP"
-			btn.BackgroundColor3 = SEA_GREEN
+			UiTheme.Chunky(btn, "go")
 		else
-			btn.Text = "🔒 LOCKED"
-			btn.BackgroundColor3 = Color3.fromRGB(122, 108, 92)
+			btn.Text = "LOCKED"
+			UiTheme.Chunky(btn, "off")
 		end
 	end
 end
@@ -324,42 +347,44 @@ compInvTabBtn.Activated:Connect(function()
 end)
 
 -- ============================================================================================================
--- 2. SUNNY BAY CHARMS (Rotating Charm Shop with stock timer + MY CHARMS Tier I / II / III upgrades)
+-- 2. SUNNY BAY CHARMS (Crew-matched coastal wood + 3D Charm ViewportFrames + Tier I/II/III upgrades)
 -- ============================================================================================================
-local charmModal = makeBookModal("Charms", "🔮 SUNNY BAY CHARMS", 820, 480)
+local charmModal, charmChip = makeCrewModal("Charms", "Charms", "✨", "SUNNY BAY CHARMS", 820, 520, "30:00")
 local charmTab = "Shop"
 
 local charmShopBtn = Instance.new("TextButton")
-charmShopBtn.Position = UDim2.new(0, 14, 0, 54)
-charmShopBtn.Size = UDim2.fromOffset(165, 34)
-charmShopBtn.Font = Enum.Font.GothamBlack
+charmShopBtn.Position = UDim2.new(0, 18, 0, 80)
+charmShopBtn.Size = UDim2.fromOffset(180, 38)
 charmShopBtn.TextScaled = true
-charmShopBtn.Text = "🏪 CHARM SHOP"
+charmShopBtn.Text = "CHARM SHOP"
+charmShopBtn.ZIndex = 3
 charmShopBtn.Parent = charmModal
-corner(charmShopBtn, 8)
+UiTheme.Chunky(charmShopBtn, "main")
 
 local charmInvBtn = Instance.new("TextButton")
-charmInvBtn.Position = UDim2.new(0, 188, 0, 54)
-charmInvBtn.Size = UDim2.fromOffset(165, 34)
-charmInvBtn.Font = Enum.Font.GothamBlack
+charmInvBtn.Position = UDim2.new(0, 208, 0, 80)
+charmInvBtn.Size = UDim2.fromOffset(180, 38)
 charmInvBtn.TextScaled = true
-charmInvBtn.Text = "🔮 MY CHARMS"
+charmInvBtn.Text = "MY CHARMS"
+charmInvBtn.ZIndex = 3
 charmInvBtn.Parent = charmModal
-corner(charmInvBtn, 8)
+UiTheme.Chunky(charmInvBtn, "info")
 
-local charmTimerLbl = label(charmModal, "Restock: 30:00", UDim2.new(1, -210, 0, 56), UDim2.fromOffset(196, 30), WOOD_DARK, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+local charmTray = makeTray(charmModal, UDim2.new(0, 18, 0, 126), UDim2.new(1, -36, 1, -142))
 
 local charmScroll = Instance.new("ScrollingFrame")
 charmScroll.BackgroundTransparency = 1
 charmScroll.BorderSizePixel = 0
-charmScroll.Position = UDim2.new(0, 14, 0, 96)
-charmScroll.Size = UDim2.new(1, -28, 1, -108)
+charmScroll.Position = UDim2.fromOffset(8, 8)
+charmScroll.Size = UDim2.new(1, -16, 1, -16)
 charmScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 charmScroll.CanvasSize = UDim2.new()
 charmScroll.ScrollBarThickness = 6
-charmScroll.Parent = charmModal
+charmScroll.ScrollBarImageColor3 = GOLD
+charmScroll.ZIndex = 3
+charmScroll.Parent = charmTray
 local charmGrid = Instance.new("UIGridLayout")
-charmGrid.CellSize = UDim2.new(0.333, -8, 0, 175)
+charmGrid.CellSize = UDim2.new(0.333, -8, 0, 184)
 charmGrid.CellPadding = UDim2.fromOffset(10, 10)
 charmGrid.SortOrder = Enum.SortOrder.LayoutOrder
 charmGrid.Parent = charmScroll
@@ -385,32 +410,44 @@ local charmUIs: { [string]: CharmUI } = {}
 for idx, ch in Config.CHARMS do
 	local card = Instance.new("Frame")
 	card.LayoutOrder = idx
-	card.BackgroundColor3 = PARCHMENT_DARK
+	card.BackgroundColor3 = CREAM
+	card.ZIndex = 3
 	card.Parent = charmScroll
-	corner(card, 12)
-	UiTheme.Outline(card, WOOD_MID, 2)
-	label(card, `{ch.Icon} {ch.Title}`, UDim2.new(0, 8, 0, 6), UDim2.new(1, -16, 0, 26), INK_DARK, Enum.Font.GothamBlack)
-	local tierLbl = label(card, "Tier I", UDim2.new(0, 8, 0, 32), UDim2.new(1, -16, 0, 20), Color3.fromRGB(48, 92, 152), Enum.Font.GothamBold)
-	local descLbl = label(card, ch.Tiers[1], UDim2.new(0, 8, 0, 54), UDim2.new(1, -16, 0, 36), Color3.fromRGB(62, 46, 32), Enum.Font.GothamMedium)
+	corner(card, 14)
+	UiTheme.Outline(card, WOOD_INK, 3)
+
+	-- Live 3D Charm talisman ViewportFrame thumbnail
+	local vpHost = Instance.new("Frame")
+	vpHost.Name = "Preview3D"
+	vpHost.Position = UDim2.fromOffset(8, 8)
+	vpHost.Size = UDim2.fromOffset(54, 54)
+	vpHost.BackgroundTransparency = 1
+	vpHost.ZIndex = 4
+	vpHost.Parent = card
+	ModelPreview.Attach(vpHost, "Charm_" .. ch.Id, { Bg = Color3.fromRGB(40, 74, 108), StrokeColor = WOOD_INK, StrokeThickness = 2.5, CornerRadius = 10 })
+
+	label(card, ch.Title, UDim2.new(0, 68, 0, 8), UDim2.new(1, -74, 0, 24), INK_DARK, UiTheme.TITLE_FONT, Enum.TextXAlignment.Left).ZIndex = 4
+	local tierLbl = label(card, "Tier I", UDim2.new(0, 68, 0, 34), UDim2.new(1, -74, 0, 20), Color3.fromRGB(36, 98, 168), Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
+	tierLbl.ZIndex = 4
+	local descLbl = label(card, ch.Tiers[1], UDim2.new(0, 8, 0, 66), UDim2.new(1, -16, 0, 34), Color3.fromRGB(68, 46, 28), Enum.Font.GothamBold)
 	descLbl.TextWrapped = true
+	descLbl.ZIndex = 4
 
 	local primaryBtn = Instance.new("TextButton")
 	primaryBtn.Position = UDim2.new(0, 8, 1, -76)
 	primaryBtn.Size = UDim2.new(1, -16, 0, 32)
-	primaryBtn.Font = Enum.Font.GothamBlack
 	primaryBtn.TextScaled = true
-	primaryBtn.TextColor3 = Color3.new(1, 1, 1)
+	primaryBtn.ZIndex = 4
 	primaryBtn.Parent = card
-	corner(primaryBtn, 8)
+	UiTheme.Chunky(primaryBtn, "go")
 
 	local upgBtn = Instance.new("TextButton")
 	upgBtn.Position = UDim2.new(0, 8, 1, -38)
 	upgBtn.Size = UDim2.new(1, -16, 0, 30)
-	upgBtn.Font = Enum.Font.GothamBlack
 	upgBtn.TextScaled = true
-	upgBtn.TextColor3 = Color3.new(1, 1, 1)
+	upgBtn.ZIndex = 4
 	upgBtn.Parent = card
-	corner(upgBtn, 8)
+	UiTheme.Chunky(upgBtn, "purple")
 
 	primaryBtn.Activated:Connect(function()
 		local tier = tonumber(player:GetAttribute("Charm_" .. ch.Id)) or 0
@@ -430,13 +467,15 @@ end
 
 local ROMAN = { "I", "II", "III" }
 local function refreshCharms()
-	charmShopBtn.BackgroundColor3 = if charmTab == "Shop" then GOLD else PARCHMENT_DARK
-	charmInvBtn.BackgroundColor3 = if charmTab == "Inv" then GOLD else PARCHMENT_DARK
+	UiTheme.Chunky(charmShopBtn, if charmTab == "Shop" then "main" else "info")
+	UiTheme.Chunky(charmInvBtn, if charmTab == "Inv" then "main" else "info")
 	local stock = currentCharmStock()
 	local eqId = player:GetAttribute("EquippedCharm")
 	local rot = math.max(Config.CHARM_SHOP.RotateSeconds, 60)
 	local left = rot - (os.time() % rot)
-	charmTimerLbl.Text = string.format("Restock: %02d:%02d", math.floor(left / 60), left % 60)
+	if charmChip then
+		charmChip.Text = string.format("%02d:%02d", math.floor(left / 60), left % 60)
+	end
 
 	for _, ch in Config.CHARMS do
 		local ui = charmUIs[ch.Id]
@@ -444,34 +483,34 @@ local function refreshCharms()
 		local inStock = stock[ch.Id] == true
 		if charmTab == "Shop" then
 			ui.card.Visible = true
-			ui.tierLbl.Text = if tier >= 1 then `OWNED · Tier {ROMAN[tier]}` elseif inStock then "✓ IN STOCK" else "⏳ ROTATING"
+			ui.tierLbl.Text = if tier >= 1 then `OWNED · Tier {ROMAN[tier]}` elseif inStock then "IN STOCK" else "ROTATING"
 			ui.descLbl.Text = ch.Tiers[math.max(tier, 1)]
 			ui.upgBtn.Visible = false
 			if tier >= 1 then
-				ui.primaryBtn.Text = if eqId == ch.Id then "✓ EQUIPPED" else "EQUIP"
-				ui.primaryBtn.BackgroundColor3 = if eqId == ch.Id then Color3.fromRGB(218, 152, 42) else SEA_GREEN
+				ui.primaryBtn.Text = if eqId == ch.Id then "EQUIPPED" else "EQUIP"
+				UiTheme.Chunky(ui.primaryBtn, if eqId == ch.Id then "main" else "go")
 			elseif inStock then
-				ui.primaryBtn.Text = `BUY  💎 {ch.Price}`
-				ui.primaryBtn.BackgroundColor3 = Color3.fromRGB(218, 132, 34)
+				ui.primaryBtn.Text = `BUY · {ch.Price} 💎`
+				UiTheme.Chunky(ui.primaryBtn, "main")
 			else
 				ui.primaryBtn.Text = "OUT OF STOCK"
-				ui.primaryBtn.BackgroundColor3 = Color3.fromRGB(122, 108, 92)
+				UiTheme.Chunky(ui.primaryBtn, "off")
 			end
 		else
 			ui.card.Visible = tier >= 1
 			if tier >= 1 then
 				ui.tierLbl.Text = `Tier {ROMAN[tier]} / III`
 				ui.descLbl.Text = ch.Tiers[tier]
-				ui.primaryBtn.Text = if eqId == ch.Id then "✓ EQUIPPED" else "EQUIP"
-				ui.primaryBtn.BackgroundColor3 = if eqId == ch.Id then Color3.fromRGB(218, 152, 42) else SEA_GREEN
+				ui.primaryBtn.Text = if eqId == ch.Id then "EQUIPPED" else "EQUIP"
+				UiTheme.Chunky(ui.primaryBtn, if eqId == ch.Id then "main" else "go")
 				ui.upgBtn.Visible = true
 				if tier >= 3 then
-					ui.upgBtn.Text = "★ MAX TIER III"
-					ui.upgBtn.BackgroundColor3 = Color3.fromRGB(82, 128, 92)
+					ui.upgBtn.Text = "MAX TIER III"
+					UiTheme.Chunky(ui.upgBtn, "go")
 				else
 					local cost = ch.UpgradePrices[tier] or 100
-					ui.upgBtn.Text = `⬆️ TIER {ROMAN[tier + 1]}  💎 {cost}`
-					ui.upgBtn.BackgroundColor3 = Color3.fromRGB(132, 82, 204)
+					ui.upgBtn.Text = `TIER {ROMAN[tier + 1]} · {cost} 💎`
+					UiTheme.Chunky(ui.upgBtn, "purple")
 				end
 			end
 		end
@@ -487,16 +526,18 @@ charmInvBtn.Activated:Connect(function()
 end)
 
 -- ============================================================================================================
--- 3. 7-DAY DAILY LOGIN STREAK (7 pinned parchment cards + live streak count & HH:MM:SS countdown)
+-- 3. 7-DAY DAILY LOGIN STREAK (Crew-matched coastal wood + 3D companion/outlined icons + live countdown)
 -- ============================================================================================================
-local dailyModal = makeBookModal("DailyLogin", "🎁 7-DAY DAILY LOGIN STREAK", 780, 440)
-local dailySub = label(dailyModal, "Current Streak: 0 / 7 Days", UDim2.new(0, 16, 0, 52), UDim2.new(1, -32, 0, 26), WOOD_DARK, Enum.Font.GothamBlack)
+local dailyModal, dailyChip = makeCrewModal("DailyLogin", "Daily Login", "🎁", "7-DAY DAILY LOGIN STREAK", 790, 470, "0 / 7")
+
+local dailyTray = makeTray(dailyModal, UDim2.new(0, 18, 0, 82), UDim2.new(1, -36, 1, -154))
 
 local dailyGridFrame = Instance.new("Frame")
 dailyGridFrame.BackgroundTransparency = 1
-dailyGridFrame.Position = UDim2.new(0, 14, 0, 84)
-dailyGridFrame.Size = UDim2.new(1, -28, 1, -156)
-dailyGridFrame.Parent = dailyModal
+dailyGridFrame.Position = UDim2.fromOffset(10, 10)
+dailyGridFrame.Size = UDim2.new(1, -20, 1, -20)
+dailyGridFrame.ZIndex = 3
+dailyGridFrame.Parent = dailyTray
 local dailyGrid = Instance.new("UIGridLayout")
 dailyGrid.CellSize = UDim2.new(0.25, -8, 0.5, -8)
 dailyGrid.CellPadding = UDim2.fromOffset(8, 8)
@@ -508,38 +549,52 @@ local dayCards: { DayCard } = {}
 for idx, d in Config.DAILY_GIFT.Days do
 	local card = Instance.new("Frame")
 	card.LayoutOrder = idx
-	card.BackgroundColor3 = PARCHMENT_DARK
+	card.BackgroundColor3 = CREAM
+	card.ZIndex = 3
 	card.Parent = dailyGridFrame
-	corner(card, 10)
-	UiTheme.Outline(card, WOOD_MID, 2)
-	-- Red thumbtack pin
-	local pin = Instance.new("Frame")
-	pin.AnchorPoint = Vector2.new(0.5, 0.5)
-	pin.Position = UDim2.new(0.5, 0, 0, 4)
-	pin.Size = UDim2.fromOffset(10, 10)
-	pin.BackgroundColor3 = Color3.fromRGB(218, 44, 44)
-	pin.Parent = card
-	corner(pin, 5)
-	label(card, d.Title, UDim2.new(0, 4, 0, 10), UDim2.new(1, -8, 0, 20), WOOD_DARK, Enum.Font.GothamBlack)
-	label(card, d.Icon, UDim2.new(0, 4, 0, 30), UDim2.new(1, -8, 0, 42), INK_DARK, Enum.Font.FredokaOne)
-	local desc = label(card, d.Desc, UDim2.new(0, 6, 0, 72), UDim2.new(1, -12, 0, 28), INK_DARK, Enum.Font.GothamBold)
+	corner(card, 12)
+	UiTheme.Outline(card, WOOD_INK, 3)
+
+	label(card, d.Title, UDim2.new(0, 4, 0, 6), UDim2.new(1, -8, 0, 20), INK_DARK, UiTheme.TITLE_FONT).ZIndex = 4
+
+	-- Show real 3D ViewportFrame for companion reward days (Day 2 SunnyCrab, Day 7 Pelican), outlined sticker icon otherwise
+	local iconHost = Instance.new("Frame")
+	iconHost.AnchorPoint = Vector2.new(0.5, 0)
+	iconHost.Position = UDim2.new(0.5, 0, 0, 28)
+	iconHost.Size = UDim2.fromOffset(52, 52)
+	iconHost.BackgroundTransparency = 1
+	iconHost.ZIndex = 4
+	iconHost.Parent = card
+	local compReward = (d :: any).Companion
+	if typeof(compReward) == "string" and ModelPreview.Has(compReward) then
+		ModelPreview.Attach(iconHost, compReward, { Bg = Color3.fromRGB(48, 92, 128), StrokeColor = WOOD_INK, StrokeThickness = 2, CornerRadius = 10 })
+	else
+		local ic = Instance.new("TextLabel")
+		ic.BackgroundTransparency = 1
+		ic.Size = UDim2.fromScale(1, 1)
+		ic.TextScaled = true
+		ic.ZIndex = 4
+		ic.Parent = iconHost
+		Icons.Put(ic, d.Icon, 2)
+	end
+
+	local desc = label(card, d.Desc, UDim2.new(0, 6, 0, 82), UDim2.new(1, -12, 0, 28), Color3.fromRGB(68, 46, 28), Enum.Font.GothamBold)
 	desc.TextWrapped = true
+	desc.ZIndex = 4
 	local st = label(card, "", UDim2.new(0, 4, 1, -24), UDim2.new(1, -8, 0, 20), SEA_GREEN, Enum.Font.GothamBlack)
+	st.ZIndex = 4
 	table.insert(dayCards, { frame = card, status = st })
 end
 
 local dailyClaimBtn = Instance.new("TextButton")
 dailyClaimBtn.AnchorPoint = Vector2.new(0.5, 1)
 dailyClaimBtn.Position = UDim2.new(0.5, 0, 1, -14)
-dailyClaimBtn.Size = UDim2.fromOffset(290, 46)
-dailyClaimBtn.BackgroundColor3 = SEA_GREEN
-dailyClaimBtn.TextColor3 = Color3.new(1, 1, 1)
-dailyClaimBtn.Font = Enum.Font.GothamBlack
+dailyClaimBtn.Size = UDim2.fromOffset(300, 48)
 dailyClaimBtn.TextScaled = true
-dailyClaimBtn.Text = "🎁 CLAIM REWARD"
+dailyClaimBtn.Text = "CLAIM REWARD"
+dailyClaimBtn.ZIndex = 4
 dailyClaimBtn.Parent = dailyModal
-corner(dailyClaimBtn, 12)
-UiTheme.Outline(dailyClaimBtn, WOOD_DARK, 3)
+UiTheme.Chunky(dailyClaimBtn, "go")
 dailyClaimBtn.Activated:Connect(function()
 	jobsRemote:FireServer("ClaimDailyGift")
 end)
@@ -555,150 +610,156 @@ local function refreshDaily()
 	local left = nextAt - os.time()
 	local ready = left <= 0
 	local nextDay = (streak % 7) + 1
-	dailySub.Text = `🔥 Streak: {streak} / 7 Days   ·   {if ready then "Reward Ready!" else "Next in " .. fmtHMS(left)}`
+	if dailyChip then
+		dailyChip.Text = `{streak} / 7`
+	end
 	for i, dc in dayCards do
 		if i <= streak then
-			dc.frame.BackgroundColor3 = Color3.fromRGB(220, 248, 224)
-			dc.status.Text = "✓ CLAIMED"
+			dc.frame.BackgroundColor3 = Color3.fromRGB(218, 248, 222)
+			dc.status.Text = "CLAIMED"
 			dc.status.TextColor3 = Color3.fromRGB(24, 132, 68)
 		elseif i == nextDay and ready then
-			dc.frame.BackgroundColor3 = Color3.fromRGB(255, 242, 186)
-			dc.status.Text = "★ READY!"
-			dc.status.TextColor3 = Color3.fromRGB(186, 110, 18)
+			dc.frame.BackgroundColor3 = Color3.fromRGB(255, 242, 182)
+			dc.status.Text = "READY!"
+			dc.status.TextColor3 = Color3.fromRGB(196, 114, 14)
 		else
-			dc.frame.BackgroundColor3 = PARCHMENT_DARK
+			dc.frame.BackgroundColor3 = CREAM
 			dc.status.Text = "LOCKED"
-			dc.status.TextColor3 = Color3.fromRGB(115, 98, 78)
+			dc.status.TextColor3 = Color3.fromRGB(122, 102, 82)
 		end
 	end
 	if ready then
-		dailyClaimBtn.Text = `🎁 CLAIM DAY {nextDay}`
-		dailyClaimBtn.BackgroundColor3 = SEA_GREEN
+		dailyClaimBtn.Text = `CLAIM DAY {nextDay}`
+		UiTheme.Chunky(dailyClaimBtn, "go")
 	else
-		dailyClaimBtn.Text = `⏰ NEXT IN {fmtHMS(left)}`
-		dailyClaimBtn.BackgroundColor3 = Color3.fromRGB(122, 108, 92)
+		dailyClaimBtn.Text = `NEXT IN {fmtHMS(left)}`
+		UiTheme.Chunky(dailyClaimBtn, "off")
 	end
 end
 
 -- ============================================================================================================
--- 4. CREATE PARTY MODAL (NORMAL / HARDCORE + Crew Size 1-5 + Custom Seed + Challenge Tiers 1-6)
+-- 4. CREATE PARTY MODAL (Crew-matched coastal wood + NORMAL/HARDCORE + Crew Size 1-5 + Seed + Tiers 1-6)
 -- ============================================================================================================
-local partyModal = makeBookModal("CreateParty", "⛵ CREATE SUNNY BAY PARTY", 620, 450)
+local partyModal = makeCrewModal("CreateParty", "Party", "⛵", "CREATE SUNNY BAY PARTY", 630, 480)
 local partyMode = "Normal"
 local partyCrew = 4
 local partyTier = 1
 local partyPadKind = "Everyone"
 
+local partyTray = makeTray(partyModal, UDim2.new(0, 18, 0, 82), UDim2.new(1, -36, 1, -154))
+
 local normBtn = Instance.new("TextButton")
-normBtn.Position = UDim2.new(0, 16, 0, 56)
-normBtn.Size = UDim2.new(0.5, -22, 0, 38)
-normBtn.Font = Enum.Font.GothamBlack
+normBtn.Position = UDim2.new(0, 12, 0, 12)
+normBtn.Size = UDim2.new(0.5, -18, 0, 40)
 normBtn.TextScaled = true
-normBtn.Text = "🌊 NORMAL"
-normBtn.Parent = partyModal
-corner(normBtn, 10)
+normBtn.Text = "NORMAL"
+normBtn.ZIndex = 3
+normBtn.Parent = partyTray
+UiTheme.Chunky(normBtn, "go")
 
 local hardBtn = Instance.new("TextButton")
-hardBtn.Position = UDim2.new(0.5, 6, 0, 56)
-hardBtn.Size = UDim2.new(0.5, -22, 0, 38)
-hardBtn.Font = Enum.Font.GothamBlack
+hardBtn.Position = UDim2.new(0.5, 6, 0, 12)
+hardBtn.Size = UDim2.new(0.5, -18, 0, 40)
 hardBtn.TextScaled = true
-hardBtn.Text = "💀 HARDCORE"
-hardBtn.Parent = partyModal
-corner(hardBtn, 10)
+hardBtn.Text = "HARDCORE"
+hardBtn.ZIndex = 3
+hardBtn.Parent = partyTray
+UiTheme.Chunky(hardBtn, "info")
 
-label(partyModal, "CREW SIZE (1–5)", UDim2.new(0, 16, 0, 104), UDim2.new(1, -32, 0, 22), WOOD_DARK, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
+local crewLbl = label(partyTray, "CREW SIZE (1–5)", UDim2.new(0, 12, 0, 62), UDim2.new(1, -24, 0, 22), Color3.new(1, 1, 1), UiTheme.TITLE_FONT, Enum.TextXAlignment.Left)
+crewLbl.ZIndex = 3
+UiTheme.Text(crewLbl, 18, 2)
+
 local crewBtns: { TextButton } = {}
 for i = 1, 5 do
 	local b = Instance.new("TextButton")
-	b.Position = UDim2.new(0, 16 + (i - 1) * 72, 0, 130)
-	b.Size = UDim2.fromOffset(64, 40)
-	b.Font = Enum.Font.GothamBlack
+	b.Position = UDim2.new(0, 12 + (i - 1) * 76, 0, 88)
+	b.Size = UDim2.fromOffset(68, 40)
 	b.TextScaled = true
-	b.Text = `{i} 👤`
-	b.Parent = partyModal
-	corner(b, 8)
+	b.Text = tostring(i)
+	b.ZIndex = 3
+	b.Parent = partyTray
+	UiTheme.Chunky(b, if i == partyCrew then "main" else "info")
 	b.Activated:Connect(function()
 		partyCrew = i
 		for j, ob in crewBtns do
-			ob.BackgroundColor3 = if j == partyCrew then GOLD else PARCHMENT_DARK
+			UiTheme.Chunky(ob, if j == partyCrew then "main" else "info")
 		end
 	end)
 	table.insert(crewBtns, b)
 end
 
-label(partyModal, "CUSTOM SEED (OPTIONAL)", UDim2.new(0, 16, 0, 180), UDim2.new(1, -32, 0, 22), WOOD_DARK, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
+local seedLbl = label(partyTray, "CUSTOM SEED (OPTIONAL)", UDim2.new(0, 12, 0, 138), UDim2.new(1, -24, 0, 22), Color3.new(1, 1, 1), UiTheme.TITLE_FONT, Enum.TextXAlignment.Left)
+seedLbl.ZIndex = 3
+UiTheme.Text(seedLbl, 18, 2)
+
 local seedBox = Instance.new("TextBox")
-seedBox.Position = UDim2.new(0, 16, 0, 206)
-seedBox.Size = UDim2.new(1, -32, 0, 36)
-seedBox.BackgroundColor3 = Color3.fromRGB(255, 252, 244)
+seedBox.Position = UDim2.new(0, 12, 0, 164)
+seedBox.Size = UDim2.new(1, -24, 0, 38)
+seedBox.BackgroundColor3 = CREAM
 seedBox.TextColor3 = INK_DARK
 seedBox.PlaceholderText = "Leave blank for random Sunny Bay seed..."
 seedBox.Text = ""
 seedBox.ClearTextOnFocus = false
-seedBox.Font = Enum.Font.GothamBold
+seedBox.Font = Enum.Font.GothamBlack
 seedBox.TextSize = 16
-seedBox.Parent = partyModal
-corner(seedBox, 8)
-UiTheme.Outline(seedBox, WOOD_MID, 2)
+seedBox.ZIndex = 3
+seedBox.Parent = partyTray
+corner(seedBox, 10)
+UiTheme.Outline(seedBox, WOOD_INK, 2.5)
 
-local tierHeader = label(partyModal, "HARDCORE CHALLENGE TIER (1–6)", UDim2.new(0, 16, 0, 252), UDim2.new(1, -32, 0, 22), CRIMSON, Enum.Font.GothamBlack, Enum.TextXAlignment.Left)
+local tierHeader = label(partyTray, "HARDCORE CHALLENGE TIER (1–6)", UDim2.new(0, 12, 0, 212), UDim2.new(1, -24, 0, 22), Color3.fromRGB(255, 160, 150), UiTheme.TITLE_FONT, Enum.TextXAlignment.Left)
+tierHeader.ZIndex = 3
+UiTheme.Text(tierHeader, 17, 2)
 local tierBtns: { TextButton } = {}
 for i = 1, #Config.PARTY_TIERS do
 	local b = Instance.new("TextButton")
-	b.Position = UDim2.new(0, 16 + (i - 1) * 62, 0, 278)
-	b.Size = UDim2.fromOffset(54, 38)
-	b.Font = Enum.Font.GothamBlack
+	b.Position = UDim2.new(0, 12 + (i - 1) * 66, 0, 238)
+	b.Size = UDim2.fromOffset(58, 38)
 	b.TextScaled = true
 	b.Text = `T{i}`
-	b.Parent = partyModal
-	corner(b, 8)
+	b.ZIndex = 3
+	b.Parent = partyTray
+	UiTheme.Chunky(b, if i == partyTier then "close" else "info")
 	b.Activated:Connect(function()
 		partyTier = i
-		for j, ob in tierBtns do
-			ob.BackgroundColor3 = if j == partyTier then CRIMSON else PARCHMENT_DARK
-			ob.TextColor3 = if j == partyTier then Color3.new(1, 1, 1) else INK_DARK
-		end
 	end)
 	table.insert(tierBtns, b)
 end
-local tierDesc = label(partyModal, "", UDim2.new(0, 16, 0, 322), UDim2.new(1, -32, 0, 42), INK_DARK, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
+local tierDesc = label(partyTray, "", UDim2.new(0, 12, 0, 282), UDim2.new(1, -24, 0, 36), CREAM, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
 tierDesc.TextWrapped = true
+tierDesc.ZIndex = 3
+UiTheme.Text(tierDesc, 15, 2)
 
 local launchBtn = Instance.new("TextButton")
 launchBtn.AnchorPoint = Vector2.new(0.5, 1)
 launchBtn.Position = UDim2.new(0.5, 0, 1, -14)
-launchBtn.Size = UDim2.fromOffset(280, 46)
-launchBtn.BackgroundColor3 = SEA_GREEN
-launchBtn.TextColor3 = Color3.new(1, 1, 1)
-launchBtn.Font = Enum.Font.GothamBlack
+launchBtn.Size = UDim2.fromOffset(290, 48)
 launchBtn.TextScaled = true
-launchBtn.Text = "⛵ CREATE & BOARD"
+launchBtn.Text = "CREATE & BOARD"
+launchBtn.ZIndex = 4
 launchBtn.Parent = partyModal
-corner(launchBtn, 12)
-UiTheme.Outline(launchBtn, WOOD_DARK, 3)
+UiTheme.Chunky(launchBtn, "go")
 
 local function refreshParty()
 	local isHard = partyMode == "Hardcore"
-	normBtn.BackgroundColor3 = if not isHard then Color3.fromRGB(80, 195, 238) else PARCHMENT_DARK
-	hardBtn.BackgroundColor3 = if isHard then CRIMSON else PARCHMENT_DARK
-	hardBtn.TextColor3 = if isHard then Color3.new(1, 1, 1) else INK_DARK
+	UiTheme.Chunky(normBtn, if not isHard then "go" else "info")
+	UiTheme.Chunky(hardBtn, if isHard then "close" else "info")
 	for j, ob in crewBtns do
-		ob.BackgroundColor3 = if j == partyCrew then GOLD else PARCHMENT_DARK
+		UiTheme.Chunky(ob, if j == partyCrew then "main" else "info")
 	end
 	tierHeader.Visible = isHard
 	for j, ob in tierBtns do
 		ob.Visible = isHard
-		ob.BackgroundColor3 = if j == partyTier then CRIMSON else PARCHMENT_DARK
-		ob.TextColor3 = if j == partyTier then Color3.new(1, 1, 1) else INK_DARK
+		UiTheme.Chunky(ob, if j == partyTier then "close" else "info")
 	end
 	if isHard then
 		local t = Config.PARTY_TIERS[partyTier]
 		tierDesc.Text = `Tier {t.Tier} ({t.Name}): Enemy HP {t.EnemyHp}× · Hunger {t.Hunger}× · Bonus 💎 {t.DiamondMult}×`
-		tierDesc.TextColor3 = CRIMSON
+		tierDesc.TextColor3 = Color3.fromRGB(255, 210, 195)
 	else
 		tierDesc.Text = "Standard Sunny Bay survival rules · 1.0× Diamond rewards"
-		tierDesc.TextColor3 = WOOD_DARK
+		tierDesc.TextColor3 = CREAM
 	end
 end
 normBtn.Activated:Connect(function()

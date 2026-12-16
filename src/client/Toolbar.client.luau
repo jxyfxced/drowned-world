@@ -20,6 +20,29 @@ local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
+local ModelPreview = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelPreview"))
+
+local function setSlotVisual(iconLbl: TextLabel, modelKey: string?, fallbackIcon: string)
+	local oldVp = iconLbl:FindFirstChild("ModelPreview3D")
+	if oldVp then
+		oldVp:Destroy()
+	end
+	if modelKey and ModelPreview.Has(modelKey) then
+		iconLbl.Text = ""
+		local oldPic = iconLbl:FindFirstChild("Pic")
+		if oldPic and oldPic:IsA("GuiObject") then
+			oldPic.Visible = false
+		end
+		ModelPreview.Attach(iconLbl, modelKey, {
+			Bg = Color3.fromRGB(34, 60, 88),
+			StrokeColor = Color3.fromRGB(24, 22, 28),
+			StrokeThickness = 2,
+			CornerRadius = 8,
+		})
+	else
+		Icons.Put(iconLbl, fallbackIcon, 0)
+	end
+end
 
 local player = Players.LocalPlayer
 
@@ -257,7 +280,12 @@ for i, tool in TOOLS do
 	icon.TextScaled = true
 	icon.Font = Enum.Font.GothamBold
 	icon.Parent = button
-	Icons.Put(icon, tool.Icon, 0)
+	local initKey: string? = if tool.Name == "Hook" then "Net"
+		elseif tool.Name == "Rod" then "FishingRod"
+		elseif tool.Name == "Axe" then "Axe"
+		elseif tool.Name:sub(1, 6) == "Piece:" then tool.Name:sub(7)
+		else nil
+	setSlotVisual(icon, initKey, tool.Icon)
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.AnchorPoint = Vector2.new(0, 1)
@@ -351,7 +379,7 @@ local function gunIcon()
 		if g.Name == name then
 			for _, slot in slots do
 				if slot.tool.Name == "Gun" then
-					Icons.Put(slot.button:FindFirstChild("Icon") :: TextLabel, g.Icon, 0)
+					setSlotVisual(slot.button:FindFirstChild("Icon") :: TextLabel, g.Name, g.Icon)
 					local word = slot.button:FindFirstChild("Word") :: TextLabel?
 					if word then
 						word.Text = g.Title
@@ -381,7 +409,8 @@ local function weaponIcon()
 	end
 	for _, slot in slots do
 		if slot.tool.Name == "Weapon" then
-			Icons.Put(slot.button:FindFirstChild("Icon") :: TextLabel, icon, 0)
+			local wKey = if typeof(name) == "string" then name else nil
+			setSlotVisual(slot.button:FindFirstChild("Icon") :: TextLabel, wKey, icon)
 			local word = slot.button:FindFirstChild("Word") :: TextLabel?
 			if word then
 				word.Text = title

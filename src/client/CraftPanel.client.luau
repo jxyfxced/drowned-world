@@ -21,6 +21,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local ActionAnims = require(script.Parent:WaitForChild("ActionAnims"))
 local ItemInfo = require(Shared:WaitForChild("ItemInfo"))
 local Icons = require(Shared:WaitForChild("Icons"))
+local ModelPreview = require(Shared:WaitForChild("ModelPreview"))
 local requestEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CraftRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -416,7 +417,17 @@ for i, recipe in recipes do
 	pic.TextScaled = true
 	pic.Font = Enum.Font.GothamBold
 	pic.Parent = button
-	Icons.Put(pic, info.Icon, 0)
+	if ModelPreview.Has(recipe.Name) then
+		pic.Text = ""
+		ModelPreview.Attach(pic, recipe.Name, {
+			Bg = Color3.fromRGB(36, 64, 92),
+			StrokeColor = UiTheme.INK,
+			StrokeThickness = 2,
+			CornerRadius = 10,
+		})
+	else
+		Icons.Put(pic, info.Icon, 0)
+	end
 
 	local mystery = Instance.new("TextLabel")
 	mystery.Name = "Mystery"
@@ -651,7 +662,25 @@ refresh = function()
 				bigCounts[item] = costChip(bigCosts, item, p.recipe.Cost[item], 36, order)
 			end
 		end
-		Icons.Put(bigPic, if p.hidden then "❓" else ItemInfo.Get(p.recipe.Name).Icon, 0)
+		local oldVp = bigPic:FindFirstChild("ModelPreview3D")
+		if oldVp then
+			oldVp:Destroy()
+		end
+		if not p.hidden and ModelPreview.Has(p.recipe.Name) then
+			bigPic.Text = ""
+			local oldImg = bigPic:FindFirstChild("Pic")
+			if oldImg and oldImg:IsA("GuiObject") then
+				oldImg.Visible = false
+			end
+			ModelPreview.Attach(bigPic, p.recipe.Name, {
+				Bg = Color3.fromRGB(36, 64, 92),
+				StrokeColor = UiTheme.INK,
+				StrokeThickness = 3,
+				CornerRadius = 12,
+			})
+		else
+			Icons.Put(bigPic, if p.hidden then "❓" else ItemInfo.Get(p.recipe.Name).Icon, 0)
+		end
 		status.Text = ""
 	end
 	for item, label in bigCounts do

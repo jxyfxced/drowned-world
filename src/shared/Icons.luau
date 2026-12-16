@@ -190,8 +190,24 @@ function Icons.Put(label: GuiObject, key: string, inset: number?)
 	end
 	local p = pic :: ImageLabel
 	Icons.Set(p, key)
-	p.ZIndex = label.ZIndex + 1
+	p.ZIndex = label.ZIndex + 2
 	p.Visible = true
+	if not name and Icons.IMAGES[key] then
+		-- Single Creator Store image (not on the baked-outline sprite sheet): draw a crisp dark outline behind it
+		for idx, off in { { -2, 0 }, { 2, 0 }, { 0, -2 }, { 0, 2 } } do
+			local ink = Instance.new("ImageLabel")
+			ink.Name = "Ink" .. idx
+			ink.BackgroundTransparency = 1
+			ink.AnchorPoint = Vector2.new(0.5, 0.5)
+			ink.Position = UDim2.new(0.5, off[1], 0.5, off[2])
+			ink.Size = p.Size
+			ink.ScaleType = Enum.ScaleType.Fit
+			ink.Image = p.Image
+			ink.ImageColor3 = Color3.fromRGB(24, 22, 28)
+			ink.ZIndex = label.ZIndex + 1
+			ink.Parent = label
+		end
+	end
 	if p.IsLoaded or name then -- sheet icons: the sheets are Approved, no emoji left peeking out while they load
 		(label :: any).Text = ""
 	end

@@ -1303,32 +1303,34 @@ dockList.VerticalAlignment = Enum.VerticalAlignment.Center
 dockList.Padding = UDim.new(0, 14)
 dockList.Parent = dockBar
 
-local function dockBtn(name: string, icon: string, labelText: string, accent: Color3): (TextButton, TextLabel)
+local function dockBtn(name: string, iconKey: string, labelText: string, accent: Color3): (TextButton, TextLabel)
 	local b = Instance.new("TextButton")
 	b.Name = name
-	b.Size = UDim2.fromOffset(88, 60)
+	b.Size = UDim2.fromOffset(92, 68)
 	b.BackgroundTransparency = 1
 	b.Text = ""
 	b.AutoButtonColor = false
 	b.Parent = dockBar
 	UiTheme.IconButton(b)
 	local ic = Instance.new("TextLabel")
+	ic.Name = "Icon"
 	ic.BackgroundTransparency = 1
-	ic.Position = UDim2.fromScale(0, 0)
-	ic.Size = UDim2.fromScale(1, 0.62)
+	ic.Position = UDim2.fromScale(0.12, 0.0)
+	ic.Size = UDim2.fromScale(0.76, 0.64)
 	ic.TextScaled = true
-	ic.Font = Enum.Font.FredokaOne
+	ic.Font = UiTheme.TITLE_FONT
 	ic.TextColor3 = Color3.new(1, 1, 1)
-	ic.Text = icon
+	ic.Text = ""
 	ic.Parent = b
 	UiTheme.Word(ic)
+	Icons.Put(ic, iconKey, 0) -- baked bold-outlined sticker icon matching Quests / Badges / Calendar / Settings
 	local lbl = Instance.new("TextLabel")
 	lbl.Name = "Sub"
 	lbl.BackgroundTransparency = 1
-	lbl.Position = UDim2.fromScale(-0.04, 0.62)
+	lbl.Position = UDim2.fromScale(-0.04, 0.64)
 	lbl.Size = UDim2.fromScale(1.08, 0.36)
 	lbl.TextScaled = true
-	lbl.Font = Enum.Font.GothamBlack
+	lbl.Font = UiTheme.TITLE_FONT
 	lbl.TextColor3 = accent
 	lbl.Text = labelText
 	lbl.Parent = b
@@ -1337,9 +1339,9 @@ local function dockBtn(name: string, icon: string, labelText: string, accent: Co
 	return b, lbl
 end
 
-local dockCharms, _ = dockBtn("Charms", "🔮", "CHARMS", Color3.fromRGB(165, 210, 255))
-local dockClasses, _ = dockBtn("Classes", "🧭", "CLASSES", Color3.fromRGB(125, 224, 255))
-local dockCompanions, _ = dockBtn("Companions", "🐾", "COMPANIONS", Color3.fromRGB(220, 175, 255))
+local dockCharms, _ = dockBtn("Charms", "Sparkle", "CHARMS", Color3.fromRGB(165, 210, 255))
+local dockClasses, _ = dockBtn("Classes", "Crown", "CLASSES", Color3.fromRGB(125, 224, 255))
+local dockCompanions, _ = dockBtn("Companions", "Paw", "COMPANIONS", Color3.fromRGB(220, 175, 255))
 
 -- Move the ready-to-level-up red dot onto the unified dock Classes button
 jobDot.Parent = dockClasses
@@ -1400,72 +1402,72 @@ inviteBtn.Activated:Connect(function()
 	end
 end)
 
--- Compact Weathered-Wood CODES Modal
-local codesModal = woodPanel(gui, "CodesModal", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(360, 190), Vector2.new(0.5, 0.5))
+-- Crew-matched Coastal Wood CODES Modal
+local codesModal = Instance.new("Frame")
+codesModal.Name = "CodesModal"
+codesModal.AnchorPoint = Vector2.new(0.5, 0.5)
+codesModal.Position = UDim2.fromScale(0.5, 0.52)
+codesModal.Size = UDim2.fromOffset(400, 238)
 codesModal.Visible = false
 codesModal.ZIndex = 25
-local codesHead = Instance.new("Frame")
-codesHead.Size = UDim2.new(1, 0, 0, 40)
-codesHead.BackgroundColor3 = WOOD_DARK
-codesHead.Parent = codesModal
-Instance.new("UICorner", codesHead).CornerRadius = UDim.new(0, 12)
-local codesTitle = textLabel(codesHead, "Title", UDim2.fromOffset(12, 4), UDim2.new(1, -54, 1, -8), GOLD_ACCENT, Enum.Font.GothamBlack)
-codesTitle.TextXAlignment = Enum.TextXAlignment.Left
-codesTitle.Text = "🎟️ REDEEM CODE"
-local codesClose = Instance.new("TextButton")
-codesClose.AnchorPoint = Vector2.new(1, 0.5)
-codesClose.Position = UDim2.new(1, -8, 0.5, 0)
-codesClose.Size = UDim2.fromOffset(30, 30)
-codesClose.BackgroundColor3 = Color3.fromRGB(185, 62, 54)
-codesClose.TextColor3 = Color3.new(1, 1, 1)
-codesClose.Font = Enum.Font.GothamBlack
-codesClose.Text = "X"
-codesClose.TextScaled = true
-codesClose.Parent = codesHead
-Instance.new("UICorner", codesClose).CornerRadius = UDim.new(0, 8)
-
-local codeBox = Instance.new("TextBox")
-codeBox.Name = "Input"
-codeBox.Position = UDim2.new(0, 16, 0, 56)
-codeBox.Size = UDim2.new(1, -32, 0, 42)
-codeBox.BackgroundColor3 = Color3.fromRGB(255, 252, 244)
-codeBox.TextColor3 = INK_DARK
-codeBox.PlaceholderColor3 = Color3.fromRGB(140, 125, 105)
-codeBox.PlaceholderText = "Enter code (e.g. SUNNYBAY)"
-codeBox.Text = ""
-codeBox.ClearTextOnFocus = false
-codeBox.Font = Enum.Font.GothamBold
-codeBox.TextSize = 18
-codeBox.Parent = codesModal
-Instance.new("UICorner", codeBox).CornerRadius = UDim.new(0, 8)
-UiTheme.Outline(codeBox, WOOD_MID, 2)
-
-local codeMsg = textLabel(codesModal, "Msg", UDim2.new(0, 16, 0, 102), UDim2.new(1, -32, 0, 24), WOOD_DARK, Enum.Font.GothamBold)
-codeMsg.Text = "Try SUNNYBAY, DAY100, or BLORP!"
-
-local codeSubmit = Instance.new("TextButton")
-codeSubmit.Position = UDim2.new(0.5, 0, 1, -14)
-codeSubmit.AnchorPoint = Vector2.new(0.5, 1)
-codeSubmit.Size = UDim2.fromOffset(180, 40)
-codeSubmit.BackgroundColor3 = SEA_GREEN
-codeSubmit.TextColor3 = Color3.new(1, 1, 1)
-codeSubmit.Font = Enum.Font.GothamBlack
-codeSubmit.TextScaled = true
-codeSubmit.Text = "REDEEM"
-codeSubmit.Parent = codesModal
-Instance.new("UICorner", codeSubmit).CornerRadius = UDim.new(0, 10)
-
+codesModal.Parent = gui
 local function setCodesOpen(on: boolean)
 	codesModal.Visible = on
 	if not picker.Visible then
 		player:SetAttribute("PanelOpen", on)
 	end
 end
+UiTheme.Skin(gui, codesModal, "Codes", "🎟️", function()
+	setCodesOpen(false)
+end)
+UiTheme.Story(codesModal, "wood")
+UiTheme.CrewBanner(codesModal, "REDEEM SUNNY BAY CODE")
+
+local codeTray = Instance.new("Frame")
+codeTray.Position = UDim2.new(0, 18, 0, 82)
+codeTray.Size = UDim2.new(1, -36, 0, 84)
+codeTray.BackgroundColor3 = Color3.fromRGB(90, 56, 30)
+codeTray.BackgroundTransparency = 0.3
+codeTray.BorderSizePixel = 0
+codeTray.ZIndex = 2
+codeTray.Parent = codesModal
+Instance.new("UICorner", codeTray).CornerRadius = UDim.new(0, 12)
+UiTheme.Outline(codeTray, Color3.fromRGB(255, 232, 178), 2)
+
+local codeBox = Instance.new("TextBox")
+codeBox.Name = "Input"
+codeBox.Position = UDim2.new(0, 10, 0, 10)
+codeBox.Size = UDim2.new(1, -20, 0, 40)
+codeBox.BackgroundColor3 = Color3.fromRGB(255, 248, 232)
+codeBox.TextColor3 = INK_DARK
+codeBox.PlaceholderColor3 = Color3.fromRGB(130, 112, 92)
+codeBox.PlaceholderText = "Enter code (e.g. SUNNYBAY)"
+codeBox.Text = ""
+codeBox.ClearTextOnFocus = false
+codeBox.Font = Enum.Font.GothamBlack
+codeBox.TextSize = 18
+codeBox.ZIndex = 3
+codeBox.Parent = codeTray
+Instance.new("UICorner", codeBox).CornerRadius = UDim.new(0, 10)
+UiTheme.Outline(codeBox, UiTheme.WOOD_INK, 2.5)
+
+local codeMsg = textLabel(codeTray, "Msg", UDim2.new(0, 10, 0, 54), UDim2.new(1, -20, 0, 24), Color3.fromRGB(255, 232, 150), UiTheme.TITLE_FONT)
+codeMsg.Text = "Try SUNNYBAY, DAY100, or BLORP!"
+codeMsg.ZIndex = 3
+UiTheme.Text(codeMsg, 15, 2)
+
+local codeSubmit = Instance.new("TextButton")
+codeSubmit.Position = UDim2.new(0.5, 0, 1, -14)
+codeSubmit.AnchorPoint = Vector2.new(0.5, 1)
+codeSubmit.Size = UDim2.fromOffset(200, 46)
+codeSubmit.TextScaled = true
+codeSubmit.Text = "REDEEM"
+codeSubmit.ZIndex = 3
+codeSubmit.Parent = codesModal
+UiTheme.Chunky(codeSubmit, "go")
+
 codesBtn.Activated:Connect(function()
 	setCodesOpen(not codesModal.Visible)
-end)
-codesClose.Activated:Connect(function()
-	setCodesOpen(false)
 end)
 codeSubmit.Activated:Connect(function()
 	if codeBox.Text ~= "" then
@@ -1474,44 +1476,44 @@ codeSubmit.Activated:Connect(function()
 	end
 end)
 
--- 3. SUNNY BAY CASE FILE CORKBOARD MODAL (4 tilted CLASSIFIED cards connected by red string)
+-- 3. SUNNY BAY CASE FILE CORKBOARD MODAL (Crew-matched weathered-wood frame + ocean-blue banner + recessed corkboard)
 local corkModal = Instance.new("Frame")
 corkModal.Name = "CorkboardModal"
 corkModal.AnchorPoint = Vector2.new(0.5, 0.5)
-corkModal.Position = UDim2.fromScale(0.5, 0.5)
-corkModal.Size = UDim2.fromScale(0.84, 0.78)
-corkModal.BackgroundColor3 = Color3.fromRGB(162, 114, 72) -- cork texture tone
+corkModal.Position = UDim2.fromScale(0.5, 0.52)
+corkModal.Size = UDim2.fromOffset(760, 480)
 corkModal.Visible = false
 corkModal.ZIndex = 24
 corkModal.Parent = gui
-do
-	local c = Instance.new("UISizeConstraint")
-	c.MinSize = Vector2.new(320, 280)
-	c.MaxSize = Vector2.new(780, 480)
-	c.Parent = corkModal
-	Instance.new("UICorner", corkModal).CornerRadius = UDim.new(0, 16)
-	UiTheme.Outline(corkModal, WOOD_DARK, 8)
+local function setCorkOpen(on: boolean)
+	corkModal.Visible = on
+	if not picker.Visible and not codesModal.Visible then
+		player:SetAttribute("PanelOpen", on)
+	end
 end
+UiTheme.Skin(gui, corkModal, "Case File", "📌", function()
+	setCorkOpen(false)
+end)
+UiTheme.Story(corkModal, "wood")
+UiTheme.CrewBanner(corkModal, "SUNNY BAY CASE FILE — SURVIVE 100 DAYS")
 
-local corkHead = Instance.new("Frame")
-corkHead.Size = UDim2.new(1, 0, 0, 46)
-corkHead.BackgroundColor3 = WOOD_DARK
-corkHead.Parent = corkModal
-Instance.new("UICorner", corkHead).CornerRadius = UDim.new(0, 12)
-local corkTitle = textLabel(corkHead, "Title", UDim2.fromOffset(16, 4), UDim2.new(1, -68, 1, -8), GOLD_ACCENT, Enum.Font.GothamBlack)
-corkTitle.TextXAlignment = Enum.TextXAlignment.Left
-corkTitle.Text = "📌 SUNNY BAY CASE FILE — SURVIVE 100 DAYS"
-local corkClose = Instance.new("TextButton")
-corkClose.AnchorPoint = Vector2.new(1, 0.5)
-corkClose.Position = UDim2.new(1, -10, 0.5, 0)
-corkClose.Size = UDim2.fromOffset(34, 34)
-corkClose.BackgroundColor3 = Color3.fromRGB(185, 62, 54)
-corkClose.TextColor3 = Color3.new(1, 1, 1)
-corkClose.Font = Enum.Font.GothamBlack
-corkClose.Text = "X"
-corkClose.TextScaled = true
-corkClose.Parent = corkHead
-Instance.new("UICorner", corkClose).CornerRadius = UDim.new(0, 8)
+-- Recessed coastal corkboard tray inside the weathered-wood Crew frame
+local corkTray = Instance.new("Frame")
+corkTray.Name = "CorkTray"
+corkTray.Position = UDim2.new(0, 18, 0, 82)
+corkTray.Size = UDim2.new(1, -36, 1, -148)
+corkTray.BackgroundColor3 = Color3.fromRGB(148, 102, 62)
+corkTray.BorderSizePixel = 0
+corkTray.ZIndex = 2
+corkTray.Parent = corkModal
+Instance.new("UICorner", corkTray).CornerRadius = UDim.new(0, 14)
+UiTheme.Outline(corkTray, Color3.fromRGB(255, 224, 152), 2.5)
+do
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Color3.fromRGB(168, 118, 74), Color3.fromRGB(124, 82, 48))
+	g.Parent = corkTray
+end
 
 -- Red string lines connecting the 4 pinned classified cards
 local function redString(p0: Vector2, p1: Vector2)
@@ -1523,20 +1525,20 @@ local function redString(p0: Vector2, p1: Vector2)
 	line.Position = UDim2.fromScale(mid.X, mid.Y)
 	line.Size = UDim2.new(d.Magnitude, 0, 0, 3)
 	line.Rotation = math.deg(math.atan2(d.Y, d.X))
-	line.BackgroundColor3 = Color3.fromRGB(205, 34, 38)
+	line.BackgroundColor3 = Color3.fromRGB(220, 42, 44)
 	line.BorderSizePixel = 0
-	line.ZIndex = 25
-	line.Parent = corkModal
+	line.ZIndex = 3
+	line.Parent = corkTray
 end
-redString(Vector2.new(0.26, 0.34), Vector2.new(0.74, 0.34))
-redString(Vector2.new(0.74, 0.34), Vector2.new(0.26, 0.68))
-redString(Vector2.new(0.26, 0.68), Vector2.new(0.74, 0.68))
+redString(Vector2.new(0.26, 0.28), Vector2.new(0.74, 0.28))
+redString(Vector2.new(0.74, 0.28), Vector2.new(0.26, 0.72))
+redString(Vector2.new(0.26, 0.72), Vector2.new(0.74, 0.72))
 
 local CASE_FILES = {
-	{ Pos = UDim2.fromScale(0.26, 0.35), Rot = -3, Stamp = "CLASSIFIED #1", Head = "🌊 THE RISING FLOOD", Body = "March 14: Deepwell breached the reef shelf. By 2:15 PM, Sunny Bay went under." },
-	{ Pos = UDim2.fromScale(0.74, 0.35), Rot = 2.5, Stamp = "CLASSIFIED #2", Head = "🏚️ THE SUNKEN CITY", Body = "Homes & sealed garages lie beneath the tide—filled with loot and lurking threats." },
-	{ Pos = UDim2.fromScale(0.26, 0.68), Rot = 2, Stamp = "CLASSIFIED #3", Head = "📻 MISSING RESCUE CREW", Body = "Channel 6 went dark on Day 90. Mimics and giant sea bosses now prowl the bay." },
-	{ Pos = UDim2.fromScale(0.74, 0.68), Rot = -2.5, Stamp = "CLASSIFIED #4", Head = "⛵ SURVIVE 100 DAYS", Body = "Last City Radio says Mom is safe. Build your raft, pick a class, and reach Day 100!" },
+	{ Pos = UDim2.fromScale(0.26, 0.28), Rot = -2.5, Stamp = "CLASSIFIED #1", Head = "THE RISING FLOOD", Body = "March 14: Deepwell breached the reef shelf. By 2:15 PM, Sunny Bay went under." },
+	{ Pos = UDim2.fromScale(0.74, 0.28), Rot = 2, Stamp = "CLASSIFIED #2", Head = "THE SUNKEN CITY", Body = "Homes & sealed garages lie beneath the tide—filled with loot and lurking threats." },
+	{ Pos = UDim2.fromScale(0.26, 0.73), Rot = 1.8, Stamp = "CLASSIFIED #3", Head = "MISSING RESCUE CREW", Body = "Channel 6 went dark on Day 90. Mimics and giant sea bosses now prowl the bay." },
+	{ Pos = UDim2.fromScale(0.74, 0.73), Rot = -2, Stamp = "CLASSIFIED #4", Head = "SURVIVE 100 DAYS", Body = "Last City Radio says Mom is safe. Build your raft, pick a class, and reach Day 100!" },
 }
 local storyPanels = (Config.STORY_BOARD and Config.STORY_BOARD.Panels) :: { { Image: string, Text: string } }?
 for idx, cf in CASE_FILES do
@@ -1544,22 +1546,23 @@ for idx, cf in CASE_FILES do
 	note.Name = "Classified" .. idx
 	note.AnchorPoint = Vector2.new(0.5, 0.5)
 	note.Position = cf.Pos
-	note.Size = UDim2.fromScale(0.42, 0.28)
+	note.Size = UDim2.fromScale(0.45, 0.42)
 	note.Rotation = cf.Rot
-	note.BackgroundColor3 = PARCHMENT
-	note.ZIndex = 26
-	note.Parent = corkModal
-	Instance.new("UICorner", note).CornerRadius = UDim.new(0, 6)
-	UiTheme.Outline(note, Color3.fromRGB(120, 92, 62), 2)
-	-- Red thumbtack pin at top center
+	note.BackgroundColor3 = Color3.fromRGB(255, 248, 232)
+	note.ZIndex = 4
+	note.Parent = corkTray
+	Instance.new("UICorner", note).CornerRadius = UDim.new(0, 10)
+	UiTheme.Outline(note, UiTheme.WOOD_INK, 3)
+	-- Glossy red thumbtack pin at top center
 	local pin = Instance.new("Frame")
 	pin.AnchorPoint = Vector2.new(0.5, 0.5)
-	pin.Position = UDim2.new(0.5, 0, 0, 4)
+	pin.Position = UDim2.new(0.5, 0, 0, 2)
 	pin.Size = UDim2.fromOffset(14, 14)
-	pin.BackgroundColor3 = Color3.fromRGB(220, 42, 42)
-	pin.ZIndex = 28
+	pin.BackgroundColor3 = Color3.fromRGB(235, 52, 52)
+	pin.ZIndex = 7
 	pin.Parent = note
 	Instance.new("UICorner", pin).CornerRadius = UDim.new(0.5, 0)
+	UiTheme.Outline(pin, UiTheme.WOOD_INK, 2)
 	-- Real press photo from Config.STORY_BOARD moved directly onto the pinned CLASSIFIED card
 	local photoUrl = if storyPanels and storyPanels[idx] then storyPanels[idx].Image else ""
 	if photoUrl ~= "" then
@@ -1570,60 +1573,47 @@ for idx, cf in CASE_FILES do
 		photo.BackgroundColor3 = Color3.new(1, 1, 1)
 		photo.ScaleType = Enum.ScaleType.Crop
 		photo.Image = photoUrl
-		photo.ZIndex = 27
+		photo.ZIndex = 5
 		photo.Parent = note
-		Instance.new("UICorner", photo).CornerRadius = UDim.new(0, 4)
-		UiTheme.Outline(photo, Color3.new(1, 1, 1), 2)
+		Instance.new("UICorner", photo).CornerRadius = UDim.new(0, 6)
+		UiTheme.Outline(photo, UiTheme.WOOD_INK, 2)
 	end
-	local textX = if photoUrl ~= "" then 0.4 else 0.03
-	local textW = if photoUrl ~= "" then 0.57 else 0.94
-	local stamp = textLabel(note, "Stamp", UDim2.new(textX, 0, 0, 8), UDim2.new(textW, 0, 0, 16), Color3.fromRGB(188, 36, 36), Enum.Font.GothamBlack)
+	local textX = if photoUrl ~= "" then 0.4 else 0.04
+	local textW = if photoUrl ~= "" then 0.57 else 0.92
+	local stamp = textLabel(note, "Stamp", UDim2.new(textX, 0, 0, 8), UDim2.new(textW, 0, 0, 16), Color3.fromRGB(196, 38, 38), Enum.Font.GothamBlack)
 	stamp.TextXAlignment = Enum.TextXAlignment.Left
 	stamp.Text = cf.Stamp
-	stamp.ZIndex = 27
-	local hd = textLabel(note, "Head", UDim2.new(textX, 0, 0, 24), UDim2.new(textW, 0, 0, 22), INK_DARK, Enum.Font.GothamBlack)
+	stamp.ZIndex = 5
+	local hd = textLabel(note, "Head", UDim2.new(textX, 0, 0, 25), UDim2.new(textW, 0, 0, 22), INK_DARK, UiTheme.TITLE_FONT)
 	hd.TextXAlignment = Enum.TextXAlignment.Left
 	hd.Text = cf.Head
-	hd.ZIndex = 27
+	hd.ZIndex = 5
 	local bd = Instance.new("TextLabel")
 	bd.BackgroundTransparency = 1
 	bd.Position = UDim2.new(textX, 0, 0, 48)
 	bd.Size = UDim2.new(textW, 0, 1, -54)
 	bd.TextWrapped = true
 	bd.TextScaled = true
-	bd.Font = Enum.Font.GothamMedium
-	bd.TextColor3 = Color3.fromRGB(58, 44, 30)
+	bd.Font = Enum.Font.GothamBold
+	bd.TextColor3 = Color3.fromRGB(58, 42, 28)
 	bd.TextXAlignment = Enum.TextXAlignment.Left
 	bd.TextYAlignment = Enum.TextYAlignment.Top
 	bd.Text = cf.Body
-	bd.ZIndex = 27
+	bd.ZIndex = 5
 	bd.Parent = note
 end
 
 local corkPlay = Instance.new("TextButton")
 corkPlay.Name = "CorkPlay"
 corkPlay.AnchorPoint = Vector2.new(0.5, 1)
-corkPlay.Position = UDim2.new(0.5, 0, 1, -10)
-corkPlay.Size = UDim2.fromOffset(200, 44)
-corkPlay.BackgroundColor3 = SEA_GREEN
-corkPlay.TextColor3 = Color3.new(1, 1, 1)
-corkPlay.Font = Enum.Font.GothamBlack
+corkPlay.Position = UDim2.new(0.5, 0, 1, -12)
+corkPlay.Size = UDim2.fromOffset(230, 46)
 corkPlay.TextScaled = true
-corkPlay.Text = "⛵ PLAY NOW"
-corkPlay.ZIndex = 28
+corkPlay.Text = "PLAY NOW"
+corkPlay.ZIndex = 6
 corkPlay.Parent = corkModal
-Instance.new("UICorner", corkPlay).CornerRadius = UDim.new(0, 12)
-UiTheme.Outline(corkPlay, WOOD_DARK, 3)
+UiTheme.Chunky(corkPlay, "go")
 
-local function setCorkOpen(on: boolean)
-	corkModal.Visible = on
-	if not picker.Visible and not codesModal.Visible then
-		player:SetAttribute("PanelOpen", on)
-	end
-end
-corkClose.Activated:Connect(function()
-	setCorkOpen(false)
-end)
 corkPlay.Activated:Connect(function()
 	setCorkOpen(false)
 	remote:FireServer("Play")

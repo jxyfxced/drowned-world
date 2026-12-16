@@ -389,49 +389,53 @@ end
 local questNote = text(questPanel, "New quests every day!", UDim2.new(0, 16, 1, -36), UDim2.new(1, -32, 0, 26), UiTheme.SOFT)
 questNote.Font = Enum.Font.GothamBold
 
--- 🏅 Medallion Badges Book: parchment book with left category tabs (Survival, Islands & Bosses, Combat, Raft & Craft),
--- circular medallions with 1-5 difficulty dots, and a SHOW OFF button that pins the selected earned badge on your nameplate.
-local badgePanel = panel("Badges", "🏅", 680, 440)
-UiTheme.Wood(badgePanel)
-local PARCHMENT = Color3.fromRGB(242, 232, 206)
-local PARCHMENT_DARK = Color3.fromRGB(218, 202, 168)
-local INK_DARK = Color3.fromRGB(42, 30, 20)
+-- 🏅 Medallion Badges Book: Crew-matched weathered-wood coastal modal with ocean-blue banner, recessed wood tray,
+-- crisp white/gold-bordered medallion cards with outlined Icons.Put stickers, and chunky SHOW OFF nameplate pin.
+local badgePanel = panel("Badges", "🏅", 700, 480)
+UiTheme.Story(badgePanel, "wood")
+local _, _, badgeChip = UiTheme.CrewBanner(badgePanel, "SUNNY BAY MEDALLIONS", "0 / 0")
+local CREAM_CARD = Color3.fromRGB(255, 248, 230)
+local TRAY_WOOD = Color3.fromRGB(90, 56, 30)
+local INK_DARK = Color3.fromRGB(48, 28, 14)
 local selectedBadgeTab = Config.BADGE_GROUPS[1].Id
 local selectedBadgeId = Config.BADGES[1].Id
 
 local side = Instance.new("Frame")
-side.Position = UDim2.new(0, 14, 0, 36)
-side.Size = UDim2.new(0, 166, 1, -50)
-side.BackgroundColor3 = UiTheme.WOOD_DARK
+side.Position = UDim2.new(0, 18, 0, 82)
+side.Size = UDim2.new(0, 174, 1, -98)
+side.BackgroundColor3 = TRAY_WOOD
+side.BackgroundTransparency = 0.25
+side.ZIndex = 2
 side.Parent = badgePanel
-corner(side, 12)
-text(side, "🏅 BADGES", UDim2.new(0, 8, 0, 8), UDim2.new(1, -16, 0, 26), Color3.fromRGB(255, 205, 70))
-local badgeCount = text(side, "0 / 0", UDim2.new(0, 8, 0, 34), UDim2.new(1, -16, 0, 26))
+corner(side, 14)
+UiTheme.Outline(side, Color3.fromRGB(255, 226, 160), 2)
+
+local badgeCount = badgeChip or text(side, "0 / 0", UDim2.new(0, 8, 0, 8), UDim2.new(1, -16, 0, 26))
 local countBack = Instance.new("Frame")
-countBack.Position = UDim2.new(0, 12, 0, 64)
-countBack.Size = UDim2.new(1, -24, 0, 12)
+countBack.Position = UDim2.new(0, 12, 0, 12)
+countBack.Size = UDim2.new(1, -24, 0, 14)
 countBack.BackgroundColor3 = UiTheme.WOOD_INK
+countBack.ZIndex = 3
 countBack.Parent = side
-corner(countBack, 6)
+corner(countBack, 7)
 local countBar = Instance.new("Frame")
 countBar.Size = UDim2.fromScale(0, 1)
 countBar.BackgroundColor3 = Color3.fromRGB(255, 205, 70)
+countBar.ZIndex = 4
 countBar.Parent = countBack
-corner(countBar, 6)
+corner(countBar, 7)
 
 local tabButtons: { [string]: TextButton } = {}
 for gi, g in Config.BADGE_GROUPS do
 	local tb = Instance.new("TextButton")
 	tb.Name = "Tab_" .. g.Id
-	tb.Position = UDim2.new(0, 10, 0, 88 + (gi - 1) * 44)
-	tb.Size = UDim2.new(1, -20, 0, 38)
-	tb.BackgroundColor3 = PARCHMENT_DARK
-	tb.Font = Enum.Font.GothamBlack
+	tb.Position = UDim2.new(0, 10, 0, 38 + (gi - 1) * 48)
+	tb.Size = UDim2.new(1, -20, 0, 40)
 	tb.TextScaled = true
-	tb.TextColor3 = INK_DARK
-	tb.Text = `{(g :: any).Icon or "🏅"} {g.Title}`
+	tb.Text = g.Title
+	tb.ZIndex = 3
 	tb.Parent = side
-	corner(tb, 8)
+	UiTheme.Chunky(tb, if gi == 1 then "main" else "info")
 	tabButtons[g.Id] = tb
 end
 
@@ -440,31 +444,32 @@ local showOffBtn = Instance.new("TextButton")
 showOffBtn.Name = "ShowOff"
 showOffBtn.AnchorPoint = Vector2.new(0.5, 1)
 showOffBtn.Position = UDim2.new(0.5, 0, 1, -10)
-showOffBtn.Size = UDim2.new(1, -20, 0, 44)
-showOffBtn.BackgroundColor3 = Color3.fromRGB(48, 178, 112)
-showOffBtn.Font = Enum.Font.GothamBlack
+showOffBtn.Size = UDim2.new(1, -20, 0, 46)
 showOffBtn.TextScaled = true
-showOffBtn.TextColor3 = Color3.new(1, 1, 1)
-showOffBtn.Text = "✨ SHOW OFF"
+showOffBtn.Text = "SHOW OFF"
+showOffBtn.ZIndex = 3
 showOffBtn.Parent = side
-corner(showOffBtn, 10)
-UiTheme.Outline(showOffBtn, UiTheme.WOOD_INK, 2)
+UiTheme.Chunky(showOffBtn, "go")
 
 local list = Instance.new("ScrollingFrame")
-list.Position = UDim2.new(0, 188, 0, 36)
-list.Size = UDim2.new(1, -202, 1, -50)
-list.BackgroundColor3 = PARCHMENT
+list.Position = UDim2.new(0, 202, 0, 82)
+list.Size = UDim2.new(1, -220, 1, -98)
+list.BackgroundColor3 = TRAY_WOOD
+list.BackgroundTransparency = 0.28
 list.BorderSizePixel = 0
-list.ScrollBarThickness = 8
+list.ScrollBarThickness = 6
+list.ScrollBarImageColor3 = Color3.fromRGB(255, 212, 74)
 list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.CanvasSize = UDim2.new()
+list.ZIndex = 2
 list.Parent = badgePanel
-corner(list, 12)
+corner(list, 14)
+UiTheme.Outline(list, Color3.fromRGB(255, 226, 160), 2)
 local lpad = Instance.new("UIPadding")
 lpad.PaddingLeft, lpad.PaddingRight, lpad.PaddingTop, lpad.PaddingBottom = UDim.new(0, 10), UDim.new(0, 10), UDim.new(0, 10), UDim.new(0, 10)
 lpad.Parent = list
 local gl = Instance.new("UIGridLayout")
-gl.CellSize = UDim2.new(0.333, -8, 0, 152)
+gl.CellSize = UDim2.new(0.333, -8, 0, 158)
 gl.CellPadding = UDim2.fromOffset(8, 8)
 gl.SortOrder = Enum.SortOrder.LayoutOrder
 gl.Parent = list
@@ -476,25 +481,26 @@ local function refreshBadgeSelection()
 	for id, cell in badgeCells do
 		local st = cell:FindFirstChild("SelStroke") :: UIStroke?
 		if st then
-			st.Enabled = id == selectedBadgeId
+			st.Color = if id == selectedBadgeId then Color3.fromRGB(255, 208, 64) else UiTheme.WOOD_INK
+			st.Thickness = if id == selectedBadgeId then 4 else 3
 		end
 	end
 	if not got then
-		showOffBtn.Text = "🔒 LOCKED"
-		showOffBtn.BackgroundColor3 = Color3.fromRGB(115, 102, 86)
+		showOffBtn.Text = "LOCKED"
+		UiTheme.Chunky(showOffBtn, "off")
 	elseif pinned then
-		showOffBtn.Text = "✓ PINNED (UNPIN)"
-		showOffBtn.BackgroundColor3 = Color3.fromRGB(218, 156, 44)
+		showOffBtn.Text = "PINNED"
+		UiTheme.Chunky(showOffBtn, "main")
 	else
-		showOffBtn.Text = "✨ SHOW OFF"
-		showOffBtn.BackgroundColor3 = Color3.fromRGB(48, 178, 112)
+		showOffBtn.Text = "SHOW OFF"
+		UiTheme.Chunky(showOffBtn, "go")
 	end
 end
 
 local function selectBadgeTab(groupId: string)
 	selectedBadgeTab = groupId
 	for id, tb in tabButtons do
-		tb.BackgroundColor3 = if id == groupId then Color3.fromRGB(255, 224, 128) else PARCHMENT_DARK
+		UiTheme.Chunky(tb, if id == groupId then "main" else "info")
 	end
 	for _, b in Config.BADGES do
 		local cell = badgeCells[b.Id]
@@ -508,39 +514,47 @@ for i, b in Config.BADGES do
 	local cell = Instance.new("TextButton")
 	cell.Name = b.Id
 	cell.LayoutOrder = i
-	cell.BackgroundColor3 = PARCHMENT_DARK
+	cell.BackgroundColor3 = CREAM_CARD
 	cell.Text = ""
-	cell.AutoButtonColor = true
+	cell.AutoButtonColor = false
+	cell.ZIndex = 3
 	cell.Parent = list
-	corner(cell, 10)
+	corner(cell, 12)
+	UiTheme.Pressable(cell)
 	local selStroke = Instance.new("UIStroke")
 	selStroke.Name = "SelStroke"
-	selStroke.Color = Color3.fromRGB(235, 168, 38)
+	selStroke.Color = UiTheme.WOOD_INK
 	selStroke.Thickness = 3
-	selStroke.Enabled = false
+	selStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	selStroke.Parent = cell
 
 	local medal = Instance.new("Frame")
 	medal.Name = "Medal"
 	medal.AnchorPoint = Vector2.new(0.5, 0)
-	medal.Position = UDim2.new(0.5, 0, 0, 6)
-	medal.Size = UDim2.fromOffset(74, 74)
-	medal.BackgroundColor3 = Color3.fromRGB(112, 98, 82)
+	medal.Position = UDim2.new(0.5, 0, 0, 8)
+	medal.Size = UDim2.fromOffset(72, 72)
+	medal.BackgroundColor3 = Color3.fromRGB(96, 128, 152)
+	medal.ZIndex = 4
 	medal.Parent = cell
-	corner(medal, 37)
-	UiTheme.Outline(medal, UiTheme.WOOD_INK, 4)
-	local icon = text(medal, b.Icon, UDim2.fromScale(0.14, 0.14), UDim2.fromScale(0.72, 0.72))
+	corner(medal, 36)
+	UiTheme.Outline(medal, UiTheme.WOOD_INK, 3.5)
+	local icon = text(medal, "", UDim2.fromScale(0.12, 0.12), UDim2.fromScale(0.76, 0.76))
 	icon.Name = "Icon"
-	icon.TextStrokeTransparency = 1
-	local dotsLbl = text(cell, string.rep("●", b.Stars) .. string.rep("○", math.max(0, 5 - b.Stars)), UDim2.new(0, 4, 0, 82), UDim2.new(1, -8, 0, 16), Color3.fromRGB(186, 122, 22))
+	icon.ZIndex = 5
+	Icons.Put(icon, b.Icon, 0)
+	local dotsLbl = text(cell, string.rep("★", b.Stars) .. string.rep("☆", math.max(0, 5 - b.Stars)), UDim2.new(0, 4, 0, 84), UDim2.new(1, -8, 0, 16), Color3.fromRGB(214, 142, 18))
 	dotsLbl.Name = "Dots"
+	dotsLbl.ZIndex = 4
 	dotsLbl.TextStrokeTransparency = 1
-	local title = text(cell, b.Title, UDim2.new(0, 4, 0, 99), UDim2.new(1, -8, 0, 22), INK_DARK)
+	local title = text(cell, b.Title, UDim2.new(0, 4, 0, 102), UDim2.new(1, -8, 0, 22), INK_DARK)
 	title.Name = "Title"
+	title.ZIndex = 4
 	title.TextStrokeTransparency = 1
-	local how = text(cell, b.Text, UDim2.new(0, 4, 0, 122), UDim2.new(1, -8, 0, 24), Color3.fromRGB(92, 72, 52))
+	local how = text(cell, b.Text, UDim2.new(0, 6, 0, 124), UDim2.new(1, -12, 0, 26), Color3.fromRGB(82, 58, 36))
 	how.Name = "How"
-	how.Font = Enum.Font.GothamMedium
+	how.Font = Enum.Font.GothamBold
+	how.TextWrapped = true
+	how.ZIndex = 4
 	how.TextStrokeTransparency = 1
 	cell.Activated:Connect(function()
 		selectedBadgeId = b.Id

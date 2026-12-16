@@ -89,18 +89,59 @@ local function label(parent: Instance, name: string, text: string, pos: UDim2, s
 	return t
 end
 
--- A board on two posts with a little roof (like the hits' leaderboard stands). `facing` = the way the sign looks.
-local function stand(parent: Instance, name: string, at: Vector3, facing: Vector3, w: number, h: number, color: Color3): Part
+-- Rich coastal timber & riveted metal stand (zero plain white/smooth surfaces).
+-- `facing` = direction the sign faces. `backingMat` defaults to WoodPlanks; `accentColor` tints the coastal roof.
+local function stand(parent: Instance, name: string, at: Vector3, facing: Vector3, w: number, h: number, color: Color3, backingMat: Enum.Material?, roofColor: Color3?): Part
 	local m = Instance.new("Model")
 	m.Name = name
 	m.Parent = parent
 	local look = CFrame.lookAt(at, at + facing)
-	for _, x in { -w / 2 - 0.6, w / 2 + 0.6 } do
-		part(m, "Post", V(1.2, h + 4, 1.2), look * CFrame.new(x, (h + 4) / 2, 0.6), RGB(110, 78, 52), Enum.Material.Wood)
+	local DARK_TIMBER = RGB(72, 46, 28)
+	local IRON = RGB(56, 62, 70)
+	local BOLT = RGB(148, 154, 162)
+
+	-- Weathered timber posts with rope lashings and iron base shoes
+	for _, x in { -w / 2 - 0.75, w / 2 + 0.75 } do
+		part(m, "Post", V(1.4, h + 4.4, 1.4), look * CFrame.new(x, (h + 4.4) / 2, 0.55), RGB(104, 70, 44), Enum.Material.Wood)
+		part(m, "PostShoe", V(1.65, 0.7, 1.65), look * CFrame.new(x, 0.35, 0.55), IRON, Enum.Material.DiamondPlate)
+		for _, ry in { 2.4, h + 2.8 } do
+			deco(part(m, "RopeWrap", V(1.58, 0.45, 1.58), look * CFrame.new(x, ry, 0.55), ROPE, Enum.Material.Fabric))
+		end
 	end
-	local board = part(m, "Board", V(w, h, 0.8), look * CFrame.new(0, 3 + h / 2, 0), color, Enum.Material.SmoothPlastic)
-	part(m, "Frame", V(w + 1, h + 1, 0.5), look * CFrame.new(0, 3 + h / 2, 0.5), RGB(120, 84, 56), Enum.Material.Wood)
-	part(m, "Roof", V(w + 3, 0.8, 4), look * CFrame.new(0, 3.8 + h, 0.4) * CFrame.Angles(math.rad(-14), 0, 0), RGB(64, 150, 110), Enum.Material.SmoothPlastic)
+
+	-- Textured plank/metal sign backing + dark wood framing beams + corner iron bolts
+	local board = part(m, "Board", V(w, h, 0.8), look * CFrame.new(0, 3 + h / 2, 0), color, backingMat or Enum.Material.WoodPlanks)
+	part(m, "BackPlanks", V(w + 0.6, h + 0.6, 0.45), look * CFrame.new(0, 3 + h / 2, 0.52), DARK_TIMBER, Enum.Material.WoodPlanks)
+	-- Four dark timber border beams framing the sign face
+	part(m, "BeamTop", V(w + 1.5, 0.75, 1.1), look * CFrame.new(0, 3 + h + 0.32, 0.08), DARK_TIMBER, Enum.Material.Wood)
+	part(m, "BeamBot", V(w + 1.5, 0.75, 1.1), look * CFrame.new(0, 3 - 0.32, 0.08), DARK_TIMBER, Enum.Material.Wood)
+	for _, sx in { -w / 2 - 0.38, w / 2 + 0.38 } do
+		part(m, "BeamSide", V(0.75, h + 0.6, 1.1), look * CFrame.new(sx, 3 + h / 2, 0.08), DARK_TIMBER, Enum.Material.Wood)
+	end
+	-- Riveted corner iron plates & bolts
+	for _, cx in { -w / 2 - 0.3, w / 2 + 0.3 } do
+		for _, cy in { 3 - 0.25, 3 + h + 0.25 } do
+			deco(part(m, "CornerBracket", V(1.1, 1.1, 1.18), look * CFrame.new(cx, cy, 0.08), IRON, Enum.Material.Metal))
+			deco(part(m, "Bolt", V(0.32, 0.32, 1.26), look * CFrame.new(cx, cy, 0.08), BOLT, Enum.Material.Metal, Enum.PartType.Ball))
+		end
+	end
+
+	-- Pitched weathered-plank roof + timber ridge beam
+	part(m, "Roof", V(w + 3.4, 0.75, 4.4), look * CFrame.new(0, 4.1 + h, 0.2) * CFrame.Angles(math.rad(-14), 0, 0), roofColor or RGB(68, 124, 102), Enum.Material.WoodPlanks)
+	part(m, "RoofTrim", V(w + 3.6, 0.45, 0.55), look * CFrame.new(0, 3.65 + h, -1.9), DARK_TIMBER, Enum.Material.Wood)
+
+	-- Warm overhead sign lighting mounted under the front roof eave
+	for _, lx in { -w * 0.28, w * 0.28 } do
+		deco(part(m, "LightHood", V(1.1, 0.45, 1.1), look * CFrame.new(lx, 3.35 + h, -1.35), IRON, Enum.Material.Metal))
+		local bulb = deco(part(m, "SignLight", V(0.65, 0.65, 0.65), look * CFrame.new(lx, 3.05 + h, -1.35), RGB(255, 224, 148), Enum.Material.Neon, Enum.PartType.Ball))
+		local pl = Instance.new("PointLight")
+		pl.Color = RGB(255, 214, 140)
+		pl.Range = 18
+		pl.Brightness = 1.25
+		pl.Shadows = false
+		pl.Parent = bulb
+	end
+
 	m.PrimaryPart = board
 	return board
 end
@@ -329,17 +370,86 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		part(world, "Piling", V(10, 1.6, 1.6), CFrame.new(at(x, -1.2, -6)) * CFrame.Angles(0, 0, math.rad(90)), RGB(110, 80, 55), Enum.Material.Wood, Enum.PartType.Cylinder)
 	end
 
-	-- The marina arch between the quay and the plaza.
-	for _, x in { -14, 14 } do
-		part(world, "ArchPost", V(2, 16, 2), CFrame.new(at(x, 50, 8)), WHITE, Enum.Material.SmoothPlastic)
-		part(world, "ArchStripe", V(2.2, 2, 2.2), CFrame.new(at(x, 50, 6)), RGB(255, 90, 90), Enum.Material.SmoothPlastic)
-		part(world, "ArchStripe", V(2.2, 2, 2.2), CFrame.new(at(x, 50, 11)), RGB(255, 90, 90), Enum.Material.SmoothPlastic)
+	-- Cohesive weathered-timber Harbor Gateway ("100 DAYS IN SUNNY BAY") bridging the plaza boardwalk and quay.
+	local DARK_TIMBER = RGB(74, 48, 28)
+	local IRON_METAL = RGB(54, 60, 68)
+	local GATE_Z = 56
+	do
+		local gateM = Instance.new("Model")
+		gateM.Name = "HarborGateway"
+		gateM.Parent = world
+		-- Twin heavy weathered timber pilings + knee braces + rope lashings + iron shoes
+		for _, gx in { -15, 15 } do
+			part(gateM, "GatePiling", V(2.4, 17, 2.4), CFrame.new(at(gx, GATE_Z, 8.5)), RGB(108, 72, 44), Enum.Material.Wood)
+			part(gateM, "GateBase", V(3.0, 1.2, 3.0), CFrame.new(at(gx, GATE_Z, 0.6)), IRON_METAL, Enum.Material.DiamondPlate)
+			part(gateM, "GateCap", V(3.0, 0.7, 3.0), CFrame.new(at(gx, GATE_Z, 17.2)), DARK_TIMBER, Enum.Material.Wood)
+			for _, ry in { 4.2, 12.6 } do
+				deco(part(gateM, "GateRope", V(2.65, 0.6, 2.65), CFrame.new(at(gx, GATE_Z, ry)), ROPE, Enum.Material.Fabric))
+			end
+			-- Diagonal timber knee brace supporting the crossbeam
+			local dir = if gx < 0 then 1 else -1
+			part(gateM, "KneeBrace", V(1.1, 5.2, 1.1), CFrame.new(at(gx + dir * 2.1, GATE_Z, 13.8)) * CFrame.Angles(0, 0, math.rad(dir * -42)), DARK_TIMBER, Enum.Material.Wood)
+			-- Hanging warm harbor lantern suspended from iron arm
+			deco(part(gateM, "LanternArm", V(2.2, 0.35, 0.35), CFrame.new(at(gx + dir * 2.0, GATE_Z, 13.2)), IRON_METAL, Enum.Material.Metal))
+			deco(part(gateM, "LanternChain", V(0.22, 1.5, 0.22), CFrame.new(at(gx + dir * 2.9, GATE_Z, 12.3)), IRON_METAL, Enum.Material.Metal))
+			deco(part(gateM, "LanternHood", V(1.4, 0.45, 1.4), CFrame.new(at(gx + dir * 2.9, GATE_Z, 11.4)), IRON_METAL, Enum.Material.Metal))
+			local lGlow = deco(part(gateM, "GateLantern", V(1.15, 1.4, 1.15), CFrame.new(at(gx + dir * 2.9, GATE_Z, 10.6)), RGB(255, 222, 142), Enum.Material.Neon))
+			local lLight = Instance.new("PointLight")
+			lLight.Color = RGB(255, 210, 130)
+			lLight.Range = 26
+			lLight.Brightness = 1.65
+			lLight.Shadows = false
+			lLight.Parent = lGlow
+			CollectionService:AddTag(lGlow, "LobbyLamp")
+		end
+		-- Heavy horizontal timber crossbeams + weathered wood plank sign board + riveted iron corner plates
+		part(gateM, "TopCrossbeam", V(35, 1.4, 2.8), CFrame.new(at(0, GATE_Z, 20.6)), DARK_TIMBER, Enum.Material.Wood)
+		part(gateM, "BotCrossbeam", V(34, 1.1, 2.2), CFrame.new(at(0, GATE_Z, 14.8)), DARK_TIMBER, Enum.Material.Wood)
+		local arch = part(gateM, "ArchSign", V(30.5, 4.8, 1.1), CFrame.lookAt(at(0, GATE_Z, 17.7), at(0, GATE_Z + 10, 17.7)), RGB(88, 56, 34), Enum.Material.WoodPlanks)
+		for _, cx in { -14.8, 14.8 } do
+			for _, cy in { 15.3, 20.1 } do
+				deco(part(gateM, "IronPlate", V(1.4, 1.2, 1.5), CFrame.new(at(cx, GATE_Z, cy)), IRON_METAL, Enum.Material.DiamondPlate))
+			end
+		end
+		-- Front & back warm sign lights + rich outlined timber text
+		local frontGui = surface(arch, 24)
+		local frontLbl = label(frontGui, "Text", "⚓ 100 DAYS IN SUNNY BAY", UDim2.fromScale(0.03, 0.1), UDim2.fromScale(0.94, 0.8), GOLD, Enum.Font.FredokaOne)
+		frontLbl.TextStrokeColor3 = RGB(32, 18, 8)
+		frontLbl.TextStrokeTransparency = 0
+		local backGui = surface(arch, 24)
+		backGui.Face = Enum.NormalId.Back
+		local backLbl = label(backGui, "Text", "⚓ SUNNY BAY HARBOR", UDim2.fromScale(0.03, 0.1), UDim2.fromScale(0.94, 0.8), GOLD, Enum.Font.FredokaOne)
+		backLbl.TextStrokeColor3 = RGB(32, 18, 8)
+		backLbl.TextStrokeTransparency = 0
 	end
-	local arch = part(world, "ArchSign", V(32, 5, 1), CFrame.lookAt(at(0, 50, 17.5), at(0, 60, 17.5)), RGB(40, 140, 200), Enum.Material.SmoothPlastic)
-	label(surface(arch, 20), "Text", "⚓ SUNNY BAY MARINA", UDim2.fromScale(0.03, 0.08), UDim2.fromScale(0.94, 0.84), WHITE)
-	local back = surface(arch, 20)
-	back.Face = Enum.NormalId.Back
-	label(back, "Text", "⚓ SAIL SAFE!", UDim2.fromScale(0.03, 0.08), UDim2.fromScale(0.94, 0.84), WHITE)
+
+	-- Helper to lay a weathered wood boardwalk plank strip with dark timber edge curbs connecting lobby zones.
+	local function boardwalkStrip(name: string, from: Vector3, to: Vector3, width: number)
+		local d = to - from
+		local len = d.Magnitude
+		if len < 1 then
+			return
+		end
+		local mid = (from + to) * 0.5
+		local cf = CFrame.lookAt(mid, to)
+		local deck = deco(part(world, name, V(width, 0.28, len + 2), cf * CFrame.new(0, 0.08, 0), PLANK, Enum.Material.WoodPlanks))
+		deck.CanCollide = false
+		for _, sx in { -width / 2 - 0.35, width / 2 + 0.35 } do
+			deco(part(world, name .. "Curb", V(0.7, 0.36, len + 2), cf * CFrame.new(sx, 0.12, 0), DARK_TIMBER, Enum.Material.Wood))
+		end
+	end
+	-- Central Harbor Promenade physically linking Spawn Deck -> Harbor Gateway -> Quay
+	boardwalkStrip("CenterPromenade", at(0, C.SpawnZ - 12), at(0, 45), 14)
+	-- Left spur linking Spawn Deck -> Classes Ring & Left Board Terrace (Daily Quests + Top Days)
+	boardwalkStrip("LeftSpur", at(-12, C.SpawnZ - 6), at(-74, 78), 8)
+	-- Right spur linking Spawn Deck -> Right Board Terrace (Top Wins + Your Stats)
+	boardwalkStrip("RightSpur", at(12, C.SpawnZ - 6), at(74, 78), 8)
+	-- Shop & Story Boardwalk connecting Spawn Deck -> What Happened to Sunny Bay & Companion Shop side-by-side
+	boardwalkStrip("StoryShopWalk", at(14, C.SpawnZ), at(58, 120), 9)
+	-- Shared timber boardwalk terraces under the paired boards & shop/story wall
+	deco(part(world, "LeftBoardDeck", V(48, 0.3, 18), CFrame.lookAt(at(-85, 75, 0.08), at(0, C.SpawnZ, 0.08)), PLANK, Enum.Material.WoodPlanks))
+	deco(part(world, "RightBoardDeck", V(48, 0.3, 18), CFrame.lookAt(at(85, 75, 0.08), at(0, C.SpawnZ, 0.08)), PLANK, Enum.Material.WoodPlanks))
+	deco(part(world, "StoryShopDeck", V(58, 0.3, 18), CFrame.lookAt(at(62, 118, 0.08), at(0, C.SpawnZ, 0.08)), PLANK, Enum.Material.WoodPlanks))
 
 	-- Lamp posts along the quay with bunting between them; lights come on at night (PointLight always on: soft).
 	local lamps: { Vector3 } = {}
@@ -352,11 +462,11 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 			bunting(world, lamps[i] + V(0, 0.5, 0), lamps[i + 1] + V(0, 0.5, 0))
 		end
 	end
-	-- bunting over the arch too
-	bunting(world, at(-14, 50, 16.5), at(-60, 70, 9))
-	bunting(world, at(14, 50, 16.5), at(60, 70, 9))
+	-- bunting over the gateway too
+	bunting(world, at(-15, GATE_Z, 16.5), at(-60, 72, 9))
+	bunting(world, at(15, GATE_Z, 16.5), at(60, 72, 9))
 	for _, x in { -60, 60 } do
-		part(world, "FlagPole", V(0.6, 18, 0.6), CFrame.new(at(x, 70, 9)), WHITE, Enum.Material.Metal)
+		part(world, "FlagPole", V(0.7, 18, 0.7), CFrame.new(at(x, 72, 9)), DARK_TIMBER, Enum.Material.Wood)
 	end
 
 	-- Tiki torches (brother A 2026-12-11: "add light to lobby like torches", then "only do 10 in important places"):
@@ -436,13 +546,13 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	end
 	local F = C.Front
 	local boards = {
-		{ Stat = "BestDay", Title = "🏆 TOP DAYS", x = -76, z = 68 },
-		{ Stat = "Wins", Title = "👑 TOP WINS", x = 76, z = 68 },
+		{ Stat = "BestDay", Title = "🏆 TOP DAYS", x = -72, z = 68 },
+		{ Stat = "Wins", Title = "👑 TOP WINS", x = 72, z = 68 },
 	}
 	for _, b in boards do
 		local where = at(b.x, b.z)
 		local face = facingSpawn(where)
-		local board = stand(world, "Leaderboard", where, face, 20, 15, RGB(26, 70, 50))
+		local board = stand(world, "Leaderboard", where, face, 20, 15, RGB(34, 62, 54), Enum.Material.WoodPlanks, RGB(54, 112, 92))
 		local g = surface(board, 30)
 		local list = Instance.new("UIListLayout")
 		list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -463,13 +573,14 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		bench(world, CFrame.lookAt(seat, where))
 	end
 
-	-- Physical wooden Daily Quests plank board cleanly placed RIGHT NEXT TO Top Days on its left side (clear of Private Dome!)
-	-- and Your Stats board placed cleanly to the right of Top Wins (clear of Everyone Dome & Companion Shop).
+	-- Cohesive side-by-side board pairing:
+	-- Left terrace: DAILY QUESTS (-96, 72) right next to TOP DAYS (-72, 68), strictly outside Private Dome.
+	-- Right terrace: TOP WINS (72, 68) right next to YOUR STATS (96, 72), strictly outside Everyone Dome.
 	do
-		local qPos = at(-100, 74)
+		local qPos = at(-96, 72)
 		local qFace = facingSpawn(qPos)
-		local qBoard = stand(world, "DailyQuestsBoard", qPos, qFace, 20, 13.5, RGB(112, 74, 44))
-		qBoard.Material = Enum.Material.WoodPlanks
+		local qBoard = stand(world, "DailyQuestsBoard", qPos, qFace, 20, 15, RGB(104, 68, 40), Enum.Material.WoodPlanks, RGB(148, 86, 46))
+		dockLantern(at(-110, 74))
 		local qg = surface(qBoard, 30)
 		local ql = Instance.new("UIListLayout")
 		ql.SortOrder = Enum.SortOrder.LayoutOrder
@@ -486,7 +597,7 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 			row.Name = "Q" .. i
 			row.LayoutOrder = i + 1
 			row.Size = UDim2.fromScale(1, 0.23)
-			row.BackgroundColor3 = RGB(242, 232, 206)
+			row.BackgroundColor3 = RGB(236, 222, 192)
 			row.BorderSizePixel = 0
 			row.Parent = qg
 			Instance.new("UICorner", row).CornerRadius = UDim.new(0, 8)
@@ -519,9 +630,10 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		qPrompt.Parent = qBoard
 		CollectionService:AddTag(qPrompt, "LobbyQuestsPrompt")
 
-		local sPos = at(100, 74)
+		local sPos = at(96, 72)
 		local sFace = facingSpawn(sPos)
-		local sBoard = stand(world, "YourStatsBoard", sPos, sFace, 18, 13.5, RGB(30, 52, 74))
+		local sBoard = stand(world, "YourStatsBoard", sPos, sFace, 18, 15, RGB(34, 56, 78), Enum.Material.DiamondPlate, RGB(46, 98, 134))
+		dockLantern(at(110, 74))
 		local sg = surface(sBoard, 30)
 		local sl = Instance.new("UIListLayout")
 		sl.SortOrder = Enum.SortOrder.LayoutOrder
@@ -537,26 +649,27 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		CollectionService:AddTag(sBoard, "LobbyMyStats")
 	end
 
-	-- Focal Companion Shop Stand in the Marina Hub, placed completely clear of the NewsWall ("WHAT HAPPENED TO SUNNY BAY")
-	-- and Your Stats board, facing spawn with glowing marquee, awning lights & 4 live 3D display pets.
+	-- Companion Shop Stand placed cleanly SIDE-BY-SIDE with "WHAT HAPPENED TO SUNNY BAY" on the shared Story/Shop boardwalk
+	-- (never in front of each other), with weathered coastal timber, riveted iron marquee frame, warm post lights & 4 live 3D pets.
 	do
 		local stallM = Instance.new("Model")
 		stallM.Name = "CompanionStall"
 		stallM.Parent = world
-		local sBase = at(98, 118)
+		local sBase = at(66, 134)
 		local sCF = CFrame.lookAt(sBase, sBase + facingSpawn(sBase))
 		local counter = part(stallM, "Counter", V(13.5, 3.6, 4.6), sCF * CFrame.new(0, 1.8, 0), PLANK, Enum.Material.WoodPlanks)
-		part(stallM, "CounterTop", V(14.2, 0.5, 5.2), sCF * CFrame.new(0, 3.75, 0), WEATHERED, Enum.Material.Wood)
-		part(stallM, "TrimNeon", V(14.3, 0.25, 0.25), sCF * CFrame.new(0, 3.85, -2.55), GOLD, Enum.Material.Neon)
+		part(stallM, "CounterTop", V(14.2, 0.55, 5.2), sCF * CFrame.new(0, 3.75, 0), DARK_TIMBER, Enum.Material.Wood)
+		part(stallM, "CounterIron", V(14.3, 0.3, 0.28), sCF * CFrame.new(0, 3.85, -2.55), GOLD, Enum.Material.Neon)
 		for _, sx in { -6.2, 6.2 } do
 			for _, sz in { -2.0, 2.0 } do
-				part(stallM, "Post", V(0.8, 9.2, 0.8), sCF * CFrame.new(sx, 4.6, sz), WEATHERED, Enum.Material.Wood)
+				part(stallM, "Post", V(0.9, 9.4, 0.9), sCF * CFrame.new(sx, 4.7, sz), DARK_TIMBER, Enum.Material.Wood)
+				deco(part(stallM, "PostRope", V(1.06, 0.4, 1.06), sCF * CFrame.new(sx, 2.2, sz), ROPE, Enum.Material.Fabric))
 			end
 		end
-		-- Striped coastal awning + warm hanging shop lights
+		-- Striped coastal fabric awning + warm hanging shop lanterns
 		for i = 0, 6 do
 			local ax = -6.0 + i * 2.0
-			local col = if i % 2 == 0 then RGB(224, 72, 68) else WHITE
+			local col = if i % 2 == 0 then RGB(204, 68, 62) else RGB(236, 224, 198)
 			part(stallM, "Awning", V(2.0, 0.45, 6.8), sCF * CFrame.new(ax, 9.4, -0.2) * CFrame.Angles(math.rad(-14), 0, 0), col, Enum.Material.Fabric)
 		end
 		for _, lx in { -4.2, 0, 4.2 } do
@@ -568,9 +681,14 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 			pl.Shadows = false
 			pl.Parent = bulb
 		end
-		-- Bold glowing overhead COMPANION SHOP marquee
-		local sign = part(stallM, "Sign", V(12.2, 2.7, 0.55), sCF * CFrame.new(0, 11.4, -2.2), RGB(34, 24, 48), Enum.Material.Metal)
-		part(stallM, "SignGlowBorder", V(12.6, 3.0, 0.35), sCF * CFrame.new(0, 11.4, -2.35), RGB(195, 125, 255), Enum.Material.Neon)
+		-- Weathered-timber & riveted-metal COMPANION SHOP marquee (zero smooth plastic)
+		local sign = part(stallM, "Sign", V(12.2, 2.7, 0.6), sCF * CFrame.new(0, 11.4, -2.2), RGB(68, 44, 30), Enum.Material.WoodPlanks)
+		part(stallM, "SignFrame", V(12.9, 3.25, 0.42), sCF * CFrame.new(0, 11.4, -2.35), IRON_METAL, Enum.Material.DiamondPlate)
+		for _, cx in { -6.1, 6.1 } do
+			for _, cy in { 10.1, 12.7 } do
+				deco(part(stallM, "SignBolt", V(0.32, 0.32, 0.72), sCF * CFrame.new(cx, cy, -2.2), GOLD, Enum.Material.Metal, Enum.PartType.Ball))
+			end
+		end
 		label(surface(sign, 26), "Title", "🐾 COMPANION SHOP", UDim2.fromScale(0.03, 0.08), UDim2.fromScale(0.94, 0.84), GOLD, Enum.Font.GothamBlack)
 		-- 4 glowing display pedestals for live animated 3D companion models (rendered & animated by CompanionFollower.client)
 		local displayPets = { "SunnyCrab", "ReefTurtle", "MiniShark", "BabyBlorp" }
@@ -590,9 +708,10 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = counter
 		CollectionService:AddTag(prompt, "CompanionStall")
+		dockLantern(at(74, 144))
 	end
 
-	umbrella(world, at(78, 128), RGB(255, 120, 150))
+	umbrella(world, at(96, 148), RGB(255, 120, 150))
 	umbrella(world, at(-78, 132), RGB(90, 200, 230))
 
 	-- Ahead on the left: the Classes ring (brother A 2026-12-14: "delete the whole sign ... a circle base plate with a
@@ -639,14 +758,38 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		end
 	end
 
+	-- "WHAT HAPPENED TO SUNNY BAY" weathered coastal timber bulletin board placed SIDE-BY-SIDE with Companion Shop.
 	local wallM = Instance.new("Model")
 	wallM.Name = "NewsWall"
 	wallM.Parent = world
-	local wallBase = at(F.WallX, F.WallZ)
+	local wallBase = at(56, 106)
 	local wallCF = CFrame.lookAt(wallBase, wallBase + facingSpawn(wallBase))
-	local wallPart = part(wallM, "Wall", V(46, 16, 1.6), wallCF * CFrame.new(0, 9, 0), RGB(235, 230, 220), Enum.Material.Brick)
-	-- Its back (seen from the back of the plaza) is a painted beach mural, not bare grey brick (A-AI 2026-12-10,
-	-- "clean artwork like the hits"): sky, a sun, the sea in two blues and white foam waves.
+	local wallPart = part(wallM, "Wall", V(34, 14.5, 1.4), wallCF * CFrame.new(0, 8.2, 0), RGB(114, 76, 46), Enum.Material.WoodPlanks)
+	-- Heavy dark timber framing beams, side pilings, rope lashings, corner iron plates & warm overhead sign lights
+	for _, sx in { -17.6, 17.6 } do
+		part(wallM, "WallPost", V(1.6, 19.5, 1.8), wallCF * CFrame.new(sx, 9.75, 0.2), DARK_TIMBER, Enum.Material.Wood)
+		deco(part(wallM, "WallRope", V(1.8, 0.5, 2.0), wallCF * CFrame.new(sx, 3.0, 0.2), ROPE, Enum.Material.Fabric))
+	end
+	part(wallM, "BeamBot", V(36.2, 0.9, 1.8), wallCF * CFrame.new(0, 1.0, 0), DARK_TIMBER, Enum.Material.Wood)
+	part(wallM, "BeamMid", V(36.2, 0.9, 1.8), wallCF * CFrame.new(0, 15.6, 0), DARK_TIMBER, Enum.Material.Wood)
+	part(wallM, "Roof", V(38, 0.85, 4.6), wallCF * CFrame.new(0, 19.6, 0.2) * CFrame.Angles(math.rad(-14), 0, 0), RGB(76, 118, 96), Enum.Material.WoodPlanks)
+	for _, cx in { -16.8, 16.8 } do
+		for _, cy in { 1.1, 15.6 } do
+			deco(part(wallM, "IronCorner", V(1.3, 1.3, 1.9), wallCF * CFrame.new(cx, cy, 0), IRON_METAL, Enum.Material.DiamondPlate))
+		end
+	end
+	for _, lx in { -11, 0, 11 } do
+		deco(part(wallM, "LightHood", V(1.1, 0.45, 1.1), wallCF * CFrame.new(lx, 18.8, -1.5), IRON_METAL, Enum.Material.Metal))
+		local bulb = deco(part(wallM, "WallLight", V(0.7, 0.7, 0.7), wallCF * CFrame.new(lx, 18.4, -1.5), RGB(255, 224, 148), Enum.Material.Neon, Enum.PartType.Ball))
+		local pl = Instance.new("PointLight")
+		pl.Color = RGB(255, 212, 138)
+		pl.Range = 20
+		pl.Brightness = 1.35
+		pl.Shadows = false
+		pl.Parent = bulb
+	end
+	dockLantern(at(52, 88))
+	-- Its back (seen from the back of the plaza) is a painted beach mural, not bare brick.
 	do
 		local mural = surface(wallPart, 16)
 		mural.Name = "Mural"
@@ -680,9 +823,11 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		paint("Boat", UDim2.fromScale(0.2, 0.44), UDim2.fromScale(0.14, 0.12), RGB(235, 90, 70), 0.3)
 		paint("Sail", UDim2.fromScale(0.25, 0.18), UDim2.fromScale(0.05, 0.27), RGB(255, 255, 255), 0.2)
 	end
-	local head = part(wallM, "Header", V(46, 3, 1.8), wallCF * CFrame.new(0, 18.5, 0), RGB(200, 40, 50), Enum.Material.SmoothPlastic)
-	label(surface(head, 24), "Text", "WHAT HAPPENED TO SUNNY BAY", UDim2.fromScale(0.02, 0.1), UDim2.fromScale(0.96, 0.8), WHITE, Enum.Font.GothamBlack)
-	-- Walk up and tap "Read": the comic pop-up opens again (StoryBoard.client).
+	local head = part(wallM, "Header", V(34.5, 2.8, 1.6), wallCF * CFrame.new(0, 17.3, -0.05), RGB(148, 38, 38), Enum.Material.WoodPlanks)
+	local headLbl = label(surface(head, 24), "Text", "WHAT HAPPENED TO SUNNY BAY", UDim2.fromScale(0.02, 0.1), UDim2.fromScale(0.96, 0.8), GOLD, Enum.Font.GothamBlack)
+	headLbl.TextStrokeColor3 = RGB(30, 14, 8)
+	headLbl.TextStrokeTransparency = 0
+	-- Walk up and tap "Read": the Case File Corkboard pop-up opens.
 	local read = Instance.new("ProximityPrompt")
 	read.Name = "ReadStory"
 	read.ActionText = "Read"
@@ -692,9 +837,11 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	read.RequiresLineOfSight = false
 	read.Parent = head
 	for i, n in NEWS do
-		local dx = -17.25 + (i - 1) * 11.5
-		local clip = part(wallM, "Clipping", V(10, 13, 0.3), wallCF * CFrame.new(dx, 8.5, -0.9), RGB(248, 244, 232), Enum.Material.SmoothPlastic)
+		local dx = -12.3 + (i - 1) * 8.2
+		local clip = part(wallM, "Clipping", V(7.5, 11.4, 0.28), wallCF * CFrame.new(dx, 8.2, -0.82), RGB(236, 224, 198), Enum.Material.Fabric)
 		clip.CFrame *= CFrame.Angles(0, 0, math.rad((i % 2 == 0) and 2 or -2))
+		-- Red thumbtack pin on top of each clipping
+		deco(part(wallM, "ClipPin", V(0.55, 0.55, 0.4), wallCF * CFrame.new(dx, 13.5, -0.95), RGB(215, 42, 42), Enum.Material.Metal, Enum.PartType.Ball))
 		local g = surface(clip, 30)
 		local comic = (Config.STORY_BOARD.Panels :: { { Image: string } })[i]
 		if comic and comic.Image ~= "" then
@@ -710,8 +857,8 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		else
 			label(g, "Pic", n.Icon, UDim2.fromScale(0.1, 0.04), UDim2.fromScale(0.8, 0.42), WHITE)
 		end
-		label(g, "Head", n.Head, UDim2.fromScale(0.05, 0.48), UDim2.fromScale(0.9, 0.12), RGB(180, 30, 40), Enum.Font.GothamBlack).TextStrokeTransparency = 1
-		label(g, "Text", n.Text, UDim2.fromScale(0.06, 0.62), UDim2.fromScale(0.88, 0.34), RGB(30, 30, 40), Enum.Font.GothamBold).TextStrokeTransparency = 1
+		label(g, "Head", n.Head, UDim2.fromScale(0.05, 0.48), UDim2.fromScale(0.9, 0.12), RGB(168, 32, 36), Enum.Font.GothamBlack).TextStrokeTransparency = 1
+		label(g, "Text", n.Text, UDim2.fromScale(0.06, 0.62), UDim2.fromScale(0.88, 0.34), RGB(34, 26, 20), Enum.Font.GothamBold).TextStrokeTransparency = 1
 	end
 
 	-- Beach life: lush tropical palms framing the sunlit marina & open class pavilion, lifeguard tower out back.

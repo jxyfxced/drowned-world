@@ -580,6 +580,116 @@ function UiTheme.Wood(panel: Frame)
 	if stroke then
 		stroke.Color = UiTheme.WOOD_INK
 	end
+	UiTheme.PlankTexture(panel)
+end
+
+-- Subtle weathered wood-plank grain & seam lines + nautical inner border so panels never look like flat solid rectangles.
+function UiTheme.PlankTexture(panel: Frame)
+	if panel:FindFirstChild("PlankTex") then
+		return
+	end
+	local holder = Instance.new("Frame")
+	holder.Name = "PlankTex"
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.BackgroundTransparency = 1
+	holder.ClipsDescendants = true
+	holder.ZIndex = 0
+	holder.Parent = panel
+	corner(holder, 20)
+
+	-- Horizontal weathered wood plank seams + subtle top highlight per plank
+	for i = 1, 5 do
+		local y = i / 6
+		local seam = Instance.new("Frame")
+		seam.Name = "PlankSeam" .. i
+		seam.Position = UDim2.fromScale(0, y)
+		seam.Size = UDim2.new(1, 0, 0, 2)
+		seam.BackgroundColor3 = UiTheme.WOOD_INK
+		seam.BackgroundTransparency = 0.72
+		seam.BorderSizePixel = 0
+		seam.ZIndex = 0
+		seam.Parent = holder
+
+		local sheen = Instance.new("Frame")
+		sheen.Name = "PlankSheen" .. i
+		sheen.Position = UDim2.new(0, 0, y, 2)
+		sheen.Size = UDim2.new(1, 0, 0, 2)
+		sheen.BackgroundColor3 = Color3.fromRGB(255, 224, 178)
+		sheen.BackgroundTransparency = 0.86
+		sheen.BorderSizePixel = 0
+		sheen.ZIndex = 0
+		sheen.Parent = holder
+	end
+
+	-- Recessed coastal timber inner frame border + corner brass rivets
+	local inner = Instance.new("Frame")
+	inner.Name = "InnerTrim"
+	inner.Position = UDim2.fromOffset(8, 8)
+	inner.Size = UDim2.new(1, -16, 1, -16)
+	inner.BackgroundTransparency = 1
+	inner.ZIndex = 0
+	inner.Parent = holder
+	corner(inner, 14)
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromRGB(255, 220, 148)
+	st.Thickness = 2
+	st.Transparency = 0.72
+	st.Parent = inner
+end
+
+-- Crew-style bright ocean-blue glossy outlined title banner (+ optional gold right pill chip).
+function UiTheme.CrewBanner(parent: Frame, titleText: string, rightText: string?): (Frame, TextLabel, TextLabel?)
+	local holder = Instance.new("Frame")
+	holder.Name = "CrewBanner"
+	holder.BackgroundTransparency = 1
+	holder.Position = UDim2.fromOffset(18, 28)
+	holder.Size = UDim2.new(1, -36, 0, 44)
+	holder.ZIndex = 2
+	holder.Parent = parent
+
+	local hasRight = rightText ~= nil and rightText ~= ""
+	local flag = Instance.new("Frame")
+	flag.Name = "Banner"
+	flag.AnchorPoint = Vector2.new(0, 0.5)
+	flag.Position = UDim2.fromScale(0, 0.5)
+	flag.Size = if hasRight then UDim2.new(1, -138, 1, 0) else UDim2.fromScale(1, 1)
+	flag.ZIndex = 2
+	flag.Parent = holder
+	UiTheme.Gloss(flag, Color3.fromRGB(80, 190, 240), Color3.fromRGB(30, 120, 200))
+	UiTheme.Outline(flag, UiTheme.WOOD_INK, 3)
+	corner(flag, 12)
+	UiTheme.Shine(flag, 10)
+
+	local txt = Instance.new("TextLabel")
+	txt.Name = "BannerText"
+	txt.BackgroundTransparency = 1
+	txt.Position = UDim2.fromOffset(12, 4)
+	txt.Size = UDim2.new(1, -24, 1, -8)
+	txt.TextScaled = true
+	txt.Text = titleText
+	txt.ZIndex = 3
+	txt.Parent = flag
+	UiTheme.Text(txt, nil, 3)
+
+	local chip: TextLabel? = nil
+	if hasRight then
+		local c = Instance.new("TextLabel")
+		c.Name = "RightChip"
+		c.AnchorPoint = Vector2.new(1, 0.5)
+		c.Position = UDim2.fromScale(1, 0.5)
+		c.Size = UDim2.fromOffset(128, 38)
+		c.TextScaled = true
+		c.Text = rightText :: string
+		c.ZIndex = 3
+		c.Parent = holder
+		UiTheme.Gloss(c, UiTheme.KINDS.main[1], UiTheme.KINDS.main[2])
+		UiTheme.Outline(c, UiTheme.KINDS.main[3], 3)
+		corner(c, 12)
+		UiTheme.Text(c, nil, 2.5)
+		chip = c
+	end
+
+	return holder, txt, chip
 end
 
 -- Story looks (brother A 2026-12-10: "theme it off the story, not only colour: where a book matters, the book is the
@@ -616,6 +726,9 @@ function UiTheme.Story(panel: Frame, kind: string)
 	local stroke = panel:FindFirstChildOfClass("UIStroke")
 	if stroke then
 		stroke.Color = s.edge
+	end
+	if kind == "wood" then
+		UiTheme.PlankTexture(panel)
 	end
 	local ribbon = panel:FindFirstChild("Ribbon") :: TextLabel?
 	if ribbon and s.tag then

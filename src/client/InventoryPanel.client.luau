@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local ModelPreview = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelPreview"))
 local bagRequest = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("BagRequest") :: RemoteEvent
 
 local player = Players.LocalPlayer
@@ -372,7 +373,17 @@ local function refresh()
 			pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 7), UDim.new(0, 15)
 			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 			pad.Parent = icon
-			Icons.Put(icon, itemInfo.Icon, 0)
+			if ModelPreview.Has(item.name) then
+				icon.Text = ""
+				ModelPreview.Attach(icon, item.name, {
+					Bg = Color3.fromRGB(36, 62, 88),
+					StrokeColor = UiTheme.INK,
+					StrokeThickness = 2,
+					CornerRadius = 8,
+				})
+			else
+				Icons.Put(icon, itemInfo.Icon, 0)
+			end
 			-- Its name, small but readable, along the bottom (brother A 2026-12-10).
 			local name = Instance.new("TextLabel")
 			name.Name = "ItemName"
