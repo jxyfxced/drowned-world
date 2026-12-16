@@ -228,13 +228,15 @@ end)
 
 local function refreshAccess()
 	local allowed = player:GetAttribute("OwnerAdmin") == true
-	openButton.Visible = allowed
+	local panelOpen = player:GetAttribute("PanelOpen") == true
+	openButton.Visible = allowed and not panelOpen
 	if not allowed then
 		setOpen(false)
 	end
 end
 
 player:GetAttributeChangedSignal("OwnerAdmin"):Connect(refreshAccess)
+player:GetAttributeChangedSignal("PanelOpen"):Connect(refreshAccess)
 refreshAccess()
 
 remote.OnClientEvent:Connect(function(kind: string, ok: boolean, message: string)

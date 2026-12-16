@@ -906,7 +906,15 @@ end)
 
 local function onLobby()
 	local inLobby = player:GetAttribute("InLobby") == true
+	local panelOpen = player:GetAttribute("PanelOpen") == true
 	gui.Enabled = inLobby
+	rightBox.Visible = inLobby and not panelOpen
+	local tab = gui:FindFirstChild("HideTab")
+	if tab and tab:IsA("GuiObject") then
+		local cam = workspace.CurrentCamera
+		local short = cam ~= nil and cam.ViewportSize.Y < 500
+		tab.Visible = inLobby and not panelOpen and not short
+	end
 	setPanel.Parent = gui -- back on the lobby screen (the sea copy shows it only while open at sea)
 	if not inLobby then
 		openOnly(nil)
@@ -916,6 +924,7 @@ local function onLobby()
 	end
 end
 player:GetAttributeChangedSignal("InLobby"):Connect(onLobby)
+player:GetAttributeChangedSignal("PanelOpen"):Connect(onLobby)
 -- Stepping into a dome closes any open panel (the countdown card shows instead).
 player:GetAttributeChangedSignal("LobbyBoat"):Connect(function()
 	if player:GetAttribute("LobbyBoat") ~= nil then

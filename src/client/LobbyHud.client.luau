@@ -236,29 +236,19 @@ horn.Volume = 0.8
 horn.SoundGroup = (require(script.Parent:WaitForChild("Audio")) :: any).Group("Sfx")
 horn.Parent = gui
 
--- Crew job: a button top-left ("🎣 Fisher") opens 3 big cards. Picking is saved (LobbyService -> SaveService).
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
-
-local jobButton = Instance.new("TextButton")
-jobButton.Name = "Job"
-jobButton.AnchorPoint = Vector2.new(0, 0.5)
-jobButton.Position = UDim2.new(0, 14, 0.5, 0)
-jobButton.Size = UDim2.fromOffset(80, 80)
-jobButton.Text = ""
-jobButton.Visible = false -- replaced by the unified bottom lobby dock bar right beneath PLAY
-jobButton.Parent = gui
-
 -- Stack PLAY cleanly above the unified bottom lobby dock bar on desktop & mobile
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local function fitShort()
 	local cam = workspace.CurrentCamera
 	local short = cam ~= nil and cam.ViewportSize.Y < 500
-	title.Visible = not short
-	goal.Visible = not short
+	local panelOpen = player:GetAttribute("PanelOpen") == true
+	title.Visible = not short and not panelOpen
+	goal.Visible = not short and not panelOpen and player:GetAttribute("LobbyBoat") == nil
 	play.Size = if short then UDim2.fromOffset(192, 52) else UDim2.fromOffset(250, 68)
 	play.Position = UDim2.new(0.5, 0, 1, if short then -68 else -88)
 	playText.TextSize = if short then 36 else 46
 	arrowHolder.Position = UDim2.new(0.5, 0, 1, -160)
-	arrowHolder.Visible = not short
+	arrowHolder.Visible = not short and not panelOpen
 	card.Position = UDim2.new(0.5, 0, 1, if short then -68 else -88)
 	card.Size = if short then UDim2.fromOffset(280, 52) else UDim2.fromOffset(330, 60)
 	goal.Position = UDim2.new(0.5, 0, 1, -202)
@@ -267,29 +257,7 @@ fitShort()
 if workspace.CurrentCamera then
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitShort)
 end
--- A picture with a small "Classes" under it, like the Quests / Badges buttons (brother A 2026-12-10: "make classes
--- text smaller and add icon"; before: just the big word). The red dot: Pearls enough AND the quest done.
-UiTheme.IconButton(jobButton)
-local jobPic = Instance.new("TextLabel")
-jobPic.Name = "Pic"
-jobPic.BackgroundTransparency = 1
-jobPic.Position = UDim2.fromScale(0.12, 0.02)
-jobPic.Size = UDim2.fromScale(0.76, 0.64)
-jobPic.TextScaled = true
-jobPic.Text = ""
-jobPic.Parent = jobButton
-UiTheme.Word(jobPic)
-Icons.Put(jobPic, "Compass", 0) -- brother A 2026-12-10: "change classes icon to compass"
-jobPic.TextTransparency = 1 -- brother A 2026-12-14: no fallback word peeking out behind the compass, only the picture
-local jobWord = Instance.new("TextLabel")
-jobWord.Name = "Word"
-jobWord.BackgroundTransparency = 1
-jobWord.Position = UDim2.fromScale(-0.1, 0.66)
-jobWord.Size = UDim2.fromScale(1.2, 0.3)
-jobWord.TextScaled = true
-jobWord.Text = "Classes"
-jobWord.Parent = jobButton
-UiTheme.Word(jobWord)
+-- Ready-to-level-up red dot (parented onto the unified bottom-dock Classes button below)
 local jobDot = Instance.new("Frame")
 jobDot.Name = "Dot"
 jobDot.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -297,15 +265,11 @@ jobDot.Position = UDim2.new(1, -6, 0, 6)
 jobDot.Size = UDim2.fromOffset(18, 18)
 jobDot.BackgroundColor3 = Color3.fromRGB(235, 40, 40)
 jobDot.Visible = false
-jobDot.Parent = jobButton
 Instance.new("UICorner", jobDot).CornerRadius = UDim.new(0.5, 0)
 local dotRing = Instance.new("UIStroke")
 dotRing.Thickness = 2.5
 dotRing.Color = Color3.new(1, 1, 1)
 dotRing.Parent = jobDot
-local jobPulse = Instance.new("UIScale")
-jobPulse.Parent = jobButton
-TweenService:Create(jobPulse, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.05 }):Play()
 
 -- Nautical Parchment & Weathered-Wood Class Showcase Overlay (transparent center reveals Live 3D Boathouse Booth)
 local WOOD_DARK = Color3.fromRGB(68, 44, 28)
@@ -574,7 +538,7 @@ local boothCamTween: Tween? = nil
 local refreshPicker: () -> ()
 local closePicker: () -> ()
 
--- Build portrait thumbnail for each roster row
+-- Build centered portrait thumbnail for each roster row so every head & tall hat fits cleanly without clipping
 local function paintFace(r: Row)
 	r.face:ClearAllChildren()
 	local job = JobLook.Find(r.id)
@@ -584,8 +548,8 @@ local function paintFace(r: Row)
 	local m = JobLook.Build(job, CFrame.new())
 	m.Parent = r.face
 	local cam = Instance.new("Camera")
-	cam.FieldOfView = 32
-	cam.CFrame = CFrame.lookAt(Vector3.new(0.55, 4.7, -4.6), Vector3.new(0, 4.35, 0))
+	cam.FieldOfView = 36
+	cam.CFrame = CFrame.lookAt(Vector3.new(0.25, 5.15, -6.15), Vector3.new(0, 4.95, 0))
 	cam.Parent = r.face
 	r.face.CurrentCamera = cam
 end
@@ -618,13 +582,13 @@ for i, c in Config.CLASSES do
 
 	local face = Instance.new("ViewportFrame")
 	face.Name = "Face"
-	face.BackgroundColor3 = Color3.fromRGB(64, 48, 34)
-	face.BackgroundTransparency = 0.25
+	face.BackgroundColor3 = Color3.fromRGB(28, 38, 54)
+	face.BackgroundTransparency = 0.08
 	face.Position = UDim2.fromOffset(13, 6)
 	face.Size = UDim2.fromOffset(54, 56)
-	face.Ambient = Color3.fromRGB(185, 180, 170)
-	face.LightColor = Color3.fromRGB(255, 245, 225)
-	face.LightDirection = Vector3.new(-0.4, -1, 0.6)
+	face.Ambient = Color3.fromRGB(165, 172, 185)
+	face.LightColor = Color3.fromRGB(255, 244, 224)
+	face.LightDirection = Vector3.new(0.6, -0.5, 0.8)
 	face.Parent = b
 	Instance.new("UICorner", face).CornerRadius = UDim.new(0, 8)
 
@@ -1020,13 +984,6 @@ player:GetAttributeChangedSignal("InLobby"):Connect(function()
 	end
 end)
 refreshJob()
-jobButton.Activated:Connect(function()
-	if picker.Visible then
-		closePicker()
-	else
-		openPicker(nil)
-	end
-end)
 -- The Crew Jobs booth on the plaza (LobbyWorld, tag LobbyJobs) and each mannequin in the Jobs shop (JobsService,
 -- tag JobMannequin, attribute JobId) open the picker.
 local function hookJobs(part: Instance)
@@ -1717,10 +1674,12 @@ local function refresh()
 	refreshDailyGift()
 	local boat = myBoat()
 	local panelOpen = player:GetAttribute("PanelOpen") == true -- an open panel (Classes, Corkboard, Codes...) hides PLAY/dock under it
+	local tallScreen = workspace.CurrentCamera == nil or workspace.CurrentCamera.ViewportSize.Y >= 500
+	title.Visible = tallScreen and not panelOpen
 	card.Visible = boat ~= nil and not panelOpen
-	goal.Visible = boat == nil and not panelOpen and (workspace.CurrentCamera == nil or workspace.CurrentCamera.ViewportSize.Y >= 500)
+	goal.Visible = boat == nil and not panelOpen and tallScreen
 	play.Visible = boat == nil and not panelOpen
-	arrowHolder.Visible = boat == nil and not panelOpen and (workspace.CurrentCamera == nil or workspace.CurrentCamera.ViewportSize.Y >= 500)
+	arrowHolder.Visible = boat == nil and not panelOpen and tallScreen
 	dockBar.Visible = not panelOpen
 	codesBtn.Visible = not panelOpen
 	inviteBtn.Visible = not panelOpen

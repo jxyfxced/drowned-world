@@ -528,50 +528,50 @@ local function buildBoathouseBooth(parent: Instance, floorY: number)
 	local booth = Instance.new("Model")
 	booth.Name = "BoathouseBooth"
 
-	local plank = Color3.fromRGB(148, 98, 60)
-	local darkOak = Color3.fromRGB(92, 60, 38)
-	local warmWall = Color3.fromRGB(168, 118, 76)
-	local brass = Color3.fromRGB(224, 182, 76)
-	local rope = Color3.fromRGB(214, 188, 138)
+	local plank = Color3.fromRGB(92, 62, 40)
+	local darkOak = Color3.fromRGB(52, 36, 26)
+	local navyBackdrop = Color3.fromRGB(24, 36, 54)
+	local brass = Color3.fromRGB(218, 176, 72)
+	local rope = Color3.fromRGB(186, 162, 118)
 
-	-- Floor, warm wood-paneled walls & exposed ceiling beams
+	-- Darker weathered-wood & deep navy backdrop so hats, faces, and glowing gear read crisply without washing out
 	shopPart(booth, "Floor", Vector3.new(26, 1, 24), base * CFrame.new(0, -0.5, 0), plank, Enum.Material.WoodPlanks)
-	shopPart(booth, "BackWall", Vector3.new(26, 15, 1), base * CFrame.new(0, 7.5, 10), warmWall, Enum.Material.WoodPlanks)
+	shopPart(booth, "BackWall", Vector3.new(26, 15, 1), base * CFrame.new(0, 7.5, 10), navyBackdrop, Enum.Material.WoodPlanks)
 	shopPart(booth, "LeftWall", Vector3.new(1, 15, 24), base * CFrame.new(-12.5, 7.5, 0), darkOak, Enum.Material.WoodPlanks)
 	shopPart(booth, "RightWall", Vector3.new(1, 15, 24), base * CFrame.new(12.5, 7.5, 0), darkOak, Enum.Material.WoodPlanks)
 	shopPart(booth, "Ceiling", Vector3.new(26, 1, 24), base * CFrame.new(0, 15, 0), darkOak, Enum.Material.WoodPlanks)
 	for _, z in { -4, 2, 8 } do
 		shopPart(booth, "Beam", Vector3.new(25, 1.1, 1.1), base * CFrame.new(0, 14.1, z), darkOak, Enum.Material.Wood)
 	end
-	-- Wainscoting & coastal brass porthole window on the back wall
+	-- Dark weathered oak wainscoting & muted brass porthole (non-neon so it never blows out behind the hero's head)
 	shopPart(booth, "Wainscot", Vector3.new(25.2, 4.2, 0.3), base * CFrame.new(0, 2.1, 9.35), darkOak, Enum.Material.WoodPlanks)
-	shopPart(booth, "PortholeRim", Vector3.new(0.45, 4.8, 4.8), base * CFrame.new(0, 8.8, 9.3) * CFrame.Angles(0, math.rad(90), 0), brass, Enum.Material.Metal, Enum.PartType.Cylinder)
-	local glass = shopPart(booth, "PortholeGlass", Vector3.new(0.25, 3.8, 3.8), base * CFrame.new(0, 8.8, 9.25) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(130, 215, 245), Enum.Material.Neon, Enum.PartType.Cylinder)
+	shopPart(booth, "PortholeRim", Vector3.new(0.45, 4.4, 4.4), base * CFrame.new(0, 9.2, 9.3) * CFrame.Angles(0, math.rad(90), 0), brass, Enum.Material.Metal, Enum.PartType.Cylinder)
+	local glass = shopPart(booth, "PortholeGlass", Vector3.new(0.25, 3.5, 3.5), base * CFrame.new(0, 9.2, 9.25) * CFrame.Angles(0, math.rad(90), 0), Color3.fromRGB(32, 58, 84), Enum.Material.Glass, Enum.PartType.Cylinder)
 	glass.Transparency = 0.25
-	-- Warm brass wall sconces + hanging central lantern
-	for _, x in { -6.5, 6.5 } do
-		local sconce = shopPart(booth, "Sconce", Vector3.new(0.9, 1.2, 0.9), base * CFrame.new(x, 8.6, 8.8), Color3.fromRGB(255, 224, 155), Enum.Material.Neon)
-		sconce.CanCollide = false
-		local pl = Instance.new("PointLight")
-		pl.Color = Color3.fromRGB(255, 216, 148)
-		pl.Range = 22
-		pl.Brightness = 1.6
-		pl.Shadows = false
-		pl.Parent = sconce
-	end
-	local hang = shopPart(booth, "KeyLight", Vector3.new(1.4, 1.4, 1.4), base * CFrame.new(0, 12.2, -3), Color3.fromRGB(255, 238, 195), Enum.Material.Neon, Enum.PartType.Ball)
-	hang.CanCollide = false
+	-- Studio-style front-left warm key light + subtle front-right cool fill (zero washout backlight behind the head)
+	local keyLamp = shopPart(booth, "KeyLight", Vector3.new(1.0, 1.0, 1.0), base * CFrame.new(-7.5, 9.2, -6.5), Color3.fromRGB(255, 236, 198), Enum.Material.Neon, Enum.PartType.Ball)
+	keyLamp.CanCollide = false
+	keyLamp.Transparency = 1
 	local kl = Instance.new("PointLight")
-	kl.Color = Color3.fromRGB(255, 242, 212)
+	kl.Color = Color3.fromRGB(255, 240, 214)
 	kl.Range = 28
-	kl.Brightness = 2.0
+	kl.Brightness = 2.1
 	kl.Shadows = false
-	kl.Parent = hang
+	kl.Parent = keyLamp
+	local fillLamp = shopPart(booth, "FillLight", Vector3.new(0.8, 0.8, 0.8), base * CFrame.new(7.5, 6.2, -5.5), Color3.fromRGB(190, 224, 255), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	fillLamp.CanCollide = false
+	fillLamp.Transparency = 1
+	local fl = Instance.new("PointLight")
+	fl.Color = Color3.fromRGB(186, 218, 255)
+	fl.Range = 24
+	fl.Brightness = 0.75
+	fl.Shadows = false
+	fl.Parent = fillLamp
 	-- Coastal props framing the stage: dock crate, coiled rope, glass fishing floats
 	shopPart(booth, "Crate", Vector3.new(2.8, 2.4, 2.8), base * CFrame.new(-7.8, 1.2, 5.5) * CFrame.Angles(0, math.rad(22), 0), plank, Enum.Material.WoodPlanks)
 	shopPart(booth, "RopeCoil", Vector3.new(0.6, 2.4, 2.4), base * CFrame.new(7.4, 0.3, 5.2) * CFrame.Angles(0, 0, math.rad(90)), rope, Enum.Material.Fabric, Enum.PartType.Cylinder)
-	shopPart(booth, "FloatA", Vector3.new(1.3, 1.3, 1.3), base * CFrame.new(6.8, 0.9, 6.8), Color3.fromRGB(75, 210, 195), Enum.Material.Glass, Enum.PartType.Ball)
-	shopPart(booth, "FloatB", Vector3.new(1.0, 1.0, 1.0), base * CFrame.new(-6.2, 2.9, 5.4), Color3.fromRGB(255, 165, 85), Enum.Material.Glass, Enum.PartType.Ball)
+	shopPart(booth, "FloatA", Vector3.new(1.3, 1.3, 1.3), base * CFrame.new(6.8, 0.9, 6.8), Color3.fromRGB(58, 165, 158), Enum.Material.Glass, Enum.PartType.Ball)
+	shopPart(booth, "FloatB", Vector3.new(1.0, 1.0, 1.0), base * CFrame.new(-6.2, 2.9, 5.4), Color3.fromRGB(198, 128, 66), Enum.Material.Glass, Enum.PartType.Ball)
 
 	-- Elevated round oak & brass central showcase stage
 	shopPart(booth, "StageBase", Vector3.new(0.9, 7.6, 7.6), base * CFrame.new(0, 0.45, 2) * CFrame.Angles(0, 0, math.rad(90)), darkOak, Enum.Material.WoodPlanks, Enum.PartType.Cylinder)
@@ -650,10 +650,21 @@ local function buildShop(booth: BasePart)
 		end
 	end
 
-	-- 8 Elevated 3D Class Showcase Pedestals arrayed along the sunlit semi-circle, facing the spawn & sea
-	local n = #Config.CLASSES
+	-- 8 Elevated 3D Class Showcase Pedestals arrayed along the sunlit semi-circle (top/featured classes), facing the spawn & sea
+	local featured: { { [string]: any } } = {}
+	for _, job in Config.CLASSES do
+		if job.Featured then
+			table.insert(featured, job)
+		end
+	end
+	if #featured == 0 then
+		for i = 1, math.min(8, #Config.CLASSES) do
+			table.insert(featured, Config.CLASSES[i])
+		end
+	end
+	local n = #featured
 	local lookTarget = Vector3.new(center.X, floorY, L.Origin.Z + L.SpawnZ - 8)
-	for i, job in Config.CLASSES do
+	for i, job in featured do
 		local frac = if n > 1 then (i - 1) / (n - 1) else 0.5
 		local ang = math.rad(-arcDeg / 2 + frac * arcDeg)
 		local pPos = center + Vector3.new(math.sin(ang) * radius, 0, math.cos(ang) * radius)

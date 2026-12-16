@@ -784,29 +784,7 @@ dockIcon.Text = ""
 dockIcon.Selectable = true
 dockIcon.Parent = gui
 UiTheme.IconButton(dockIcon)
--- Stack it right above the Classes button whatever the screen (on a phone the two overlapped, 2026-12-12).
-task.spawn(function()
-	local lobbyHud = player:WaitForChild("PlayerGui"):WaitForChild("LobbyHud", 30)
-	local job = lobbyHud and lobbyHud:WaitForChild("Job", 30) :: GuiObject?
-	if not job then
-		return
-	end
-	local inset = game:GetService("GuiService"):GetGuiInset().Y
-	local function place()
-		-- in screen pixels: a gui that keeps the top bar inset starts `inset` lower
-		local jobTop = job.AbsolutePosition.Y + (if (lobbyHud :: any).IgnoreGuiInset then 0 else inset)
-		local top = jobTop - (if (gui :: any).IgnoreGuiInset then 0 else inset)
-		local h = dockIcon.AbsoluteSize.Y
-		dockIcon.AnchorPoint = Vector2.new(0, 1)
-		dockIcon.Position = UDim2.new(0, 14, 0, math.max(h + 4, top - 10))
-	end
-	while dockIcon.Parent do -- cheap: the Classes button moves with the phone layout and the HUD scale
-		if dockIcon.Visible then
-			place()
-		end
-		task.wait(0.5)
-	end
-end)
+-- Positioned cleanly on the left edge; hidden whenever any fullscreen lobby modal (PanelOpen) is active.
 local dockPic = Instance.new("TextLabel")
 dockPic.BackgroundTransparency = 1
 dockPic.Position = UDim2.fromScale(0.12, 0.02)
@@ -824,7 +802,8 @@ dockWord.Parent = dockIcon
 UiTheme.Word(dockWord)
 dockIcon.Activated:Connect(toggle)
 local function showDockIcon()
-	dockIcon.Visible = player:GetAttribute("InLobby") == true
+	dockIcon.Visible = player:GetAttribute("InLobby") == true and player:GetAttribute("PanelOpen") ~= true
 end
 player:GetAttributeChangedSignal("InLobby"):Connect(showDockIcon)
+player:GetAttributeChangedSignal("PanelOpen"):Connect(showDockIcon)
 showDockIcon()
