@@ -103,47 +103,16 @@ local function cloneSkin(rec: SantaLook)
 		end
 	end
 
-	-- Attach glowing neon toxic radiation crystals + reactor glow onto reactor_sack_geom
+	-- Subtle cold mist light on reactor_sack_geom (no blocky neon crystals)
 	local sack = rec.parts.reactor_sack_geom
 	if sack then
 		local glow = Instance.new("PointLight")
-		glow.Color = RAD
-		glow.Range = 28
-		glow.Brightness = 2.6
+		glow.Color = Color3.fromRGB(145, 225, 255)
+		glow.Range = 20
+		glow.Brightness = 1.4
 		glow.Shadows = false
 		glow.Parent = sack.inst
 		rec.sackGlow = glow
-
-		local fume = Instance.new("ParticleEmitter")
-		fume.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		fume.Color = ColorSequence.new(RAD, Color3.fromRGB(140, 255, 220))
-		fume.LightEmission = 1
-		fume.Size = NumberSequence.new(0.65, 0)
-		fume.Rate = 24
-		fume.Speed = NumberRange.new(2, 5)
-		fume.Lifetime = NumberRange.new(0.9, 1.8)
-		fume.SpreadAngle = Vector2.new(35, 35)
-		fume.Parent = sack.inst
-
-		for _, off in {
-			Vector3.new(0, 1.2, 0.8),
-			Vector3.new(-1.1, 0.3, 1.1),
-			Vector3.new(1.0, -0.4, 0.9),
-		} do
-			local cr = Instance.new("Part")
-			cr.Name = "RadCrystal"
-			cr.Anchored = true
-			cr.CanCollide, cr.CanQuery, cr.CanTouch, cr.CastShadow = false, false, false, false
-			cr.Size = Vector3.new(0.9, 2.2, 0.9)
-			cr.Color = RAD
-			cr.Material = Enum.Material.Neon
-			cr.Parent = clone
-			rec.parts["Crystal_" .. tostring(#rec.crystals + 1)] = {
-				inst = cr,
-				rel = sack.rel * CFrame.new(off) * CFrame.Angles(0.35, #rec.crystals * 1.1, -0.35),
-			}
-			table.insert(rec.crystals, cr)
-		end
 	end
 
 	local hl = Instance.new("Highlight")
