@@ -250,7 +250,7 @@ local Config = {
 	START_SPOT_COUNT = 25,
 	RAFT_SPOT_TURN_STEP = 5,
 	RAFT_SLOT_SPACING_STEP = 10,
-	RAFT_SLOT_SPACING_MAX = 2200, -- A-AI 2026-12-10: was 1200; the town is MAP_SPREAD (1.35x) wider now. a/map-wide: 1700 -> 2200 (MAP_WIDE.Extra)
+	RAFT_SLOT_SPACING_MAX = 3200, -- expanded map: room for wider towns and separated boss lairs
 	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { 0, 1 }, { 1, -1 }, { -1, -1 } }, -- starter raft = core + hearth + these: a 3x3 square (brother A 2026-12-09: "instead of + wood floor, do a square")
 	-- The cooking Pot gets its own floor in the other back corner (brother A 2026-12-10: "move cooking to another part of
 	-- raft clearing space"; it stood squeezed by the fire). Fixed like the Hearth; nothing else goes on it.
@@ -2998,7 +2998,7 @@ local Config = {
 	-- farthest place (SEA_MARGIN) grew from 350 to 800, so the sailable world is ~1.5x as wide as before (room for new
 	-- main places out there). Danger numbers that follow place distance (CAMP.Rescue.StageFar, HOLDOUTS.StageFar) are
 	-- multiplied by Extra too, so a place is exactly as hard as before.
-	MAP_WIDE = { Extra = 1.25 },
+	MAP_WIDE = { Extra = 1.85 }, -- expanded world: spreads places and bosses far apart across the bay
 	-- Far places drawn light (PlaceLod.client, a/map-wide). Each place your client draws (one Model per place in these
 	-- workspace folders) is checked every Every s against the camera (flat studs from the place's edge):
 	--   closer than Detail  = everything,

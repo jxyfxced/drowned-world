@@ -1022,16 +1022,24 @@ local function build(raft: Model, id: string, c: any): Boss?
 		local ramp = part(lair, "EntryRamp", Vector3.new(10, 4.2, 10), centre * CFrame.new(sx * (half.X * 0.45), -2.0, -half.Y - 5.0), Color3.fromRGB(132, 96, 62), Enum.Material.WoodPlanks, Enum.PartType.Wedge)
 		ramp.CanCollide = true
 	end
-	-- Enclosed perimeter arena walls (open sky above, entry gaps at the twin front ramps)
+	-- Dedicated boss lair walls (taller enclosed walls + twin front entrance gates; roofed for indoor/industrial lairs)
 	local wallColor = Color3.fromRGB(96, 78, 60)
-	part(lair, "LairWallBack", Vector3.new(half.X * 2, 4.5, 2.2), centre * CFrame.new(0, 2.25, half.Y - 1.1), wallColor, Enum.Material.Concrete).CanCollide = true
+	local wallH = if c.Roof then 22 else 11
+	part(lair, "LairWallBack", Vector3.new(half.X * 2, wallH, 2.4), centre * CFrame.new(0, wallH / 2, half.Y - 1.2), wallColor, Enum.Material.Concrete).CanCollide = true
 	for _, sx in { -1, 1 } do
-		part(lair, "LairWallSide", Vector3.new(2.2, 4.5, half.Y * 2), centre * CFrame.new(sx * (half.X - 1.1), 2.25, 0), wallColor, Enum.Material.Concrete).CanCollide = true
+		part(lair, "LairWallSide", Vector3.new(2.4, wallH, half.Y * 2), centre * CFrame.new(sx * (half.X - 1.2), wallH / 2, 0), wallColor, Enum.Material.Concrete).CanCollide = true
 		local wingW = math.max(12, half.X * 0.36)
-		part(lair, "LairWallFront", Vector3.new(wingW, 4.2, 2.0), centre * CFrame.new(sx * (half.X - wingW * 0.5), 2.1, -half.Y + 1.0), wallColor, Enum.Material.Concrete).CanCollide = true
+		part(lair, "LairWallFront", Vector3.new(wingW, wallH, 2.2), centre * CFrame.new(sx * (half.X - wingW * 0.5), wallH / 2, -half.Y + 1.1), wallColor, Enum.Material.Concrete).CanCollide = true
 	end
 	local midGapW = math.max(10, half.X * 0.45)
-	part(lair, "LairWallFrontCenter", Vector3.new(midGapW, 4.2, 2.0), centre * CFrame.new(0, 2.1, -half.Y + 1.0), wallColor, Enum.Material.Concrete).CanCollide = true
+	part(lair, "LairWallFrontCenter", Vector3.new(midGapW, wallH, 2.2), centre * CFrame.new(0, wallH / 2, -half.Y + 1.1), wallColor, Enum.Material.Concrete).CanCollide = true
+	if c.Roof or id == "Cartzilla" or id == "Keeper" or id == "BigRed" then
+		-- Partial steel/concrete roof with open skylight bays so indoor bosses have a real enclosed lair
+		for _, sz in { -half.Y * 0.55, half.Y * 0.55 } do
+			part(lair, "LairRoofPanel", Vector3.new(half.X * 2, 1.8, half.Y * 0.65), centre * CFrame.new(0, wallH + 0.9, sz), Color3.fromRGB(64, 70, 78), Enum.Material.Metal).CanCollide = true
+		end
+		part(lair, "LairRoofBeam", Vector3.new(half.X * 2, 1.6, 4.0), centre * CFrame.new(0, wallH + 0.8, 0), Color3.fromRGB(52, 56, 64), Enum.Material.Metal).CanCollide = true
+	end
 	local fn = PROPS[c.Props]
 	if fn then
 		fn(lair, centre, half)
