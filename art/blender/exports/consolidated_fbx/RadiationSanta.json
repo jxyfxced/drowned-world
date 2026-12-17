@@ -1,0 +1,80 @@
+{
+ "name": "RadiationSanta",
+ "version": "realism-1",
+ "meshes": {
+  "RadiationSanta": 9500
+ },
+ "tris_total": 9500,
+ "max_influences": 4,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    0.0,
+    4.8,
+    0.0
+   ]
+  },
+  {
+   "name": "Head",
+   "parent": "Body",
+   "head": [
+    0.0,
+    10.8,
+    -0.2
+   ]
+  },
+  {
+   "name": "ArmR",
+   "parent": "Body",
+   "head": [
+    -3.6,
+    9.6,
+    0.0
+   ]
+  },
+  {
+   "name": "ArmL",
+   "parent": "Body",
+   "head": [
+    3.8,
+    9.6,
+    0.0
+   ]
+  },
+  {
+   "name": "Reactor",
+   "parent": "Body",
+   "head": [
+    0.0,
+    7.6,
+    2.5
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "mesh+uv": 14.3,
+  "bake RadiationSanta_Normal_full.png": 22.1,
+  "bake RadiationSanta_AO_full.png": 26.9,
+  "bake RadiationSanta_Col_full.png": 47.8,
+  "bake RadiationSanta_Rough_full.png": 71.5,
+  "bake RadiationSanta_Metal_full.png": 87.5,
+  "deep maps": 87.8,
+  "bake": 87.8,
+  "export RadiationSanta.fbx": 95.5,
+  "export": 95.5
+ },
+ "tris": 9500,
+ "fbx": "C:\\Users\\glory\\.gemini\\antigravity\\scratch\\drowned-world\\art\\blender\\exports\\RadiationSanta\\RadiationSanta.fbx"
+}

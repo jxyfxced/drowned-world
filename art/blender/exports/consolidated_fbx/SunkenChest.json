@@ -1,0 +1,31 @@
+{
+ "name": "SunkenChest",
+ "version": "realism-1",
+ "meshes": {
+  "SunkenChest": 1312
+ },
+ "tris_total": 1312,
+ "max_influences": 0,
+ "bones": [],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "bake ScrapShredder_Normal_full.png": 16.0,
+  "bake ScrapShredder_AO_full.png": 20.5,
+  "bake ScrapShredder_Col_full.png": 30.8,
+  "bake ScrapShredder_Rough_full.png": 40.7,
+  "bake ScrapShredder_Metal_full.png": 45.5,
+  "deep maps": 132.7,
+  "bake CraftingWorkbench_Normal_full.png": 72.0,
+  "bake CraftingWorkbench_AO_full.png": 76.7,
+  "bake CraftingWorkbench_Col_full.png": 88.3,
+  "bake CraftingWorkbench_Rough_full.png": 100.3,
+  "bake CraftingWorkbench_Metal_full.png": 103.8,
+  "bake SunkenChest_Normal_full.png": 121.3,
+  "bake SunkenChest_AO_full.png": 123.3,
+  "bake SunkenChest_Col_full.png": 127.3,
+  "bake SunkenChest_Rough_full.png": 131.0,
+  "bake SunkenChest_Metal_full.png": 132.5
+ },
+ "tris": 1312,
+ "fbx": "C:\\Users\\glory\\.gemini\\antigravity\\scratch\\drowned-world\\art\\blender\\exports\\SunkenChest\\SunkenChest.fbx"
+}

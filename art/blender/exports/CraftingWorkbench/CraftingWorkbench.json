@@ -9,17 +9,17 @@
  "bones": [],
  "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
  "times_s": {
-  "bake ScrapShredder_Normal_full.png": 16.0,
-  "bake ScrapShredder_AO_full.png": 20.5,
-  "bake ScrapShredder_Col_full.png": 30.8,
-  "bake ScrapShredder_Rough_full.png": 40.7,
-  "bake ScrapShredder_Metal_full.png": 45.5,
-  "deep maps": 104.1,
-  "bake CraftingWorkbench_Normal_full.png": 72.0,
-  "bake CraftingWorkbench_AO_full.png": 76.7,
-  "bake CraftingWorkbench_Col_full.png": 88.3,
-  "bake CraftingWorkbench_Rough_full.png": 100.3,
-  "bake CraftingWorkbench_Metal_full.png": 103.8
+  "bake ScrapShredder_Normal_full.png": 11.1,
+  "bake ScrapShredder_AO_full.png": 13.9,
+  "bake ScrapShredder_Col_full.png": 22.1,
+  "bake ScrapShredder_Rough_full.png": 31.1,
+  "bake ScrapShredder_Metal_full.png": 34.6,
+  "deep maps": 81.4,
+  "bake CraftingWorkbench_Normal_full.png": 55.7,
+  "bake CraftingWorkbench_AO_full.png": 59.6,
+  "bake CraftingWorkbench_Col_full.png": 68.8,
+  "bake CraftingWorkbench_Rough_full.png": 77.9,
+  "bake CraftingWorkbench_Metal_full.png": 81.1
  },
  "tris": 3244,
  "fbx": "C:\\Users\\glory\\.gemini\\antigravity\\scratch\\drowned-world\\art\\blender\\exports\\CraftingWorkbench\\CraftingWorkbench.fbx"
