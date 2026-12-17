@@ -1,0 +1,21 @@
+{
+ "name": "SurvivalCampfire",
+ "version": "realism-1",
+ "meshes": {
+  "SurvivalCampfire": 1452
+ },
+ "tris_total": 1452,
+ "max_influences": 0,
+ "bones": [],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "bake SurvivalCampfire_Normal_full.png": 12.2,
+  "bake SurvivalCampfire_AO_full.png": 15.6,
+  "bake SurvivalCampfire_Col_full.png": 23.4,
+  "bake SurvivalCampfire_Rough_full.png": 31.3,
+  "bake SurvivalCampfire_Metal_full.png": 34.1,
+  "deep maps": 34.4
+ },
+ "tris": 1452,
+ "fbx": "C:\\Users\\glory\\.gemini\\antigravity\\scratch\\drowned-world\\art\\blender\\exports\\SurvivalCampfire\\SurvivalCampfire.fbx"
+}
