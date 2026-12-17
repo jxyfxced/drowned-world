@@ -1536,7 +1536,7 @@ Sets.Add("OriginSanta", function(c: any)
 			local t0 = os.clock()
 			local conn: RBXScriptConnection
 			conn = RunService.RenderStepped:Connect(function()
-				if not alive(c) or not cozy.Parent then
+				if c.folder.Parent == nil or not cozy.Parent then
 					conn:Disconnect()
 					return
 				end
@@ -1571,7 +1571,7 @@ Sets.Add("OriginSanta", function(c: any)
 			local shake0 = os.clock()
 			local conn2: RBXScriptConnection
 			conn2 = RunService.RenderStepped:Connect(function()
-				if not alive(c) or not cozy.Parent then
+				if c.folder.Parent == nil or not cozy.Parent then
 					conn2:Disconnect()
 					return
 				end
@@ -1601,7 +1601,7 @@ Sets.Add("OriginSanta", function(c: any)
 			local riseT0 = os.clock()
 			local conn3: RBXScriptConnection
 			conn3 = RunService.RenderStepped:Connect(function()
-				if not alive(c) or not mut.Parent then
+				if c.folder.Parent == nil or not mut.Parent then
 					conn3:Disconnect()
 					return
 				end
