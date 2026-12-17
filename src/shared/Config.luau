@@ -6512,7 +6512,7 @@ local Config = {
 			Sound = "GunFlare", Model = 90830373908700, Mesh = "", Texture = "rbxassetid://80013528956744", MeshSize = Vector3.new(2, 3.15, 2.33) },
 	},
 	GUNS = {
-		Starting = "AlienBlaster",
+		Starting = nil :: string?, -- players no longer spawn with AlienBlaster; must find/earn it in-world
 		List = {
 			{ Name = "HarpoonGun", Title = "Harpoon", Icon = "🔱", Power = 1.8, Push = 0, Range = 60, Cooldown = 0.9, ShotsPerScrap = 1,
 				Speed = 140, Underwater = true, Pull = true, FishChance = 0.4, Sound = "GunHarpoon", Color = Color3.fromRGB(255, 200, 60) ,
