@@ -254,7 +254,7 @@ local function tryHit()
 	remote:FireServer("Hit")
 end
 
-HudBus.Connect("Swing", tryHit)
+player:GetAttributeChangedSignal("LastSwing"):Connect(tryHit)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.V then
 		tryHit()
