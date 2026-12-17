@@ -164,12 +164,29 @@ builders.StreetLight = function(p, cf, rng)
 end
 
 builders.Hydrant = function(p, cf)
-	local b = part(p, Vector3.new(1.4, 2.4, 1.4), cf * CFrame.new(0, 1.2, 0), Color3.fromRGB(230, 50, 40))
-	b.Shape = Enum.PartType.Cylinder
-	b.CFrame = cf * CFrame.new(0, 1.2, 0) * CFrame.Angles(0, 0, math.rad(90))
-	part(p, Vector3.new(2.2, 0.5, 0.5), cf * CFrame.new(0, 1.6, 0), Color3.fromRGB(230, 50, 40))
-	local cap = part(p, Vector3.new(1, 1, 1), cf * CFrame.new(0, 2.5, 0), Color3.fromRGB(240, 200, 60))
-	cap.Shape = Enum.PartType.Ball
+	local red = Color3.fromRGB(224, 48, 38)
+	local brass = Color3.fromRGB(218, 178, 74)
+	-- base flange
+	local base = part(p, Vector3.new(0.28, 1.8, 1.8), cf * CFrame.new(0, 0.14, 0) * CFrame.Angles(0, 0, math.rad(90)), red, Enum.Material.Metal)
+	base.Shape = Enum.PartType.Cylinder
+	-- main barrel
+	local body = part(p, Vector3.new(2.3, 1.25, 1.25), cf * CFrame.new(0, 1.35, 0) * CFrame.Angles(0, 0, math.rad(90)), red, Enum.Material.Metal)
+	body.Shape = Enum.PartType.Cylinder
+	-- upper collar + dome + top pentagon nut
+	local collar = part(p, Vector3.new(0.22, 1.5, 1.5), cf * CFrame.new(0, 2.5, 0) * CFrame.Angles(0, 0, math.rad(90)), red, Enum.Material.Metal)
+	collar.Shape = Enum.PartType.Cylinder
+	local dome = part(p, Vector3.new(1.2, 0.85, 1.2), cf * CFrame.new(0, 2.75, 0), red, Enum.Material.Metal)
+	dome.Shape = Enum.PartType.Ball
+	part(p, Vector3.new(0.32, 0.28, 0.32), cf * CFrame.new(0, 3.22, 0), brass, Enum.Material.Metal)
+	-- twin side hose nozzles + front steamer nozzle with brass caps
+	local sideNozzle = part(p, Vector3.new(1.9, 0.52, 0.52), cf * CFrame.new(0, 1.75, 0), red, Enum.Material.Metal)
+	sideNozzle.Shape = Enum.PartType.Cylinder
+	for _, sx in { -0.98, 0.98 } do
+		local cap = part(p, Vector3.new(0.18, 0.58, 0.58), cf * CFrame.new(sx, 1.75, 0), brass, Enum.Material.Metal)
+		cap.Shape = Enum.PartType.Cylinder
+	end
+	local frontNozzle = part(p, Vector3.new(0.65, 0.68, 0.68), cf * CFrame.new(0, 1.55, -0.7) * CFrame.Angles(0, math.rad(90), 0), brass, Enum.Material.Metal)
+	frontNozzle.Shape = Enum.PartType.Cylinder
 end
 
 builders.Mailbox = function(p, cf)

@@ -884,9 +884,14 @@ local function town(c: Ctx): number
 	end
 	-- street furniture: a fire hydrant, trash cans, a street sign and a stop sign at the corner, a bus stop
 	local function hydrant(x: number, z: number)
-		box(c, V(1.6, 0.8, 0.8), x, 1.3, z, Color3.fromRGB(220, 40, 40), Enum.Material.Metal, nil, Enum.PartType.Cylinder).Orientation = Vector3.new(0, 0, 90)
-		box(c, V(0.9, 0.9, 0.9), x, 2.1, z, Color3.fromRGB(220, 40, 40), Enum.Material.Metal, nil, Enum.PartType.Ball)
-		box(c, V(1.4, 0.35, 0.35), x, 1.5, z, Color3.fromRGB(200, 200, 205), Enum.Material.Metal)
+		local red, brass = Color3.fromRGB(220, 44, 36), Color3.fromRGB(218, 178, 74)
+		box(c, V(0.24, 1.4, 1.4), x, 0.52, z, red, Enum.Material.Metal, nil, Enum.PartType.Cylinder).Orientation = Vector3.new(0, 0, 90)
+		box(c, V(1.65, 0.9, 0.9), x, 1.35, z, red, Enum.Material.Metal, nil, Enum.PartType.Cylinder).Orientation = Vector3.new(0, 0, 90)
+		box(c, V(0.2, 1.15, 1.15), x, 2.2, z, red, Enum.Material.Metal, nil, Enum.PartType.Cylinder).Orientation = Vector3.new(0, 0, 90)
+		box(c, V(0.9, 0.7, 0.9), x, 2.4, z, red, Enum.Material.Metal, nil, Enum.PartType.Ball)
+		box(c, V(0.26, 0.24, 0.26), x, 2.8, z, brass, Enum.Material.Metal)
+		box(c, V(1.45, 0.38, 0.38), x, 1.6, z, red, Enum.Material.Metal, nil, Enum.PartType.Cylinder)
+		box(c, V(1.56, 0.44, 0.44), x, 1.6, z, brass, Enum.Material.Metal, nil, Enum.PartType.Cylinder)
 	end
 	hydrant(-7.9, 34)
 	hydrant(7.9, 74)

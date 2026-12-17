@@ -104,13 +104,33 @@ local function checkActionTracks(s: State, hum: Humanoid, now: number)
 	end
 end
 
+local JOINT_CLAMPS: { [string]: { minP: number, maxP: number, minY: number, maxY: number, minR: number, maxR: number } } = {
+	RightShoulder = { minP = -135, maxP = 115, minY = -95, maxY = 95, minR = -90, maxR = 90 },
+	LeftShoulder = { minP = -135, maxP = 115, minY = -95, maxY = 95, minR = -90, maxR = 90 },
+	RightElbow = { minP = -135, maxP = 10, minY = -30, maxY = 30, minR = -30, maxR = 30 },
+	LeftElbow = { minP = -135, maxP = 10, minY = -30, maxY = 30, minR = -30, maxR = 30 },
+	Waist = { minP = -45, maxP = 45, minY = -55, maxY = 55, minR = -35, maxR = 35 },
+}
+
+local function clampJointCF(key: string, cf: CFrame): CFrame
+	local lim = JOINT_CLAMPS[key]
+	if not lim then
+		return cf
+	end
+	local rx, ry, rz = cf:ToEulerAnglesXYZ()
+	local cx = math.clamp(rx, math.rad(lim.minP), math.rad(lim.maxP))
+	local cy = math.clamp(ry, math.rad(lim.minY), math.rad(lim.maxY))
+	local cz = math.clamp(rz, math.rad(lim.minR), math.rad(lim.maxR))
+	return CFrame.new(cf.Position) * CFrame.fromEulerAnglesXYZ(cx, cy, cz)
+end
+
 local function apply(s: State, joint: any, key: string, pose: CFrame, additive: boolean, w: number)
 	if not joint or not joint.Parent then
 		return
 	end
 	local now = joint.Transform :: CFrame
 	local from = if s.wrote[key] == now then CFrame.identity else now -- the animation did not write it this frame
-	local cf = if additive then from:Lerp(from * pose, w) else from:Lerp(pose, w)
+	local cf = clampJointCF(key, if additive then from:Lerp(from * pose, w) else from:Lerp(pose, w))
 	joint.Transform = cf
 	s.wrote[key] = cf
 end

@@ -90,22 +90,43 @@ function HeldItem.OffHand(model: Model, item: BasePart, at: CFrame)
 	target.Name = "OffHandGrip"
 	target.CFrame = at
 	target.Parent = item
+	local torso = model:FindFirstChild("UpperTorso") or model:FindFirstChild("Torso")
+	local pole: Attachment? = nil
+	if torso then
+		local p = Instance.new("Attachment")
+		p.Name = "OffHandElbowPole"
+		p.Position = Vector3.new(-1.4, -0.6, 1.2)
+		p.Parent = torso
+		pole = p
+	end
 	local ik = Instance.new("IKControl")
 	ik.Name = "OffHandIK"
 	ik.Type = Enum.IKControlType.Position
 	ik.ChainRoot = upper
 	ik.EndEffector = hand
 	ik.Target = target
+	ik.Pole = pole
 	ik.Priority = 4
+	ik.Enabled = hum:GetState() ~= Enum.HumanoidStateType.Swimming
 	ik.Parent = hum
-	item.AncestryChanged:Connect(function()
-		if not item:IsDescendantOf(model) then
-			ik:Destroy()
+	local swimConn = hum.StateChanged:Connect(function(_, newState)
+		if ik.Parent then
+			ik.Enabled = newState ~= Enum.HumanoidStateType.Swimming
 		end
 	end)
-	item.Destroying:Once(function()
+	local function cleanup()
+		swimConn:Disconnect()
+		if pole and pole.Parent then
+			pole:Destroy()
+		end
 		ik:Destroy()
+	end
+	item.AncestryChanged:Connect(function()
+		if not item:IsDescendantOf(model) then
+			cleanup()
+		end
 	end)
+	item.Destroying:Once(cleanup)
 end
 
 return HeldItem

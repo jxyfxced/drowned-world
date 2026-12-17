@@ -38,6 +38,7 @@ local ORDER = {
 	"DebrisService",
 	"CarryService",
 	"FoodService", -- food in your hand (cooked meals, backpack fish), heal per food
+	"DevilFruitService", -- fan-favorite mutated fruit powers (DevilFruitConfig)
 	"GardenService", -- B-AI: raft garden (after RaftService + CarryService)
 	"EarlyFoodService", -- snack crates on the deck when you get hungry or thirsty on days 1-3
 	"MedkitService",
@@ -113,12 +114,12 @@ local ORDER = {
 	"ProgressService",
 	"JobsService",
 	"DailyChestService", -- the daily Diamond chest on the Dock (Config.DAILY_CHEST)
-	"RaidService",
 	"RejoinService",
 	"ResumeService",
 	"NpcBaseService", -- NPC bases from player build pieces (Config.NPC_BASES): market, helpers, fishers, chapel, raiders
 	"GoalTalkService", -- people on the way: rescue exchanges, radio calls by day, talkers, traders, warners
 	"RecapService", -- the run recap card when a run ends (SaveService calls it)
+	"AnalyticsFunnelService", -- Creator Hub onboarding funnel (Loaded -> Raft -> Tool -> Swim -> Reward)
 	"BlenderModels", -- loads the Blender rigged models once into ReplicatedStorage.BlenderModels (looks only)
 }
 

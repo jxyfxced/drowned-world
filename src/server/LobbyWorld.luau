@@ -440,7 +440,7 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	end
 	-- Central Harbor Promenade physically linking Spawn Deck -> Harbor Gateway -> Quay
 	boardwalkStrip("CenterPromenade", at(0, C.SpawnZ - 12), at(0, 45), 14)
-	-- Left spur linking Spawn Deck -> Classes Ring & Left Board Terrace (Daily Quests + Top Days)
+	-- Left spur linking Spawn Deck -> Left Board Terrace (Daily Quests + Top Days)
 	boardwalkStrip("LeftSpur", at(-12, C.SpawnZ - 6), at(-74, 78), 8)
 	-- Right spur linking Spawn Deck -> Right Board Terrace (Top Wins + Your Stats)
 	boardwalkStrip("RightSpur", at(12, C.SpawnZ - 6), at(74, 78), 8)
@@ -470,8 +470,8 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	end
 
 	-- Tiki torches (brother A 2026-12-11: "add light to lobby like torches", then "only do 10 in important places"):
-	-- both sides of the arch, the spawn deck, the Jobs booth, and a pair at each dome's door. 10 torches + 6 quay lamps.
-	for _, p in { { -19, 53 }, { 19, 53 }, { -21, 102 }, { 21, 102 }, { -46, 128 }, { -22, 128 } } do
+	-- both sides of the arch, the spawn deck, the Classes pavilion entrance, and a pair at each dome's door. 10 torches + 6 quay lamps.
+	for _, p in { { -19, 53 }, { 19, 53 }, { -21, 102 }, { 21, 102 }, { -36, 134 }, { 36, 134 } } do
 		torch(world, at(p[1], p[2]))
 	end
 	for _, x in C.PadX do -- the paths run from the spawn deck (x / 4, SpawnZ - 10) to the dome door (x, PadZ + PadRadius + 4)
@@ -714,14 +714,14 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	umbrella(world, at(96, 148), RGB(255, 120, 150))
 	umbrella(world, at(-78, 132), RGB(90, 200, 230))
 
-	-- Ahead on the left: the Classes ring (brother A 2026-12-14: "delete the whole sign ... a circle base plate with a
+	-- Centered inside the 8-Class Showcase Pavilion (JobsShop): the Classes ring (brother A 2026-12-14: "delete the whole sign ... a circle base plate with a
 	-- circle like aura ... like a force field ... fades at the top"): a round stone plate with a glowing rim and a
 	-- see-through shield wall rising from it (an open ring, no dome, no cap) that fades out upward. Walk in: the Classes
 	-- panel opens; walk out (or X / B / the close button): it shuts (LobbyHud). The floating Diamonds inside are
-	-- client-side (LobbyHud). No sign, no writing. The tagged part keeps the old booth spot so the Jobs shop stays put.
-	local shackAt = at(-F.BoothX, F.BoothZ)
-	local shackFace = facingSpawn(shackAt)
-	local jobsAt = shackAt + shackFace * 10
+	-- client-side (LobbyHud). No sign, no writing. Tagged LobbyJobs so JobsService builds the pavilion around it.
+	local jobsShopCfg = Config.JOBS_SHOP
+	local jobsAt = at(jobsShopCfg.Offset.X, C.SpawnZ + jobsShopCfg.Offset.Z + 4)
+	local shackFace = facingSpawn(jobsAt)
 	local jobs = deco(part(world, "JobsRing", V(14, 8, 4), CFrame.lookAt(jobsAt + V(0, 4, 0), jobsAt + V(0, 4, 0) + shackFace), WHITE))
 	jobs.Transparency = 1
 	jobs:SetAttribute("RingRadius", C.JobRing.Radius)
@@ -734,7 +734,7 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		local flat = CFrame.new(jobsAt) * CFrame.Angles(0, 0, math.rad(90)) -- a cylinder's round faces point along X
 		local glow = C.JobRing.Color
 		part(ringM, "Plate", V(0.7, R * 2, R * 2), flat * CFrame.new(0.35, 0, 0), RGB(214, 220, 228), Enum.Material.Marble, Enum.PartType.Cylinder)
-		deco(part(ringM, "Rim", V(0.5, R * 2 + 1.2, R * 2 + 1.2), flat * CFrame.new(0.2, 0, 0), glow, Enum.Material.Neon, Enum.PartType.Cylinder))
+		deco(part(ringM, "Rim", V(0.5, R * 2 + 1.2, R * 2 + 1.2), flat * CFrame.new(0.35, 0, 0), glow, Enum.Material.Neon, Enum.PartType.Cylinder))
 		part(ringM, "Inlay", V(0.74, R * 1.1, R * 1.1), flat * CFrame.new(0.36, 0, 0), RGB(150, 170, 190), Enum.Material.Slate, Enum.PartType.Cylinder)
 		local light = Instance.new("PointLight")
 		light.Color = glow

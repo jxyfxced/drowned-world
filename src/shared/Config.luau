@@ -165,7 +165,8 @@ local Config = {
 	-- Self-revive for Robux (boss 2026-12-14: "self revive is with robux too and do both"): a "Revive" tile on the downed
 	-- screen prompts this Developer Product (ReceiptService handles the purchase). The OWNER must create the developer
 	-- product on the Creator Hub (Monetization > Developer Products) and paste its id here. 0 = the tile is hidden.
-	SELF_REVIVE_PRODUCT_ID = 0,
+	SELF_REVIVE_PRODUCT_ID = 3747213767,
+	GAME_PASSES = { DoublePearls = 2124260507, VipSupporter = 2124199452 },
 	-- Bought it but were no longer down when the receipt came (the timer ran out, a crewmate got you up): the revive
 	-- can't be given, so you get these coins instead of nothing (Robux are not refundable from the game).
 	SELF_REVIVE_FALLBACK_COINS = 100,

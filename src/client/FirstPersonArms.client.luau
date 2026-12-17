@@ -796,12 +796,17 @@ local function placeArm(a: Arm, side: string, handCF: CFrame, cam: CFrame)
 	local S = SHOULDER[side]
 	local W = handCF.Position
 	local reach = (a.lenU + a.lenL) * 0.995
+	local minElbowDist = math.sqrt(a.lenU * a.lenU + a.lenL * a.lenL - 2 * a.lenU * a.lenL * math.cos(rad(35)))
+	minElbowDist = math.max(minElbowDist, math.abs(a.lenU - a.lenL) + 0.08)
 	if (W - S).Magnitude > reach then -- the shoulder leans in instead of the hand coming off the arm
 		S = W - (W - S).Unit * reach
 	end
 	local d = W - S
-	local dist = clamp(d.Magnitude, math.abs(a.lenU - a.lenL) + 0.01, reach)
 	local dir = if d.Magnitude > 1e-4 then d.Unit else Vector3.new(0, 0, -1)
+	local dist = clamp(d.Magnitude, minElbowDist, reach)
+	if d.Magnitude < minElbowDist then
+		W = S + dir * minElbowDist
+	end
 	local cosA = clamp((a.lenU * a.lenU + dist * dist - a.lenL * a.lenL) / (2 * a.lenU * dist), -1, 1)
 	local pole = POLE[side]
 	local bend = pole - dir * dir:Dot(pole)
