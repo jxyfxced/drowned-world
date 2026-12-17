@@ -2186,7 +2186,7 @@ local Config = {
 	-- When on, BossRigs leaves saucers alone (its Studio AI saucer pieces are not drawn).
 	SAUCER_LOOK = {
 		Enabled = true,
-		Width = 23, -- studs across the rim lights (ALIENS.Size is the old 21.7-wide mesh)
+		Width = 35, -- ~1.52x larger rim lights
 		HatchBelow = 3.2, -- the hatch's bottom is this far under the saucer centre (model units): it sits on the Core
 		MotherWidth = 0.9, MotherDrop = 0.2, -- mothership: x its Body width; centre this much of its height lower
 		DomeGlass = 0.45, -- dome transparency (the pilot shows through)
@@ -2553,7 +2553,7 @@ local Config = {
 		Height = 34, DipHeight = 18, ArriveDist = 110, HoverSeconds = 8, DropEvery = 2.5, TellSeconds = 1.5, DipSeconds = 5,
 		MaxAliens = 3, DeckHalf = Vector2.new(14, 14), Stage2Day = 6, Stage3Day = 15,
 		Health = 60, HealthPerCrew = 25, HitBase = 10, HitRange = 16, HitCooldown = 0.4, Coins = 10,
-		Mesh = "127386463372025", Texture = "102976194871315", Size = Vector3.new(21.7, 22.8, 21.9), -- Studio AI saucer
+		Mesh = "127386463372025", Texture = "102976194871315", Size = Vector3.new(33.0, 34.5, 33.2), -- ~1.52x larger saucer
 		HumSound = "rbxassetid://1843867314", -- the night drone, slowed down
 		-- The mothership (brother A 2026-12-10 "include mothership too"): hangs high over the bay on an alien night;
 		-- the saucer comes out of its hatch and goes back in. Look only (can't be hit). Studio AI mesh.
@@ -5034,7 +5034,7 @@ local Config = {
 		Name = "Big Sal",
 		MeshId = "91550372148168",
 		TextureId = "119620020314682",
-		Size = Vector3.new(10.6, 11.7, 9.1),
+		Size = Vector3.new(16.0, 17.6, 13.7),
 		CanMeshId = "123073385015754", -- barnacled trash can he throws
 		CanTextureId = "71818847844378",
 		WakeRange = 26, -- studs from him: walking up wakes him (a break-in at the Courts does too)
@@ -5129,7 +5129,7 @@ local Config = {
 		Look = "BigLid" :: string?,
 		LookRestOpen = 20,
 		LookLidSign = -1,
-		Scale = 1.7, -- look size = CreatureParts size x Scale (about 12 tall with the lid up)
+		Scale = 2.6, -- look size = CreatureParts size x Scale (~1.53x larger)
 		LidRest = 38, -- degrees the lid mesh was made open (shut = -LidRest)
 		WakeRange = 22, -- studs from a gold pile or the chest
 		LeashRange = 80, -- studs from its spot: crew further away is out of the fight
@@ -5172,7 +5172,7 @@ local Config = {
 		Enabled = true,
 		Name = "Old Toot",
 		Difficulty = 2,
-		Size = Vector3.new(8, 7, 17), -- studs: his server box (hull + cabin), front = -Z (the bow, his mouth)
+		Size = Vector3.new(12.5, 11, 26.5), -- ~1.56x larger tugboat boss
 		Float = 1.2, -- studs: box middle above the sea line when surfaced
 		StackAt = Vector3.new(0, 3.54, 1.66), -- studs from his box middle: the stack top (weak spot), on the remade Blender tug's stack (OldTootReal.json stack_top_from_box_mid_roblox x its play scale 1.02)
 		Under = 14, -- studs: how deep he sleeps (a dark shape under the buoys)
@@ -5235,10 +5235,10 @@ local Config = {
 			Bearing = 252,
 			Distance = 760, -- x MAP_SPREAD from the crew's town
 			Difficulty = 3,
-			LookLength = 34, -- scaled up from 26 so Big Mardi feels towering in his lair
-			BodySize = Vector3.new(9, 8, 16), -- the invisible hit body (blocks you, takes bonks)
-			WeakOffset = Vector3.new(0, 4.5, -11), -- the real lizard head, from the body middle (-Z front)
-			WeakSize = Vector3.new(3, 2.4, 3.2),
+			LookLength = 52, -- ~1.53x larger Big Mardi
+			BodySize = Vector3.new(14, 12.5, 24.5), -- scaled hitbox
+			WeakOffset = Vector3.new(0, 6.8, -16.5), -- the real lizard head, from the body middle (-Z front)
+			WeakSize = Vector3.new(4.6, 3.6, 4.8),
 			WakeRange = 34,
 			LeashRange = 95,
 			LeaveGrace = 4,
@@ -5289,10 +5289,10 @@ local Config = {
 			AirstripDistance = 1200, -- must match OUTER_RING Places Airstrip (raw studs, like OuterRingService)
 			PadOffset = Vector3.new(78, 0, 0), -- from the Airstrip's base (-Z = toward town)
 			Difficulty = 3,
-			LookLength = 30, -- scaled up from 22 so Scorchbill feels imposing over the airstrip
-			BodySize = Vector3.new(8, 9, 10),
-			WeakOffset = Vector3.new(0, 1.5, -4.5), -- the soft pale chest
-			WeakSize = Vector3.new(3.6, 3.2, 2),
+			LookLength = 46, -- ~1.53x larger Scorchbill
+			BodySize = Vector3.new(12.5, 14, 15.5),
+			WeakOffset = Vector3.new(0, 2.2, -6.8), -- the soft pale chest
+			WeakSize = Vector3.new(5.4, 4.8, 3.0),
 			WakeRange = 34,
 			LeashRange = 100,
 			LeaveGrace = 4,
@@ -5414,9 +5414,9 @@ local Config = {
 		WakeRange = 42,
 		LeashRange = 110,
 		RetrySeconds = 20,
-		Size = Vector3.new(5.2, 5, 9.5),
+		Size = Vector3.new(8.4, 8.0, 15.2),
 		Look = "Fin" :: string?,
-		LookLength = 15.5,
+		LookLength = 25.0,
 		CircleRadius = 11, CircleSpeed = 0.62,
 		Telegraph = 1.0,
 		Gap = { 2.6, 2.1, 1.7 },
@@ -5576,10 +5576,10 @@ local Config = {
 		LotRise = 0.9, -- the lot's top over the sea line (the high corner of the yard)
 		HomeOffset = Vector3.new(4, 0, -12), -- where Bus 7 sleeps now (lot space; space 7 is at x 6, the back row)
 		HomeYaw = 12, -- degrees: parked a bit crooked (it moved itself)
-		BodySize = Vector3.new(8.6, 7.8, 28.6), -- the hit box (the bus body), its middle at BodyOffset from the ground
-		BodyOffset = Vector3.new(0, 6.5, -1.2),
-		BellyOffset = Vector3.new(0, 5.9, 13.0), -- the weak spot: in the back emergency door (the belly pokes out there)
-		BusLength = 30, -- studs nose to tail (charge lane reach)
+		BodySize = Vector3.new(13.0, 11.8, 43.0), -- ~1.5x larger bus hermit crab
+		BodyOffset = Vector3.new(0, 9.8, -1.8),
+		BellyOffset = Vector3.new(0, 8.8, 19.5), -- the weak spot: in the back emergency door
+		BusLength = 45, -- scaled school-bus shell length
 		Look = "BigYellow" :: string?, -- BLENDER_MODELS key (BigYellow.client); nil / not loaded = a simple block bus
 		HpPerPlayer = 650, MinHealth = 1250, MaxHealth = 2800,
 		Difficulty = 2,
@@ -6062,7 +6062,7 @@ local Config = {
 		Phases = { 0.66, 0.33 },
 		RoarSeconds = 1.8,
 		PhaseSpeed = { 1, 0.85, 0.7 },
-		Combo = { Hits = 3, Window = 2.2, StaggerSeconds = 2.2, ExtraOpen = 3 },
+		Combo = { Hits = 10, Window = 3.0, StaggerSeconds = 1.1, ExtraOpen = 1.2 },
 		TauntChance = 0.6,
 		TauntSeconds = 1.6,
 		FlashSeconds = 0.12,
@@ -6639,7 +6639,7 @@ local Config = {
 			PausePerNight = 0.006, PauseMinMult = 0.5, -- bite / lunge cooldowns and circling time get this much shorter
 			-- It flees (dives away) the first time it drops to RetreatAt of its health, heals RetreatHeal of its max and
 			-- comes back RetreatSeconds later. The next time it can be beaten (then UnderSeconds, as before).
-			RetreatAt = 0.35, RetreatHeal = 0.3, RetreatSeconds = 60, RetreatCoins = 2,
+			RetreatAt = 0, RetreatHeal = 0, RetreatSeconds = 0, RetreatCoins = 0,
 			-- From WaveNight: every WaveEvery-th attack is a big tail wave, a wide red strip toward you (edge of the raft).
 			WaveNight = 20, WaveEvery = 4, WaveTell = 1.4, WaveLength = 26, WaveWidth = 10, WaveDamage = 12,
 			-- From HelperNight 1 small glowing helper comes up with it (2 from TwoHelpersNight). Bite only, red circle tell.
@@ -7437,7 +7437,7 @@ local Config = {
 	GATOR_LOOK = {
 		Mesh = "rbxassetid://80029352027073",
 		Texture = "rbxassetid://78182499119862",
-		Size = Vector3.new(3.0, 1.96, 9.5), -- the generated mesh (2.15 x 1.4 x 6.8) scaled up 1.4x; faces -Z
+		Size = Vector3.new(4.5, 2.95, 14.2), -- ~1.5x larger Florida canal alligator; faces -Z
 		FloatDepth = 0.75, -- body centre this far under the water: only the eyes and back bumps show ("a log")
 		EyeOffset = Vector3.new(0.45, 0.86, -2.75), -- right eye from body centre (left eye mirrors X); the tell
 		EyeSize = 0.4, -- glowing balls over the mesh's eyes (1.25x when angry)

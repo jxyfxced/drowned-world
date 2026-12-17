@@ -1027,7 +1027,7 @@ local function onRequest(player: Player, action: any, model: any, aim: any)
 	local push = m.pos - Vector2.new(mine.X, mine.Z)
 	if push.Magnitude > 0.1 then
 		local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService")) :: any
-		m.pos = clampToArea(m, m.pos + push.Unit * CombatFeelService.ShoveDist(player))
+		m.pos = clampToArea(m, m.pos + push.Unit * (CombatFeelService.ShoveDist(player) * 0.35))
 	end
 	m.awake = math.max(0, m.awake - C.HitSlowsEvolve) -- fighting it keeps it from evolving
 	updateBar(m)
@@ -1035,7 +1035,7 @@ local function onRequest(player: Player, action: any, model: any, aim: any)
 		beat(m, player)
 		requestEvent:FireClient(player, "Hit", true, "beaten")
 	else
-		if m.state ~= "Tell" then -- a short stagger back (not during the wind-up, so the red tell stays easy to read)
+		if m.state ~= "Tell" and m.state ~= "Chase" then
 			stopAnim(m, "Taunt", 0.05)
 			playAnim(m, "Flinch", 0.05)
 		end

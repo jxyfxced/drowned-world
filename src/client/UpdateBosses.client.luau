@@ -405,8 +405,17 @@ local function trySkin(look: Look, m: Model, now: number)
 		local pivotY = cf.Position.Y
 		look.skinBottomOffset = math.max(bbSize.Y * 0.5, pivotY - (bbCF.Position.Y - bbSize.Y * 0.5))
 		look.skin = skin
-		for p in look.rest do
-			p.Transparency = 1
+		local hasVisiblePart = false
+		for _, d in skin.model:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.95 then
+				hasVisiblePart = true
+				break
+			end
+		end
+		if hasVisiblePart then
+			for p in look.rest do
+				p.Transparency = 1
+			end
 		end
 	end
 end

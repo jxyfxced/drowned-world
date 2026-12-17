@@ -7,7 +7,7 @@ local Config = require(script.Parent.Config)
 
 local UpdateBosses = {}
 
-UpdateBosses.BOSS_SCALE = 1.35
+UpdateBosses.BOSS_SCALE = 2.05 -- ~1.52x larger Update Bosses (Cartzilla, Gulp, Pelly, Putt-Putt, Big Red, Keeper)
 UpdateBosses.GROUND_CLEARANCE = 0.25
 
 function UpdateBosses.On(): boolean

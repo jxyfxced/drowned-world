@@ -1006,7 +1006,12 @@ local function buildLot(lair: Model, lot: CFrame, half: Vector2, top: number): M
 	for s = -1, 1, 2 do
 		newPart(m, "Curb", Vector3.new(hx * 2 + 2, 0.8, 1), at(0, 0.4, s * (hz + 0.5)), Color3.fromRGB(200, 196, 182), Enum.Material.Concrete, true)
 		newPart(m, "Curb", Vector3.new(1, 0.8, hz * 2), at(s * (hx + 0.5), 0.4, 0), Color3.fromRGB(200, 196, 182), Enum.Material.Concrete, true)
+		-- Enclosed bus-yard perimeter fence walls (side + front wings, leaving the twin EntryRamps clear)
+		newPart(m, "LotFenceSide", Vector3.new(1.4, 5.2, hz * 2), at(s * (hx - 0.7), 2.6, 0), Color3.fromRGB(116, 122, 128), Enum.Material.CorrodedMetal, true)
+		newPart(m, "LotFenceFront", Vector3.new(hx * 0.34, 4.8, 1.4), at(s * (hx * 0.83), 2.4, -hz + 0.7), Color3.fromRGB(116, 122, 128), Enum.Material.CorrodedMetal, true)
 	end
+	newPart(m, "LotFenceBack", Vector3.new(hx * 2, 5.2, 1.4), at(0, 2.6, hz - 0.7), Color3.fromRGB(116, 122, 128), Enum.Material.CorrodedMetal, true)
+	newPart(m, "LotFenceFrontMid", Vector3.new(hx * 0.44, 4.8, 1.4), at(0, 2.4, -hz + 0.7), Color3.fromRGB(116, 122, 128), Enum.Material.CorrodedMetal, true)
 	-- the overflow row at the back: spaces 5..8, 12 wide, 32 long
 	local back0, back1 = hz - 34, hz - 2
 	for i, x in { -24, -12, 0, 12, 24 } do

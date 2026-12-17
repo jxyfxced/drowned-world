@@ -664,13 +664,13 @@ local function onHit(player: Player, id: any, hitPart: Instance?, hitPos: Vector
 		if b.health <= 0 then
 			staggerAccum[b.model] = nil
 			win(b)
-		elseif staggerAccum[b.model] >= math.max(40, b.maxHealth * 0.16) then
+		elseif staggerAccum[b.model] >= math.max(120, b.maxHealth * 0.35) then
 			staggerAccum[b.model] = 0
 			b.token += 1 -- cancel any in-flight attack/charge-up coroutine cleanly
 			clearTelegraphs(b)
 			b.weak:SetAttribute("Open", false)
 			b.busy = false
-			b.nextAttack = os.clock() + 1.8
+			b.nextAttack = os.clock() + 1.0
 			b.model:SetAttribute("Mood", "Stagger")
 			b.model:SetAttribute("MoodAt", workspace:GetServerTimeNow())
 			setMove(b, "Hurt")
@@ -819,25 +819,28 @@ end
 local function lairSign(parent: Instance, cf: CFrame, w: number, h: number, bg: Color3, fg: Color3, text: string)
 	local TIMBER = Color3.fromRGB(82, 56, 36)
 	local IRON = Color3.fromRGB(48, 52, 58)
-	part(parent, "SignFrame", Vector3.new(w + 1.0, h + 1.0, 0.55), cf, TIMBER, Enum.Material.Wood)
-	local board = part(parent, "SignBoard", Vector3.new(w, h, 0.65), cf, bg, Enum.Material.WoodPlanks)
+	part(parent, "SignFrame", Vector3.new(w + 1.2, h + 1.2, 0.55), cf, TIMBER, Enum.Material.Wood)
+	local board = part(parent, "SignBoard", Vector3.new(w, h, 0.72), cf * CFrame.new(0, 0, -0.06), bg, Enum.Material.WoodPlanks)
 	for _, sx in { -w / 2 - 0.3, w / 2 + 0.3 } do
-		part(parent, "SignBolt", Vector3.new(0.65, 0.65, 0.75), cf * CFrame.new(sx, h / 2 + 0.25, 0), IRON, Enum.Material.Metal)
-		part(parent, "SignBolt", Vector3.new(0.65, 0.65, 0.75), cf * CFrame.new(sx, -h / 2 - 0.25, 0), IRON, Enum.Material.Metal)
+		part(parent, "SignPost", Vector3.new(0.75, 7.2, 0.75), cf * CFrame.new(sx, -2.4, 0.15), TIMBER, Enum.Material.Wood).CanCollide = true
+		part(parent, "SignBolt", Vector3.new(0.65, 0.65, 0.8), cf * CFrame.new(sx, h / 2 + 0.25, 0), IRON, Enum.Material.Metal)
+		part(parent, "SignBolt", Vector3.new(0.65, 0.65, 0.8), cf * CFrame.new(sx, -h / 2 - 0.25, 0), IRON, Enum.Material.Metal)
 	end
-	local sg = Instance.new("SurfaceGui")
-	sg.Face = Enum.NormalId.Front
-	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	sg.PixelsPerStud = 36
-	sg.Parent = board
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.fromScale(1, 1)
-	lbl.BackgroundTransparency = 1
-	lbl.Font = Enum.Font.GothamBlack
-	lbl.TextScaled = true
-	lbl.TextColor3 = fg
-	lbl.Text = text
-	lbl.Parent = sg
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = face
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 36
+		sg.Parent = board
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextScaled = true
+		lbl.TextColor3 = fg
+		lbl.Text = text
+		lbl.Parent = sg
+	end
 end
 
 -- Richly textured, story-driven coastal boss lairs (Sunny Bay Harbor quality: zero plain untextured blocks).
@@ -1019,6 +1022,16 @@ local function build(raft: Model, id: string, c: any): Boss?
 		local ramp = part(lair, "EntryRamp", Vector3.new(10, 4.2, 10), centre * CFrame.new(sx * (half.X * 0.45), -2.0, -half.Y - 5.0), Color3.fromRGB(132, 96, 62), Enum.Material.WoodPlanks, Enum.PartType.Wedge)
 		ramp.CanCollide = true
 	end
+	-- Enclosed perimeter arena walls (open sky above, entry gaps at the twin front ramps)
+	local wallColor = Color3.fromRGB(96, 78, 60)
+	part(lair, "LairWallBack", Vector3.new(half.X * 2, 4.5, 2.2), centre * CFrame.new(0, 2.25, half.Y - 1.1), wallColor, Enum.Material.Concrete).CanCollide = true
+	for _, sx in { -1, 1 } do
+		part(lair, "LairWallSide", Vector3.new(2.2, 4.5, half.Y * 2), centre * CFrame.new(sx * (half.X - 1.1), 2.25, 0), wallColor, Enum.Material.Concrete).CanCollide = true
+		local wingW = math.max(12, half.X * 0.36)
+		part(lair, "LairWallFront", Vector3.new(wingW, 4.2, 2.0), centre * CFrame.new(sx * (half.X - wingW * 0.5), 2.1, -half.Y + 1.0), wallColor, Enum.Material.Concrete).CanCollide = true
+	end
+	local midGapW = math.max(10, half.X * 0.45)
+	part(lair, "LairWallFrontCenter", Vector3.new(midGapW, 4.2, 2.0), centre * CFrame.new(0, 2.1, -half.Y + 1.0), wallColor, Enum.Material.Concrete).CanCollide = true
 	local fn = PROPS[c.Props]
 	if fn then
 		fn(lair, centre, half)

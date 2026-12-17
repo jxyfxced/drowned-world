@@ -698,7 +698,6 @@ local function onRequest(player: Player, action: any, target: any)
 	end
 	h.health -= dmg
 	CombatFeelService.Landed(player, h.part.Position) -- hit-stop + spark on your screen
-	cancelAttack(h) -- a hit stops a bite (or a splash / lunge being warned)
 	h.part:SetAttribute("Health", math.max(0, h.health))
 	if h.health > 0 then
 		local stage = BossKit.StageOf(h.health / h.maxHealth)

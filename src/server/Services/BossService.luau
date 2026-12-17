@@ -1678,8 +1678,8 @@ local function onRequest(player: Player, action: any, target: any)
 	local damage = math.round(baseDmg * (if isHead then 1.5 else 1))
 	HitMarkerService.Show(player, hitPos, damage, nil, isHead)
 	local result = damageFuse(fight, fuse, damage)
-	if result == "hit" and (fight.landmark:GetAttribute("Mood") == "Windup" or BossKit.ComboHit(fight.combo)) then
-		stagger(fight) -- sustained damage or wind-up interrupt staggers the boss!
+	if result == "hit" and BossKit.ComboHit(fight.combo) then
+		stagger(fight) -- sustained combo damage staggers the boss!
 	end
 	reply(player, true, result)
 end

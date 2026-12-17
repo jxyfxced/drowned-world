@@ -983,8 +983,14 @@ local function buildFallback(lair: Model, centre: CFrame, half: Vector2)
 		light.Brightness = 2
 		light.Parent = lamp
 	end
-	-- patio on the far side
+	-- patio on the far side + enclosed poolside privacy walls (leaving the twin front EntryRamps clear)
 	newPart(lair, "Patio", Vector3.new(hx * 2 + 8, 1, 10), at(0, top - 0.5, hz + 9), Color3.fromRGB(196, 140, 90), Enum.Material.WoodPlanks, true)
+	local fenceColor = Color3.fromRGB(232, 224, 206)
+	for _, sx in { -1, 1 } do
+		newPart(lair, "PoolFenceSide", Vector3.new(1.2, 4.6, hz * 2 + 8), at(sx * (hx + 4.4), top + 2.3, 0), fenceColor, Enum.Material.WoodPlanks, true)
+		newPart(lair, "PoolFenceFront", Vector3.new(hx * 0.36, 4.4, 1.2), at(sx * (hx * 0.82), top + 2.2, -hz - 3.4), fenceColor, Enum.Material.WoodPlanks, true)
+	end
+	newPart(lair, "PoolFenceFrontMid", Vector3.new(hx * 0.42, 4.4, 1.2), at(0, top + 2.2, -hz - 3.4), fenceColor, Enum.Material.WoodPlanks, true)
 	-- lifeguard chair + red flag (raft side corner)
 	local cx, cz = -hx - 2, -hz - 2
 	for _, o in { Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(1, 1) } do

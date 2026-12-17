@@ -1039,9 +1039,8 @@ local function onRequest(player: Player, action: any, hitPart: any?, hitPos: any
 	HitMarkerService.Show(player, hitAt, damage, nil, isHead)
 	remote:FireClient(player, "Hit", true, if isHead then "crit" else "hit")
 	if sal.health > 0 then
-		-- Sustained damage or interrupting his wind-up staggers him with recoil & brief stun
-		local interrupting = sal.model:GetAttribute("Mood") == "Windup"
-		if not checkStage(sal) and (interrupting or BossKit.ComboHit(sal.combo)) then
+		-- Sustained combo damage staggers him briefly without 1-hit wind-up cancels
+		if not checkStage(sal) and BossKit.ComboHit(sal.combo) then
 			local CB = L.Combo
 			sal.nextAttack = math.max(sal.nextAttack, os.clock() + CB.StaggerSeconds)
 			BossKit.Mood(sal.model, "Stagger")

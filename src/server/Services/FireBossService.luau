@@ -310,6 +310,13 @@ local function buildPad(m: Model, base: CFrame, b: { lights: { BasePart } }): (B
 	end
 	part(m, "Pad", Vector3.new(W, 6, D), L(0, -1, 0), CONCRETE, Enum.Material.Concrete)
 	part(m, "Taxiway", Vector3.new(14, 5.8, 40), L(-W / 2 - 4, -1, -6), CONCRETE, Enum.Material.Concrete)
+	-- Enclosed airfield blast walls (back, right, front, and left wings leaving the taxiway open)
+	local barrier = Color3.fromRGB(168, 166, 158)
+	part(m, "PadWallBack", Vector3.new(W, 4.6, 1.8), L(0, 4.3, D / 2 - 0.9), barrier, Enum.Material.Concrete)
+	part(m, "PadWallFront", Vector3.new(W, 4.6, 1.8), L(0, 4.3, -D / 2 + 0.9), barrier, Enum.Material.Concrete)
+	part(m, "PadWallRight", Vector3.new(1.8, 4.6, D), L(W / 2 - 0.9, 4.3, 0), barrier, Enum.Material.Concrete)
+	part(m, "PadWallLeftTop", Vector3.new(1.8, 4.6, D * 0.34), L(-W / 2 + 0.9, 4.3, D * 0.33), barrier, Enum.Material.Concrete)
+	part(m, "PadWallLeftBot", Vector3.new(1.8, 4.6, D * 0.24), L(-W / 2 + 0.9, 4.3, -D * 0.38), barrier, Enum.Material.Concrete)
 	for i = 0, 5 do -- yellow taxi line
 		deco(m, "TaxiLine", Vector3.new(0.6, 0.1, 4), L(-W / 2 - 4, 2.05, -22 + i * 7), Color3.fromRGB(240, 200, 40), Enum.Material.SmoothPlastic)
 	end
@@ -360,6 +367,12 @@ local function buildHatchery(m: Model, base: CFrame): (BasePart, Vector2, Vector
 	local TEAL = Color3.fromRGB(80, 230, 210)
 	part(m, "Sandbar", Vector3.new(W + 24, 6, D + 24), L(0, -1.2, 0), SAND, Enum.Material.Sand)
 	part(m, "LabFloor", Vector3.new(W, 6, D), L(0, -1, 0), Color3.fromRGB(196, 200, 204), Enum.Material.Concrete)
+	-- Enclosed containment perimeter walls around the lab slab (front entry gap left open)
+	part(m, "LabWallBack", Vector3.new(W, 4.8, 1.8), L(0, 4.4, D / 2 - 0.9), STEEL, Enum.Material.Metal)
+	part(m, "LabWallLeft", Vector3.new(1.8, 4.8, D), L(-W / 2 + 0.9, 4.4, 0), STEEL, Enum.Material.Metal)
+	part(m, "LabWallRight", Vector3.new(1.8, 4.8, D), L(W / 2 - 0.9, 4.4, 0), STEEL, Enum.Material.Metal)
+	part(m, "LabWallFrontL", Vector3.new(W * 0.35, 4.8, 1.8), L(-W * 0.325, 4.4, -D / 2 + 0.9), STEEL, Enum.Material.Metal)
+	part(m, "LabWallFrontR", Vector3.new(W * 0.35, 4.8, 1.8), L(W * 0.325, 4.4, -D / 2 + 0.9), STEEL, Enum.Material.Metal)
 	for i = -3, 3 do -- floor seams
 		deco(m, "Seam", Vector3.new(0.3, 0.1, D), L(i * 10, 2.05, 0), Color3.fromRGB(150, 156, 162), Enum.Material.SmoothPlastic)
 	end

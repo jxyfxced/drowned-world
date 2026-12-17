@@ -174,11 +174,12 @@ local function trySkin(look: Look, now: number)
 		return
 	end
 	local cf = look.anchor.CFrame
-	local skin = BlenderSkin.Attach(C.Look, look.anchor, cf, cf, size, nil)
+	local scale = (C.BusLength or 30) / 30
+	local skin = BlenderSkin.Attach(C.Look, look.anchor, cf, cf, size * scale, nil)
 	if not skin then
 		return
 	end
-	look.skinOffset = mid.Position - rootBone.WorldPosition -- the template faces -Z; its Root bone is the home point
+	look.skinOffset = (mid.Position - rootBone.WorldPosition) * scale -- the template faces -Z; its Root bone is the home point
 	if skin.clips then
 		for _, n in { "Weak", "Sleep", "Charge", "Walk", "Idle" } do
 			local tr = skin.clips[n]

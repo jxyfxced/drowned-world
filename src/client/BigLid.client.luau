@@ -327,11 +327,12 @@ local function trySkin(look: Look, now: number)
 		return
 	end
 	local cf = look.anchor.CFrame
-	local skin = BlenderSkin.Attach(C.Look, look.anchor, cf, cf, size, nil)
+	local scale = (C.Scale or 1.7) / 1.7
+	local skin = BlenderSkin.Attach(C.Look, look.anchor, cf, cf, size * scale, nil)
 	if not skin then
 		return
 	end
-	look.skinOffset = mid.Position - rootBone.WorldPosition -- the template faces -Z, world-aligned like the home
+	look.skinOffset = (mid.Position - rootBone.WorldPosition) * scale -- the template faces -Z, world-aligned like the home
 	look.keyOffset = bodyT.WorldCFrame:ToObjectSpace(CFrame.new(rootBone.WorldPosition) * CFrame.new(Shape.Keyhole))
 	local lb = skin.model:FindFirstChild("Lid", true)
 	local bb = skin.model:FindFirstChild("Body", true)
