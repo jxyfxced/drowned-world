@@ -336,6 +336,9 @@ local function draw(f: Face, mood: string, now: number, dt: number, heat: number
 		if f.transPhase == "crunch" then
 			local dur = if desiredKey == "Blink" then CRUNCH_SEC * 0.55 elseif desiredKey == "Idle" then CRUNCH_SEC * 1.15 else CRUNCH_SEC
 			f.transT = math.min(1, f.transT + dt / math.max(0.02, dur))
+			if f.shownKey ~= f.targetKey and f.transT >= 0.5 then
+				f.shownKey = f.targetKey
+			end
 			if f.transT >= 1 then
 				f.shownKey = f.targetKey
 				f.transPhase = "settle"
@@ -714,23 +717,6 @@ RunService:BindToRenderStep("AlienBlasterFace", Enum.RenderPriority.Camera.Value
 		local hot = holder and holder:GetAttribute("BlasterHot") == true
 		local shotAt = holder and holder:GetAttribute("BlasterShotAt")
 		local heat = holder and holder:GetAttribute("BlasterHeat")
-		local mood = if hot then "Panic" elseif typeof(shotAt) == "number" and serverNow - shotAt < MAD_SECONDS then "Mad" else "Idle"
-		if mood == "Idle" then
-			if now >= f.nextBlink then
-				f.blinkUntil = now + 0.13
-				f.nextBlink = now + 2 + math.random() * 2.5
-			end
-			if now >= f.nextLook then
-				f.look = Vector2.new((math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.25)
-				f.nextLook = now + 1.2 + math.random() * 2
-			end
-			if now >= f.nextYawn then
-				f.yawnUntil = now + 1.6
-				f.nextYawn = now + 12 + math.random() * 10
-			end
-		else
-			f.nextYawn = math.max(f.nextYawn, now + 8) -- no yawning mid-fight
-		end
 		local localShot = if holder == Players.LocalPlayer then holder:GetAttribute("LastShot") else nil
 		local triggered = false
 		if typeof(shotAt) == "number" and shotAt ~= f.lastShot then
@@ -748,6 +734,24 @@ RunService:BindToRenderStep("AlienBlasterFace", Enum.RenderPriority.Camera.Value
 			f.sacVel = 9.5
 			f.headSpring.v += Vector3.new((math.random() - 0.5) * 30, -48, (math.random() - 0.5) * 24)
 			f.antSpring.v += Vector3.new((math.random() - 0.5) * 58, -88, (math.random() - 0.5) * 52)
+		end
+		local localMad = holder == Players.LocalPlayer and f.pulseAt > 0 and (now - f.pulseAt) < MAD_SECONDS
+		local mood = if hot then "Panic" elseif (typeof(shotAt) == "number" and serverNow - shotAt < MAD_SECONDS) or localMad then "Mad" else "Idle"
+		if mood == "Idle" then
+			if now >= f.nextBlink then
+				f.blinkUntil = now + 0.13
+				f.nextBlink = now + 2 + math.random() * 2.5
+			end
+			if now >= f.nextLook then
+				f.look = Vector2.new((math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.25)
+				f.nextLook = now + 1.2 + math.random() * 2
+			end
+			if now >= f.nextYawn then
+				f.yawnUntil = now + 1.6
+				f.nextYawn = now + 12 + math.random() * 10
+			end
+		else
+			f.nextYawn = math.max(f.nextYawn, now + 8) -- no yawning mid-fight
 		end
 		local pulse = math.max(0, 1 - (now - f.pulseAt) / 0.25)
 		local shooting = (now - f.pulseAt) < NOZZLE_SHOOT_HOLD
