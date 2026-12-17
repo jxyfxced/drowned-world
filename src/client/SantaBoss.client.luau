@@ -39,6 +39,23 @@ looksFolder.Parent = workspace
 
 local template: Model? = nil
 task.spawn(function()
+	local okPbr, mp = pcall(function()
+		return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri("rbxassetid://113482934227705"), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	end)
+	if okPbr and mp then
+		local m = Instance.new("Model")
+		m.Name = "RadiationSanta"
+		mp.Name = "RadiationSanta"
+		mp.Anchored = true
+		mp.CanCollide = false
+		mp.Size = Vector3.new(13.04, 18.19, 9.30)
+		mp.TextureID = "rbxassetid://134589545909571"
+		mp.Material = Enum.Material.SmoothPlastic
+		mp.Parent = m
+		m.PrimaryPart = mp
+		template = m
+		return
+	end
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local m = assets and assets:FindFirstChild("RadiationSanta")
 	if m and m:IsA("Model") then

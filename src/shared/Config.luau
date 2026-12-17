@@ -4343,27 +4343,27 @@ local Config = {
 	-- on its back; then Size.Z is its height); Lift = extra height. Mesh "" = keep the blocks.
 	STATION_MESHES = {
 		Workbench = {
-			Mesh = "rbxassetid://136646175475150", -- lies on its back as generated: Tilt 90 stands it up
-			Texture = "rbxassetid://116056297278090",
-			Size = Vector3.new(4.05, 2.4, 3.2), -- before Tilt (Z = height after it)
+			Mesh = "rbxassetid://121642531356816", -- NanoBanana 3 -> Blender 3D PBR Workbench
+			Texture = "rbxassetid://99133157428408",
+			Size = Vector3.new(4.83, 5.60, 2.57),
 			Yaw = 0,
-			Tilt = 90,
+			Tilt = 0,
 			Lift = 0,
 			Hide = { "Workbench", "BenchLeg", "Saw", "SawHandle", "Hammer", "HammerHead" },
 		},
 		Shredder = {
-			Mesh = "rbxassetid://81433430410123",
-			Texture = "rbxassetid://132392446824155",
-			Size = Vector3.new(3, 4.2, 3.4),
+			Mesh = "rbxassetid://109739904981594", -- NanoBanana 3 -> Blender 3D PBR Shredder
+			Texture = "rbxassetid://72690320639946",
+			Size = Vector3.new(3.81, 6.02, 3.57),
 			Yaw = 0,
 			Tilt = 0,
 			Lift = 0,
 			Hide = { "Shredder", "ShredStripe", "Hopper", "HopperMouth", "Chute" },
 		},
 		Campfire = {
-			Mesh = "rbxassetid://89443664053010",
-			Texture = "rbxassetid://75627628357084",
-			Size = Vector3.new(6.6, 3.2, 6.6), -- a bit bigger (brother A 2026-12-10)
+			Mesh = "rbxassetid://116490191982951", -- NanoBanana 3 -> Blender 3D PBR Campfire + Tripod
+			Texture = "rbxassetid://111437583439084",
+			Size = Vector3.new(6.2, 6.0, 6.2),
 			Yaw = 0,
 			Tilt = 0,
 			Lift = 0,

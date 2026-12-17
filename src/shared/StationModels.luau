@@ -86,7 +86,58 @@ function StationModels.IsStation(kind: string): boolean
 		or kind == "PlasmaTurret"
 end
 
+-- Imported NanoBanana 3 -> Blender 3D PBR meshes (proportional sizes in studs)
+local PBR_STATIONS: { [string]: { Mesh: string, Texture: string, Size: Vector3, PadW: number, PadD: number, Round: boolean?, PromptAction: string, PromptObj: string, PromptTag: string, PromptY: number } } = {
+	MarinaHelm = { Mesh = "rbxassetid://110045648518316", Texture = "rbxassetid://89700565858141", Size = Vector3.new(3.6, 4.6, 3.4), PadW = 4.2, PadD = 3.8, PromptAction = "Sail", PromptObj = "Marina Helm", PromptTag = "MarinaHelm", PromptY = 2.4 },
+	ScrapCompactor = { Mesh = "rbxassetid://111870656345455", Texture = "rbxassetid://72272123598662", Size = Vector3.new(4.8, 5.8, 4.2), PadW = 5.4, PadD = 4.8, PromptAction = "Compact", PromptObj = "Scrap Compactor", PromptTag = "ScrapCompactor", PromptY = 2.8 },
+	BlueprintBoard = { Mesh = "rbxassetid://105193281972093", Texture = "rbxassetid://88047752461268", Size = Vector3.new(5.2, 5.6, 0.7), PadW = 5.6, PadD = 2.6, PromptAction = "Upgrade", PromptObj = "Blueprint Board", PromptTag = "BlueprintBoard", PromptY = 3.0 },
+	GalleyTripod = { Mesh = "rbxassetid://99671570017133", Texture = "rbxassetid://94818445529281", Size = Vector3.new(4.0, 5.8, 3.4), PadW = 4.4, PadD = 4.0, PromptAction = "Cook", PromptObj = "Galley Stove", PromptTag = "GalleyTripod", PromptY = 2.5 },
+	CargoContainer = { Mesh = "rbxassetid://126372082908774", Texture = "rbxassetid://128619549494630", Size = Vector3.new(7.4, 4.7, 4.5), PadW = 8.0, PadD = 5.2, PromptAction = "Store", PromptObj = "Cargo Container", PromptTag = "CargoContainer", PromptY = 2.6 },
+	CrewBunk = { Mesh = "rbxassetid://95701400385268", Texture = "rbxassetid://73427626190532", Size = Vector3.new(5.4, 5.4, 3.0), PadW = 6.0, PadD = 3.6, PromptAction = "Rest", PromptObj = "Crew Bunk", PromptTag = "CrewBunk", PromptY = 2.6 },
+	VehicleSlipway = { Mesh = "rbxassetid://77946174853327", Texture = "rbxassetid://116415090466963", Size = Vector3.new(6.8, 2.9, 7.6), PadW = 7.2, PadD = 8.0, PromptAction = "Launch", PromptObj = "Vehicle Slipway", PromptTag = "VehicleSlipway", PromptY = 2.0 },
+	RadarTower = { Mesh = "rbxassetid://112121853781070", Texture = "rbxassetid://117438733546525", Size = Vector3.new(4.2, 11.2, 4.2), PadW = 4.8, PadD = 4.8, Round = true, PromptAction = "Scan", PromptObj = "Radar Tower", PromptTag = "RadarTower", PromptY = 3.2 },
+	MarinaGenerator = { Mesh = "rbxassetid://125572524732458", Texture = "rbxassetid://130888234461226", Size = Vector3.new(4.8, 4.9, 3.6), PadW = 5.2, PadD = 4.0, PromptAction = "Power", PromptObj = "Marina Generator", PromptTag = "MarinaGenerator", PromptY = 2.6 },
+	BoathouseCabin = { Mesh = "rbxassetid://91295671850233", Texture = "rbxassetid://135497109706689", Size = Vector3.new(8.2, 7.4, 7.8), PadW = 8.8, PadD = 8.4, PromptAction = "Shelter", PromptObj = "Boathouse Cabin", PromptTag = "BoathouseCabin", PromptY = 3.0 },
+	ArmoryBench = { Mesh = "rbxassetid://98685305770806", Texture = "rbxassetid://121805687750048", Size = Vector3.new(5.2, 5.5, 3.1), PadW = 5.6, PadD = 3.6, PromptAction = "Armory", PromptObj = "Armory Bench", PromptTag = "ArmoryBench", PromptY = 2.8 },
+}
+
+local function attachPbrMesh(folder: Instance, base: CFrame, spec: any): BasePart
+	hazardPad(folder, base, spec.PadW, spec.PadD, spec.Round)
+	local host = part(folder, "PbrStation", spec.Size, base * CFrame.new(0, 0.32 + spec.Size.Y / 2, 0), BRIGHT_STEEL, Enum.Material.SmoothPlastic, nil, true)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.FileMesh
+	mesh.MeshId = spec.Mesh
+	mesh.TextureId = spec.Texture
+	-- SpecialMesh FileMesh scales relative to its raw mesh bounds; compute Scale from AssetService or use proportional 1,1,1
+	mesh.Scale = Vector3.new(1, 1, 1)
+	mesh.Parent = host
+	-- Try async MeshPart upgrade so it gets native exact Size scaling + PBR shading
+	task.spawn(function()
+		local ok, mp = pcall(function()
+			return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(spec.Mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if ok and mp and host.Parent then
+			mp.Name = "PbrMesh"
+			mp.Anchored = true
+			mp.CanCollide = true
+			mp.Size = spec.Size
+			mp.CFrame = host.CFrame
+			mp.TextureID = spec.Texture
+			mp.Material = Enum.Material.SmoothPlastic
+			mp.Parent = folder
+			host.Transparency = 1
+			host.CanCollide = false
+		end
+	end)
+	return host
+end
+
 function StationModels.Build(folder: Folder, kind: string, base: CFrame, raftLevel: number, subParts: number?): ProximityPrompt?
+	local pbr = PBR_STATIONS[kind]
+	if pbr then
+		local host = attachPbrMesh(folder, base, pbr)
+		return addPrompt(host, pbr.PromptAction, pbr.PromptObj, pbr.PromptTag)
+	end
 	if kind == "MarinaHelm" then
 		hazardPad(folder, base, 7.6, 7.6, false)
 		local console = part(folder, "HelmConsole", V(4.2, 3.2, 2.2), base * CFrame.new(0, 1.9, -0.8), NAVY, Enum.Material.Metal)

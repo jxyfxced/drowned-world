@@ -150,12 +150,38 @@ local function makeChest(raft: Model, origin: Vector3, info: SunkenTown.Chest): 
 	local m = Instance.new("Model")
 	m.Name = "Chest"
 	local big = info.tier == "Safe"
-	local size = if big then Vector3.new(4, 2.6, 3) else Vector3.new(3.4, 2, 2.4)
+	local size = if big then Vector3.new(4.4, 3.0, 3.0)
+		elseif info.tier == "Lockbox" then Vector3.new(3.8, 2.6, 2.6)
+		elseif info.tier == "Locker" then Vector3.new(3.8, 2.7, 2.6)
+		else Vector3.new(3.5, 2.4, 2.4)
 	local cf = CFrame.new(origin + info.offset) * CFrame.Angles(0, math.rad((#info.id * 37) % 360), 0)
-	local base = part(m, "Base", size, cf, tier.Color, if info.tier == "Crate" then Enum.Material.WoodPlanks else Enum.Material.Metal)
+	local base = part(m, "Base", size, cf, tier.Color, Enum.Material.SmoothPlastic)
 	base.CanCollide = true
-	part(m, "Lid", Vector3.new(size.X, 0.7, size.Z), cf * CFrame.new(0, size.Y / 2 + 0.35, 0), tier.Color:Lerp(Color3.new(1, 1, 1), 0.15), if info.tier == "Crate" then Enum.Material.WoodPlanks else Enum.Material.Metal)
-	part(m, "Band", Vector3.new(size.X + 0.1, 0.4, size.Z + 0.1), cf * CFrame.new(0, size.Y * 0.15, 0), tier.Glow, Enum.Material.Neon)
+	base.Transparency = 1
+	local lid = part(m, "Lid", Vector3.new(size.X, 0.7, size.Z), cf * CFrame.new(0, size.Y / 2 + 0.35, 0), tier.Color:Lerp(Color3.new(1, 1, 1), 0.15), Enum.Material.SmoothPlastic)
+	lid.Transparency = 1
+	local band = part(m, "Band", Vector3.new(size.X + 0.1, 0.3, size.Z + 0.1), cf * CFrame.new(0, size.Y * 0.15, 0), tier.Glow, Enum.Material.Neon)
+	band.Transparency = 0.65
+	-- Attach 3D PBR SunkenChest mesh tinted by rarity tier (Crate, Lockbox, Safe, Locker)
+	task.spawn(function()
+		local ok, mp = pcall(function()
+			return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri("rbxassetid://92633896368561"), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end)
+		if ok and mp and m.Parent then
+			mp.Name = "ChestPbrMesh"
+			mp.Anchored = true
+			mp.CanCollide = false
+			mp.Size = size
+			mp.CFrame = cf * CFrame.new(0, size.Y * 0.1, 0)
+			mp.TextureID = "rbxassetid://104491012907275"
+			mp.Color = tier.Color
+			mp.Material = Enum.Material.SmoothPlastic
+			mp.Parent = m
+		elseif m.Parent then
+			base.Transparency = 0
+			lid.Transparency = 0
+		end
+	end)
 	m.PrimaryPart = base
 	local light = Instance.new("PointLight")
 	light.Name = "Glow"
