@@ -25,8 +25,8 @@ emote, a swim stroke). Plain Studio `generate_animation` stays the quick fallbac
 
 ## 3. Clean it in Blender (headless, `art/blender/`)
 - Trim to the move, make loops seamless, lock feet on the ground, smooth jitter, cut to 30 fps.
-- For creatures: retarget onto the creature's bones using the names in `BoneRig` (aliases in Config), and exaggerate
-  a little so it reads as chunky and fun (art-style.md).
+- Apply **dynamics over uniform smoothness**: keep weight transfer, anticipation wind-ups, snappy impact acceleration, follow-through/overshoot, and readable silhouettes at gameplay camera distance.
+- For creatures: retarget onto the creature's bones using the names in `BoneRig` (aliases in Config), and exaggerate a little so it reads as chunky and fun (art-style.md).
 
 ## 4. Into the game
 - Upload with `open_cloud_invoke` (Animation asset, creator = the game owner), log the id in `docs/assets.md`, put
