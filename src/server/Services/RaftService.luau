@@ -877,7 +877,6 @@ local function buildAddon(raft: Model, piece: BasePart)
 					local post = addonPart(folder, Vector3.new(0.9, h + 0.3, 0.9), edge * CFrame.new(x, (h + 0.3) / 2, 0), if metal then METAL_STEEL else WOOD_DARK)
 					post.Material = if metal then Enum.Material.Metal else Enum.Material.Wood
 				end
-			end
 		end
 	elseif info.Stairs then
 		-- a/raft-levels: wooden stairs up one level (Config.RAFT_LEVELS.Height), rising toward NEIGHBOURS[StairDir]:
