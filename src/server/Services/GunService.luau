@@ -170,12 +170,12 @@ local function dressBlasterHeads(look: BasePart, def: any)
 		m.Name = "Head_" .. mood
 		m.Transparency = if mood == "Idle" then 0 else 1
 		m.Material = Enum.Material.SmoothPlastic
-		m.Reflectance = 0.14
-		m.Color = Color3.fromRGB(36, 245, 238)
+		m.Reflectance = 0.04
+		m.Color = Color3.fromRGB(24, 150, 152)
 		local sa = m:FindFirstChildOfClass("SurfaceAppearance")
 		if sa then
 			pcall(function()
-				(sa :: any).Color = Color3.fromRGB(165, 255, 250)
+				(sa :: any).Color = Color3.fromRGB(108, 175, 175)
 			end)
 		end
 		m:SetAttribute("KeepOnMesh", true)
@@ -210,12 +210,12 @@ local function dressMesh(look: BasePart, name: string)
 	m.CanCollide, m.CanTouch, m.CanQuery, m.CastShadow = false, false, false, false
 	if name == "AlienBlaster" then
 		m.Material = Enum.Material.SmoothPlastic
-		m.Reflectance = 0.14
-		m.Color = Color3.fromRGB(255, 226, 246)
+		m.Reflectance = 0.04
+		m.Color = Color3.fromRGB(172, 146, 168)
 		local sa = m:FindFirstChildOfClass("SurfaceAppearance")
 		if sa then
 			pcall(function()
-				(sa :: any).Color = Color3.fromRGB(255, 224, 244)
+				(sa :: any).Color = Color3.fromRGB(175, 148, 170)
 			end)
 		end
 	end

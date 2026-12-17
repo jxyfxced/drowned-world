@@ -293,6 +293,63 @@ end
 player:GetAttributeChangedSignal("ObjectiveStep"):Connect(refreshCrewSpot)
 refreshCrewSpot()
 
+-- Top Backpack button: sits at the very top between the Roblox mic/menu area and the Compass (both PC and mobile).
+do
+	local GuiService = game:GetService("GuiService")
+	local bagGui = Instance.new("ScreenGui")
+	bagGui.Name = "TopBackpack"
+	bagGui.ResetOnSpawn = false
+	bagGui.IgnoreGuiInset = true
+	bagGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	bagGui.DisplayOrder = 9
+	bagGui.Parent = player:WaitForChild("PlayerGui")
+
+	local bagBtn = Instance.new("TextButton")
+	bagBtn.Name = "BackpackBtn"
+	bagBtn.AnchorPoint = Vector2.new(0, 0)
+	bagBtn.Size = UDim2.fromOffset(42, 42)
+	bagBtn.BackgroundColor3 = DARK
+	bagBtn.BackgroundTransparency = 0.25
+	bagBtn.Text = ""
+	bagBtn.AutoButtonColor = true
+	bagBtn.Parent = bagGui
+	corner(bagBtn, 12)
+	UiTheme.Outline(bagBtn, Color3.fromRGB(255, 210, 90), 2)
+	UiTheme.Pressable(bagBtn)
+	Icons.Put(bagBtn, "Backpack", 4)
+
+	local function placeTopBag()
+		local cam = workspace.CurrentCamera
+		local vw = if cam then cam.ViewportSize.X else 1280
+		local inset = GuiService.TopbarInset
+		local minLeft = math.max(inset.Min.X + 8, 176)
+		local compassLeft = math.floor(vw * 0.5 - Config.COMPASS_WIDTH / 2)
+		local idealX = compassLeft - 50
+		local x = math.clamp(idealX, minLeft, math.max(minLeft, compassLeft - 46))
+		local y = math.max(6, Config.COMPASS_TOP or 8)
+		bagBtn.Position = UDim2.fromOffset(x, y)
+	end
+
+	local function refreshTopBagVis()
+		local v = player:GetAttribute("InLobby")
+		local inLobby = if v == nil then (Config.LOBBY.Enabled == true) else (v == true)
+		bagGui.Enabled = not inLobby and player:GetAttribute("InCutscene") == nil
+	end
+
+	bagBtn.Activated:Connect(function()
+		HudBus.Toggle("Inventory")
+	end)
+
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(placeTopBag)
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placeTopBag)
+	end
+	player:GetAttributeChangedSignal("InLobby"):Connect(refreshTopBagVis)
+	player:GetAttributeChangedSignal("InCutscene"):Connect(refreshTopBagVis)
+	placeTopBag()
+	refreshTopBagVis()
+end
+
 -- Night: no darker screen edges any more (brother A 2026-12-11: "remove the vignette at night it should come on only
 -- when unkillable monster is close"). Glowjaw's own red danger edges (NightHunter.client) are the one night
 -- vignette now. The old full-screen CanvasGroup switched on at nightfall was also the likely phone hitch then.

@@ -1391,8 +1391,8 @@ UiTheme.Outline(codesBtn, GOLD_ACCENT, 2)
 
 local inviteBtn = Instance.new("TextButton")
 inviteBtn.Name = "InviteBtn"
-inviteBtn.AnchorPoint = Vector2.new(1, 0)
-inviteBtn.Position = UDim2.new(1, -14, 0, 58)
+inviteBtn.AnchorPoint = Vector2.new(0, 0)
+inviteBtn.Position = UDim2.new(0, 192, 0, 58)
 inviteBtn.Size = UDim2.fromOffset(96, 34)
 inviteBtn.BackgroundColor3 = Color3.fromRGB(36, 120, 178)
 inviteBtn.TextColor3 = Color3.new(1, 1, 1)

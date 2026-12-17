@@ -827,13 +827,27 @@ local function buildAddon(raft: Model, piece: BasePart)
 	local base = CFrame.new(piece.Position.X, top, piece.Position.Z)
 	local gx, gz, lvl = cellOf(piece)
 	if kind == "Wall" or kind == "MetalWall" then
-		-- a/raft-levels: Wood Wall = plank boards between two posts with a cross brace; Metal Wall = rusty corrugated tin
-		-- on steel posts. A wall stands on every side with no floor next to it on its level (not where stairs come up).
+		-- Wood Wall / Metal Wall: single wall on the chosen open edge (WallDir), never duplicate on corners.
 		local h = info.Height
 		local metal = info.Metal == true
-		for _, d in NEIGHBOURS do
+		local wallDirIdx = piece:GetAttribute("WallDir")
+		local edgeList: { { number } } = {}
+		if typeof(wallDirIdx) == "number" and NEIGHBOURS[wallDirIdx] then
+			local d = NEIGHBOURS[wallDirIdx]
 			if not pieceAt(raft, gx + d[1], gz + d[2], lvl) and not stairsInto(raft, gx, gz, lvl, d) then
-				local dir = Vector3.new(d[1], 0, d[2])
+				table.insert(edgeList, d)
+			end
+		end
+		if #edgeList == 0 then
+			for _, d in NEIGHBOURS do
+				if not pieceAt(raft, gx + d[1], gz + d[2], lvl) and not stairsInto(raft, gx, gz, lvl, d) then
+					table.insert(edgeList, d)
+					break -- one wall per piece, never duplicate on corners
+				end
+			end
+		end
+		for _, d in edgeList do
+			local dir = Vector3.new(d[1], 0, d[2])
 				local side = base * CFrame.lookAt(Vector3.zero, dir) -- -Z of this frame points out to the water
 				local edge = side * CFrame.new(0, 0, -(half - 0.5))
 				local span = cell - 1.2
@@ -1277,7 +1291,7 @@ local function buildAddon(raft: Model, piece: BasePart)
 			local n = getPiece(raft, gx + dx, gz + dz)
 			local k = n and n:GetAttribute("Addon")
 			local ni = if typeof(k) == "string" then (Config.FLOOR_ADDONS :: any)[k] else nil
-			return ni ~= nil and ni.Upper == true
+			return (ni ~= nil and ni.Upper == true) or pieceAt(raft, gx + dx, gz + dz, 2) ~= nil
 		end
 		local ladder = not isUpper(-1, 0) and not isUpper(0, -1)
 		local y = h - t / 2
@@ -1456,10 +1470,20 @@ upperChanged = function(raft: Model)
 		end
 		local addonKind = p:GetAttribute("Addon")
 		local addonInfo = if typeof(addonKind) == "string" then (Config.FLOOR_ADDONS :: any)[addonKind] else nil
-		if not (addonInfo and addonInfo.Edge) then -- a rail on each open side (a wall replaces it)
+		if not (addonInfo and addonInfo.Edge) then -- rail only on exterior edges with no connected floor/deck
 			local base = CFrame.new(p.Position.X, p.Position.Y + p.Size.Y / 2, p.Position.Z)
 			for _, d in NEIGHBOURS do
-				if not pieceAt(raft, x + d[1], z + d[2], level) and not stairsInto(raft, x, z, level, d) then
+				local nx, nz = x + d[1], z + d[2]
+				local hasNeighbour = pieceAt(raft, nx, nz, level) ~= nil or stairsInto(raft, x, z, level, d)
+				if not hasNeighbour and level == 2 then
+					local belowN = pieceAt(raft, nx, nz, 1)
+					local belowK = belowN and belowN:GetAttribute("Addon")
+					local belowInfo = if typeof(belowK) == "string" then (Config.FLOOR_ADDONS :: any)[belowK] else nil
+					if belowInfo and belowInfo.Upper then
+						hasNeighbour = true
+					end
+				end
+				if not hasNeighbour then
 					local edge = base * CFrame.lookAt(Vector3.zero, Vector3.new(d[1], 0, d[2])) * CFrame.new(0, 0, -(half - 0.3))
 					addonPart(look, Vector3.new(cell, 0.35, 0.35), edge * CFrame.new(0, LEVELS.Rail, 0), WOOD_DARK)
 					addonPart(look, Vector3.new(cell, 0.3, 0.25), edge * CFrame.new(0, LEVELS.Rail * 0.5, 0), WOOD)
@@ -1633,6 +1657,28 @@ local function addon(player: Player, raft: Model, x: number, z: number, kind: an
 		local look = if root and root:IsA("BasePart") then root.CFrame.LookVector else Vector3.new(1, 0, 0)
 		local dirIndex = if math.abs(look.X) >= math.abs(look.Z) then (if look.X >= 0 then 1 else 2) else (if look.Z >= 0 then 3 else 4)
 		piece:SetAttribute("StairDir", dirIndex)
+	elseif info.Edge then
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local look = if root and root:IsA("BasePart") then Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z) else Vector3.new(1, 0, 0)
+		if look.Magnitude > 1e-3 then
+			look = look.Unit
+		else
+			look = Vector3.new(1, 0, 0)
+		end
+		local bestIdx, bestDot = nil, -math.huge
+		for idx, d in NEIGHBOURS do
+			if pieceAt(raft, x + d[1], z + d[2], lv) == nil and not stairsInto(raft, x, z, lv, d) then
+				local dot = look.X * d[1] + look.Z * d[2]
+				if dot > bestDot then
+					bestDot = dot
+					bestIdx = idx
+				end
+			end
+		end
+		if bestIdx then
+			piece:SetAttribute("WallDir", bestIdx)
+		end
 	end
 	piece:SetAttribute("Addon", kind)
 	buildAddon(raft, piece)

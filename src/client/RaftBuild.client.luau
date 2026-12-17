@@ -67,10 +67,11 @@ ghost.Anchored = true
 ghost.CanCollide = false
 ghost.CanQuery = false
 ghost.CanTouch = false
-ghost.Transparency = 0.35
-ghost.Material = Enum.Material.WoodPlanks -- the floor you are about to place, glowing green (like the hits)
+ghost.Transparency = 0.45
+ghost.Material = Enum.Material.SmoothPlastic -- clean green transparent placement preview
 local ghostGlow = Instance.new("SelectionBox")
-ghostGlow.LineThickness = 0.12
+ghostGlow.LineThickness = 0.1
+ghostGlow.Transparency = 0.25
 ghostGlow.Adornee = ghost
 ghostGlow.Parent = ghost
 local ghostTag = Instance.new("BillboardGui")
@@ -237,17 +238,25 @@ local function updateHover()
 	-- Green = you can put it here; yellow = a piece is here (X removes, R repairs); red = not next to the raft.
 	local color = if taken then Color3.fromRGB(255, 200, 80) elseif nextTo then Color3.fromRGB(80, 235, 110) else Color3.fromRGB(240, 80, 70)
 	local icon = if taken then "🔧" elseif nextTo then "👆" else "✖"
+	local addonEdgeDir: { number }? = nil
 	if isTorch then
 		local piece = pieceAt(raft, x, z, level)
 		local addonKind = (Config.FLOOR_ADDONS :: any)[heldPiece :: string] and heldPiece
 		local free = piece ~= nil and (if addonKind then piece:GetAttribute("Addon") == nil else piece:GetAttribute("Torch") == nil)
 		local addonInfo = if addonKind then (Config.FLOOR_ADDONS :: any)[addonKind] else nil
-		if free and addonInfo and addonInfo.Edge then -- a wall / fence / gate needs a side facing the water
-			local edge = false
+		if free and addonInfo and addonInfo.Edge then -- a wall / fence / gate needs one open side
+			local bestDot, bestD = -math.huge, nil
 			for _, d in NEAR do
-				edge = edge or pieceAt(raft, x + d[1], z + d[2], level) == nil
+				if pieceAt(raft, x + d[1], z + d[2], level) == nil then
+					local dot = flat.X * d[1] + flat.Z * d[2]
+					if dot > bestDot then
+						bestDot = dot
+						bestD = d
+					end
+				end
 			end
-			free = edge
+			free = bestD ~= nil
+			addonEdgeDir = bestD
 		end
 		if free and addonInfo and addonInfo.Stairs then -- stairs: room above, and not past the top level
 			free = level < LEVELS.Max and pieceAt(raft, x, z, level + 1) == nil
@@ -256,14 +265,26 @@ local function updateHover()
 			or addonInfo.Trophy or addonInfo.Height ~= nil or addonInfo.Upper or addonInfo.Flag or addonInfo.UpperAllowed)) then
 			free = false -- powered raft systems stay on the water floor
 		end
-		color = if free then Color3.fromRGB(255, 170, 60) else Color3.fromRGB(240, 80, 70)
+		color = if free then Color3.fromRGB(70, 235, 110) else Color3.fromRGB(240, 80, 70)
 		icon = if not free then "✖" else iconOf(heldPiece :: string)
 	end
 	ghost.Color = color
 	ghostGlow.Color3 = color
 	ghostIcon.Text = icon
-	ghost.Size = Vector3.new(Config.RAFT_CELL_SIZE, Config.RAFT_PIECE_THICKNESS + 0.1, Config.RAFT_CELL_SIZE)
-	ghost.Position = origin + Vector3.new(x * Config.RAFT_CELL_SIZE, up, z * Config.RAFT_CELL_SIZE)
+	local centerPos = origin + Vector3.new(x * Config.RAFT_CELL_SIZE, up, z * Config.RAFT_CELL_SIZE)
+	local addonInfo = if heldPiece then (Config.FLOOR_ADDONS :: any)[heldPiece] else nil
+	if addonEdgeDir and addonInfo and addonInfo.Edge then
+		local h = addonInfo.Height or 6
+		local half = Config.RAFT_CELL_SIZE / 2
+		local dir = Vector3.new(addonEdgeDir[1], 0, addonEdgeDir[2])
+		local topY = centerPos.Y + Config.RAFT_PIECE_THICKNESS / 2
+		local edgeCF = CFrame.new(centerPos.X, topY, centerPos.Z) * CFrame.lookAt(Vector3.zero, dir) * CFrame.new(0, h / 2, -(half - 0.5))
+		ghost.Size = Vector3.new(Config.RAFT_CELL_SIZE - 0.8, h, 0.7)
+		ghost.CFrame = edgeCF
+	else
+		ghost.Size = Vector3.new(Config.RAFT_CELL_SIZE, Config.RAFT_PIECE_THICKNESS + 0.1, Config.RAFT_CELL_SIZE)
+		ghost.CFrame = CFrame.new(centerPos)
+	end
 	ghost.Parent = workspace
 end
 

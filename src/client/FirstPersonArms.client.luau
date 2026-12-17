@@ -1033,6 +1033,22 @@ local function setActive(on: boolean)
 			end
 		end
 	else
+		-- Re-sync any tool/gun already held before entering first person so it never clips or disappears
+		local char = player.Character
+		if char and builtFor == char then
+			collectHidden(char)
+			for _, p in realHidden do
+				if p.Parent then
+					p.LocalTransparencyModifier = 1
+				end
+			end
+			for _, c in char:GetChildren() do
+				if HELD_NAMES[c.Name] then
+					addHeld(c, true)
+					scheduleHeld(char, c, 0.06)
+				end
+			end
+		end
 		-- come up from below the screen
 		right.pos.x = right.pos.x - Vector3.new(0, 0.9, 0)
 		left.pos.x = left.pos.x - Vector3.new(0, 0.9, 0)

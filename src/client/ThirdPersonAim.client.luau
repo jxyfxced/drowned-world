@@ -5,7 +5,7 @@ local UIS = game:GetService("UserInputService")
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local player = Players.LocalPlayer
 
-local BASE_FOV, ADS_FOV = 70, 42
+local BASE_FOV, ADS_FOV = 84, 52
 local ADS_OFFSET = Vector3.new(-1.15, 0.45, -2.5)
 local touchAim, l2Held = false, false
 local adsActive = false
@@ -131,6 +131,10 @@ RunService.RenderStepped:Connect(function(dt)
 				hum.CameraOffset = Vector3.zero
 				adsActive = false
 			end
+		end
+	elseif gun and not blocked then
+		if math.abs(cam.FieldOfView - BASE_FOV) > 0.25 then
+			cam.FieldOfView += (BASE_FOV - cam.FieldOfView) * a
 		end
 	end
 

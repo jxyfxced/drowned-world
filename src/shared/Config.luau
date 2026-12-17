@@ -202,7 +202,7 @@ local Config = {
 		-- (Empty / Melee / Kit / Seat x ~0.5 -> ~1.0, shoulders 1.05 -> 1.6). Fists kept (they hold things; an open
 		-- hand reads as a paddle at phone size).
 		-- Natural bent-elbow first-person rig: closer shoulders + full arm length so 2-bone IK never hyper-extends stiffly
-		ArmScale = 0.84, ArmThick = 0.66, HandScale = 0.88, HeldScale = 0.62, HeldBundle = 0.46, Shoulder = Vector3.new(1.12, -1.08, 0.22),
+		ArmScale = 0.72, ArmThick = 0.56, HandScale = 0.76, HeldScale = 0.50, HeldBundle = 0.40, Shoulder = Vector3.new(1.12, -1.08, 0.22),
 		-- Hand holds: wrist spot in front of the eyes (x right, y up, z back) and the hand's turn (pitch, yaw, roll).
 		Poses = {
 			Empty = { R = Vector3.new(0.84, -0.54, -1.06), Rr = Vector3.new(-12, 48, 22), L = Vector3.new(-0.84, -0.54, -1.06), Lr = Vector3.new(-12, -48, -22) },
@@ -2772,14 +2772,14 @@ local Config = {
 	CHEST_TIERS = {
 		-- 2026-12-09 brother A "coins way less easy, high amounts for longer play, not hardcore": a dive of 4-5 crates
 		-- buys a Supply Drop; a Medkit takes a few dives over a couple of days.
-		Crate = { Coins = { 2, 4 }, Respawn = 600, Hold = 1, Gives = "Slingshot", Color = Color3.fromRGB(196, 140, 80), Glow = Color3.fromRGB(255, 220, 150), Title = "Crate" },
+		Crate = { Coins = { 2, 4 }, Respawn = 600, Hold = 0, Gives = "Slingshot", Color = Color3.fromRGB(196, 140, 80), Glow = Color3.fromRGB(255, 220, 150), Title = "Crate" },
 		-- LockPickChance: after the first find, an opening also gives a Lock Pick this often (BOAT_THEFT)
-		Lockbox = { Coins = { 6, 9 }, Respawn = 900, Hold = 1, Gives = "FlareGun", LockPickChance = 0.2,Color = Color3.fromRGB(70, 140, 220), Glow = Color3.fromRGB(120, 200, 255), Title = "Lockbox" },
-		Safe = { Coins = { 18, 26 }, Respawn = 1500, Hold = 2, Gives = "PipeBlaster", LockPickChance = 0.5,Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
+		Lockbox = { Coins = { 6, 9 }, Respawn = 900, Hold = 0, Gives = "FlareGun", LockPickChance = 0.2,Color = Color3.fromRGB(70, 140, 220), Glow = Color3.fromRGB(120, 200, 255), Title = "Lockbox" },
+		Safe = { Coins = { 18, 26 }, Respawn = 1500, Hold = 0.3, Gives = "PipeBlaster", LockPickChance = 0.5,Color = Color3.fromRGB(240, 190, 40), Glow = Color3.fromRGB(255, 220, 80), Title = "Gold Safe" },
 		-- Dive locker (brother A 2026-12-09 "find something in the water that helps you breathe a lot longer"): in a
 		-- sunken house at the places a diver would keep gear (DIVE_LOCKER_PLACES). Gives Scuba Gear once (kept for
 		-- good: air lasts DIVE.ScubaDrain times longer); after that a few coins like a lockbox.
-		Locker = { Coins = { 6, 9 }, Respawn = 900, Hold = 1.5, Gives = "ScubaGear", Color = Color3.fromRGB(240, 120, 30), Glow = Color3.fromRGB(80, 240, 255), Title = "Dive Locker" },
+		Locker = { Coins = { 6, 9 }, Respawn = 900, Hold = 0.3, Gives = "ScubaGear", Color = Color3.fromRGB(240, 120, 30), Glow = Color3.fromRGB(80, 240, 255), Title = "Dive Locker" },
 	},
 	DIVE_LOCKER_PLACES = { "Pier", "WaterPark" },
 	-- Loose loot on the sea floor (SeaLootService; brother A 2026-12-10: "add more loose loot in underwater locations
@@ -7818,8 +7818,8 @@ local Config = {
 	BREAK_IN = {
 		Range = 9, -- studs from the barrier
 		Cooldown = 0.6, -- seconds between tries per player
-		HoldSeconds = 0.6, -- prompt hold
-		Hits = { Boards = 2, Glass = 1, Door = 3 }, -- tries to break it (each one shakes it)
+		HoldSeconds = 0, -- prompt hold
+		Hits = { Boards = 1, Glass = 1, Door = 1 }, -- tries to break it (1 clean press)
 		PieceSeconds = 2.2, -- debris fades out in this long
 		ReopenSeconds = 300, -- boards / windows come back after this long so the town doesn't empty out (0 = stay open)
 		FloodCurrent = {

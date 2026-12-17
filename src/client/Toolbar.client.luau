@@ -1,15 +1,9 @@
 --!strict
--- Tool hotbar (bottom-centre, brother A 2026-12-09: "things don't show up unless the item you're using is selected").
--- This bar is the "Hand" section (Config.ITEM_SECTIONS, ItemInfo.Section): Q Sack (grab things), 1 Net (always), 2 Floor
--- stack, 3 Rod (once you have a FishingRod), 4 your best weapon (always; icon follows player attribute "Weapon",
--- Weapon.client.luau swings it), 5 Axe, 6-9 Strong floor / Torch / Lantern / Wall stacks, 0 Food in your hand.
--- No Build button (brother A 2026-12-09): raft pieces are crafted items (Config.BUILD_PIECE_STACKS) and show here as a
--- stack with its count ("×6") only while you have one; holding a stack = build mode with that piece (RaftBuild.client).
--- Pick with the number key or a tap/click; the same key again puts the tool away. HudBus state "Tool" = "Hook" | "Rod" |
--- "Piece:<PieceType>" | nil. Hook.client, Fishing.client, RaftBuild.client and MobileHud follow it: only the selected
--- tool's hints and buttons show. Client only; the server still checks every hook, cast and build request.
--- Empty hand (brother A 2026-12-12, on a controller: "I can't even do it"): a ✋ slot at the bar's left end puts the
--- tool away (tap / click it; PC: the same number key again too); on a controller L1 / R1 step through it like a tool.
+-- Tool hotbar (bottom-centre):
+--   * Hidden completely while in the Dock lobby (InLobby == true) or cutscenes.
+--   * Starts with 4 items: Hand (empty hand, not locked to a number key and movable anywhere), Sack, Net, Butter Knife.
+--   * Numbered slots 1..9, 0 (10 slots) auto-fill with picked-up items/tools/weapons/build pieces as you progress.
+--   * Drag a slot onto another slot (or right-click / long-press-drag) to reorder/move Hand or any item anywhere.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +15,64 @@ local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ca
 local Icons = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Icons"))
 local ItemInfo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ItemInfo"))
 local ModelPreview = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ModelPreview"))
+local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
+local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
+
+local player = Players.LocalPlayer
+
+local NUMBER_KEYS: { Enum.KeyCode } = {
+	Enum.KeyCode.One,
+	Enum.KeyCode.Two,
+	Enum.KeyCode.Three,
+	Enum.KeyCode.Four,
+	Enum.KeyCode.Five,
+	Enum.KeyCode.Six,
+	Enum.KeyCode.Seven,
+	Enum.KeyCode.Eight,
+	Enum.KeyCode.Nine,
+	Enum.KeyCode.Zero,
+}
+local MAX_NUMBERED_SLOTS = #NUMBER_KEYS
+
+local BASE_SLOT = 60
+local GAP = 6
+local DARK = Color3.fromRGB(25, 25, 31)
+local GOLD = Color3.fromRGB(255, 210, 90)
+
+type Entry = {
+	Id: string, -- "Hand" | "Sack" | "Hook" | "Weapon" | "Rod" | "Axe" | "Gun" | "Food" | "Piece:<Piece>" | "Item:<Name>"
+	Icon: string,
+	Label: string,
+	ModelKey: string?,
+	CountAttr: string?, -- e.g. "Item_Plank", "HandFoodCount", or "SackCount"
+	IsHand: boolean?,
+}
+
+local GUN_LIST = Config.GUNS.List :: { { Name: string, Title: string, Icon: string } }
+local PIECE_BY_ITEM: { [string]: { Piece: string, Icon: string, Label: string } } = {}
+for _, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Icon: string, Label: string } } do
+	PIECE_BY_ITEM[stack.Item] = { Piece = stack.Piece, Icon = stack.Icon, Label = stack.Label }
+end
+
+local function ownedGuns(): { string }
+	local out = {}
+	for _, g in GUN_LIST do
+		local v = player:GetAttribute("Item_" .. g.Name)
+		if typeof(v) == "number" and v >= 1 then
+			table.insert(out, g.Name)
+		end
+	end
+	return out
+end
+
+local function pickGun(): string?
+	local list = ownedGuns()
+	local now = HudBus.GetState("Gun")
+	if typeof(now) == "string" and table.find(list, now) then
+		return now
+	end
+	return list[1]
+end
 
 local function setSlotVisual(iconLbl: TextLabel, modelKey: string?, fallbackIcon: string)
 	local oldVp = iconLbl:FindFirstChild("ModelPreview3D")
@@ -44,72 +96,103 @@ local function setSlotVisual(iconLbl: TextLabel, modelKey: string?, fallbackIcon
 	end
 end
 
-local player = Players.LocalPlayer
+-- Build ordered hotbar entries: starts with Hand, Sack, Net, Butter Knife; auto-fills with picked-up items up to 10 numbered slots (+ Hand).
+local customOrder: { string } = { "Hand", "Sack", "Hook", "Weapon" }
+local knownIds: { [string]: boolean } = { Hand = true, Sack = true, Hook = true, Weapon = true }
 
-type Tool = { Name: string, Icon: string, Label: string, Key: Enum.KeyCode, Needs: string?, Count: boolean? }
-local TOOLS: { Tool } = {
-	-- The Sack (99 Nights' slot 1): tap things to put them in, take them out to throw in the fire/shredder (Carry.client).
-	{ Name = "Sack", Icon = "🎒", Label = "Sack", Key = Enum.KeyCode.Q, Count = true },
-	{ Name = "Hook", Icon = "⚓", Label = "Net", Key = Enum.KeyCode.One }, -- the throw net (tool id stays "Hook")
-	{ Name = "Rod", Icon = "🎣", Label = "Rod", Key = Enum.KeyCode.Three, Needs = "Item_FishingRod" },
-	-- Your weapon is a plain slot named after it (brother A 2026-12-10: "it shouldn't be a fight thing, that should
-	-- only be a button after a weapon is in hand"): pick it, then the big Hit button shows (MobileHud) / click swings.
-	{ Name = "Weapon", Icon = "🍴", Label = "Butter Knife", Key = Enum.KeyCode.Four },
-	-- The Axe (ChopService, Chop.client): chop palms for planks, break into buildings faster. Crafted (3 planks).
-	{ Name = "Axe", Icon = "🪓", Label = "Axe", Key = Enum.KeyCode.Five, Needs = "Item_Axe" },
-	-- Food in your hand (FoodService; brother A 2026-12-11): cooked meals and fish you took out of the backpack. Pick it,
-	-- then click / the big button to eat one. Shows only while you hold food; icon = the food on top.
-	-- (The Food slot, key 0, is added last below, so the bar reads Q 1 2 3 4 5 6 7 8 9 0.)
-	-- The MISSING board is a Backpack thing now (Config.ITEM_SECTIONS): placed with the bag's 🔨, like decorations. Its
-	-- old T slot fought the ping wheel over T.
-}
--- Piece stacks in the "Hand" section (Config.ITEM_SECTIONS): the first takes key 2 (where the Build hammer was), the
--- next ones 6, 7, 8, 9 (3 Rod, 4 weapon, 5 Axe, 0 Food). Every other piece is a Backpack thing placed with the bag's 🔨.
-local PIECE_KEYS = { Enum.KeyCode.Two, Enum.KeyCode.Six, Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine }
-local handStacks = 0
-for _, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string, Icon: string, Label: string } } do
-	if ItemInfo.Section(stack.Item) == "Hand" and PIECE_KEYS[handStacks + 1] then
-		handStacks += 1
-		table.insert(TOOLS, if handStacks == 1 then 3 else #TOOLS + 1, {
-			Name = `Piece:{stack.Piece}`,
-			Icon = stack.Icon,
-			Label = stack.Label,
-			Key = PIECE_KEYS[handStacks],
-			Needs = `Item_{stack.Item}`,
-			Count = true,
-		})
-	end
-end
-table.insert(TOOLS, { Name = "Food", Icon = "🍲", Label = "Food", Key = Enum.KeyCode.Zero, Needs = "HandFoodCount", Count = true })
--- Shooters (Config.GUNS; Gun.client shoots, GunService decides): one slot, key -, shown once you own one. It shows the
--- shooter you hold (HudBus state "Gun"); tap it again for your next shooter, after the last one it goes away.
-table.insert(TOOLS, { Name = "Gun", Icon = "🔱", Label = "Shooter", Key = Config.GUNS.Key })
-local GUN_LIST = Config.GUNS.List :: { { Name: string, Title: string, Icon: string } }
-local function ownedGuns(): { string }
-	local out = {}
-	for _, g in GUN_LIST do
-		local v = player:GetAttribute("Item_" .. g.Name)
-		if typeof(v) == "number" and v >= 1 then
-			table.insert(out, g.Name)
+local function buildAvailableMap(): { [string]: Entry }
+	local map: { [string]: Entry } = {}
+	map.Hand = { Id = "Hand", Icon = "✋", Label = "Hand", IsHand = true }
+	map.Sack = { Id = "Sack", Icon = "🎒", Label = "Sack", CountAttr = "SackCount" }
+	map.Hook = { Id = "Hook", Icon = "⚓", Label = "Net", ModelKey = "Net" }
+
+	local wName = player:GetAttribute("Weapon")
+	local wIcon, wTitle = "🍴", "Butter Knife"
+	for _, w in Config.GEAR_WEAPONS :: { any } do
+		if w.Name == wName or (wName == nil and w.Starter) then
+			wIcon, wTitle = w.Icon, if w.Name == "ButterKnife" then "Butter Knife" else w.Name
 		end
 	end
-	return out
-end
--- The shooter you hold: the one picked before if you still have it, else your first.
-local function pickGun(): string?
-	local list = ownedGuns()
-	local now = HudBus.GetState("Gun")
-	if typeof(now) == "string" and table.find(list, now) then
-		return now
+	map.Weapon = {
+		Id = "Weapon",
+		Icon = wIcon,
+		Label = wTitle,
+		ModelKey = if typeof(wName) == "string" then wName else nil,
+	}
+
+	if ((player:GetAttribute("Item_FishingRod") :: number?) or 0) >= 1 then
+		map.Rod = { Id = "Rod", Icon = "🎣", Label = "Rod", ModelKey = "FishingRod", CountAttr = "Item_FishingRod" }
 	end
-	return list[1]
+	if ((player:GetAttribute("Item_Axe") :: number?) or 0) >= 1 then
+		map.Axe = { Id = "Axe", Icon = "🪓", Label = "Axe", ModelKey = "Axe", CountAttr = "Item_Axe" }
+	end
+	if #ownedGuns() > 0 then
+		local gName = pickGun()
+		local gIcon, gTitle = "🔱", "Shooter"
+		for _, g in GUN_LIST do
+			if g.Name == gName then
+				gIcon, gTitle = g.Icon, g.Title
+			end
+		end
+		map.Gun = { Id = "Gun", Icon = gIcon, Label = gTitle, ModelKey = gName }
+	end
+	if ((player:GetAttribute("HandFoodCount") :: number?) or 0) >= 1 then
+		local fItem = player:GetAttribute("HandFood")
+		local fInfo = if typeof(fItem) == "string" then ItemInfo.Get(fItem) else nil
+		map.Food = {
+			Id = "Food",
+			Icon = if fInfo then fInfo.Icon else "🍲",
+			Label = if fInfo then fInfo.Title else "Food",
+			CountAttr = "HandFoodCount",
+		}
+	end
+
+	-- Auto-fill picked up build pieces and backpack items in deterministic order
+	local itemAttrs: { string } = {}
+	for attrName, attrVal in player:GetAttributes() do
+		if attrName:sub(1, 5) == "Item_" and typeof(attrVal) == "number" and attrVal >= 1 then
+			local itemName = attrName:sub(6)
+			-- Skip items already represented by dedicated core slots or worn/hidden packs
+			if itemName ~= "FishingRod" and itemName ~= "Axe" and itemName ~= "Coins" then
+				local isGun = false
+				for _, g in GUN_LIST do
+					if g.Name == itemName then
+						isGun = true
+						break
+					end
+				end
+				if not isGun then
+					table.insert(itemAttrs, itemName)
+				end
+			end
+		end
+	end
+	table.sort(itemAttrs)
+	for _, itemName in itemAttrs do
+		local stack = PIECE_BY_ITEM[itemName]
+		if stack then
+			local id = `Piece:{stack.Piece}`
+			map[id] = {
+				Id = id,
+				Icon = stack.Icon,
+				Label = stack.Label,
+				ModelKey = stack.Piece,
+				CountAttr = "Item_" .. itemName,
+			}
+		else
+			local info = ItemInfo.Get(itemName)
+			local id = "Item:" .. itemName
+			map[id] = {
+				Id = id,
+				Icon = info.Icon,
+				Label = info.Title,
+				ModelKey = if ModelPreview.Has(itemName) then itemName else nil,
+				CountAttr = "Item_" .. itemName,
+			}
+		end
+	end
+	return map
 end
-local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
-local KeyHint = require(script.Parent:WaitForChild("KeyHint"))
-local SLOT = 64
-local GAP = 8
-local DARK = Color3.fromRGB(25, 25, 31)
-local GOLD = Color3.fromRGB(255, 210, 90)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Toolbar"
@@ -121,82 +204,56 @@ local bar = Instance.new("Frame")
 bar.Name = "Hotbar"
 bar.AnchorPoint = Vector2.new(0.5, 1)
 bar.Position = UDim2.new(0.5, 0, 1, -12)
-bar.Size = UDim2.fromOffset((#TOOLS + 1) * SLOT + #TOOLS * GAP, SLOT) -- + the ✋ empty-hand slot
+bar.Size = UDim2.fromOffset(4 * BASE_SLOT + 3 * GAP, BASE_SLOT)
 bar.BackgroundTransparency = 1
 bar.Parent = gui
+
 local list = Instance.new("UIListLayout")
 list.FillDirection = Enum.FillDirection.Horizontal
 list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+list.VerticalAlignment = Enum.VerticalAlignment.Bottom
 list.Padding = UDim.new(0, GAP)
 list.SortOrder = Enum.SortOrder.LayoutOrder
 list.Parent = bar
 
--- Controller: the bumper pictures at the bar's two ends (L1 = last tool, R1 = next tool; PadMap.NORMAL). Hidden on
--- PC and phones, and then the list skips them.
+-- Controller bumper hints
 for _, end_ in { { Pad = Enum.KeyCode.ButtonL1, Order = -1 }, { Pad = Enum.KeyCode.ButtonR1, Order = 1000 } } do
 	local f = KeyHint.Chip(bar, nil, end_.Pad, 36, 14).Frame
-	f.Size = UDim2.fromOffset(36, SLOT)
+	f.Size = UDim2.fromOffset(36, BASE_SLOT)
 	f.LayoutOrder = end_.Order
 end
 
-type Slot = { tool: Tool, button: TextButton, stroke: UIStroke, count: TextLabel? }
-local slots: { Slot } = {}
-
-local function owned(tool: Tool): boolean
-	if tool.Name == "Gun" then
-		return #ownedGuns() > 0
+local function onDock(): boolean
+	local v = player:GetAttribute("InLobby")
+	if v == nil then
+		return Config.LOBBY.Enabled == true
 	end
-	if not tool.Needs then
-		return true
-	end
-	local v = player:GetAttribute(tool.Needs)
-	return typeof(v) == "number" and v >= 1
+	return v == true
 end
 
-local function refresh()
-	local current = HudBus.GetState("Tool")
-	for i, slot in slots do
-		local has = owned(slot.tool)
-		slot.button.Visible = has
-		if slot.count and slot.tool.Needs then
-			local n = player:GetAttribute(slot.tool.Needs)
-			slot.count.Text = `×{if typeof(n) == "number" then n else 0}`
-		elseif slot.count and slot.tool.Name == "Sack" then
-			local n = player:GetAttribute("SackCount")
-			slot.count.Text = `{if typeof(n) == "number" then n else 0}/{(player:GetAttribute("SackMax") :: number?) or Config.SACK_SIZE}`
-		end
-		local on = current == slot.tool.Name
-		-- See-through dark slots (brother A 2026-12-10, screenshots of the hits: "none of the UI has backgrounds"):
-		-- the outlined picture does the talking; the one in your hand gets a gold ring and stands taller.
-		slot.button.BackgroundColor3 = if on then Color3.fromRGB(255, 200, 60) else Color3.fromRGB(10, 12, 20)
-		slot.button.BackgroundTransparency = if on then 0.55 else 0.7
-		slot.stroke.Color = if on then Color3.fromRGB(255, 210, 70) else Color3.new(1, 1, 1)
-		slot.stroke.Transparency = if on then 0 else 0.75
-		slot.stroke.Thickness = if on then 4 else 2
-		if slot.tool.Name == "Weapon" and not on and HudBus.GetState("EnemyNear") == true then
-			slot.stroke.Color = Color3.fromRGB(255, 70, 60) -- an enemy is near: pick me
-			slot.stroke.Transparency = 0
-			slot.stroke.Thickness = 4
-		end
-		slot.button.Size = UDim2.fromOffset(SLOT, if on then SLOT + 8 else SLOT)
-	end
+local function updateVisibility()
+	local blocked = onDock() or player:GetAttribute("PanelOpen") == true or player:GetAttribute("InCutscene") ~= nil
+	gui.Enabled = not blocked
 end
 
-local function selectTool(name: string?)
-	if name ~= nil and not CanAct.Check(player) then
-		return -- down or dead: no tool switching
+local function selectEntry(id: string)
+	if id == "Hand" then
+		HudBus.SetState("Tool", nil)
+		return
 	end
-	if name == "Gun" then
-		local list = ownedGuns()
+	if not CanAct.Check(player) then
+		return
+	end
+	if id == "Gun" then
+		local glist = ownedGuns()
 		local now = pickGun()
 		if HudBus.GetState("Tool") == "Gun" then
-			-- the Gun slot again: your next shooter; after the last one, put away (and start from the first next time)
-			local i = (now and table.find(list, now)) or #list
-			if i < #list then
-				HudBus.SetState("Gun", list[i + 1])
+			local i = (now and table.find(glist, now)) or #glist
+			if i < #glist then
+				HudBus.SetState("Gun", glist[i + 1])
 				return
 			end
-			HudBus.SetState("Gun", list[1])
+			HudBus.SetState("Gun", glist[1])
 			HudBus.SetState("Tool", nil)
 			return
 		end
@@ -204,162 +261,267 @@ local function selectTool(name: string?)
 		HudBus.SetState("Tool", "Gun")
 		return
 	end
-	if HudBus.GetState("Tool") == name then
-		name = nil -- the same tool again puts it away
+	if HudBus.GetState("Tool") == id then
+		HudBus.SetState("Tool", nil)
+	else
+		HudBus.SetState("Tool", id)
 	end
-	HudBus.SetState("Tool", name)
 end
 
--- ✋ Empty hand: first in the bar; gold while your hands are empty, a tap puts the tool away.
-local handButton = Instance.new("TextButton")
-handButton.Name = "EmptyHand"
-handButton.LayoutOrder = 0
-handButton.Size = UDim2.fromOffset(SLOT, SLOT)
-handButton.Text = ""
-handButton.Parent = bar
-do
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, 14)
-	c.Parent = handButton
-end
-local handStroke = UiTheme.Outline(handButton, UiTheme.INK, 3)
-UiTheme.Pressable(handButton)
-do
-	local icon = Instance.new("TextLabel")
-	icon.Name = "Icon"
-	icon.BackgroundTransparency = 1
-	icon.Size = UDim2.new(1, 0, 0.62, 0)
-	icon.Position = UDim2.fromOffset(0, 4)
-	icon.TextScaled = true
-	icon.Font = Enum.Font.GothamBold
-	icon.Text = "✋"
-	icon.Parent = handButton
-	local word = Instance.new("TextLabel")
-	word.BackgroundTransparency = 1
-	word.AnchorPoint = Vector2.new(0, 1)
-	word.Position = UDim2.new(0, 0, 1, -3)
-	word.Size = UDim2.new(1, 0, 0, 16)
-	word.Text = "Hand"
-	word.Parent = handButton
-	UiTheme.Word(word, 15)
-end
-handButton.Activated:Connect(function()
-	HudBus.SetState("Tool", nil)
-end)
-local function refreshHand()
-	local empty = HudBus.GetState("Tool") == nil
-	handButton.BackgroundColor3 = if empty then Color3.fromRGB(255, 200, 60) else Color3.fromRGB(10, 12, 20)
-	handButton.BackgroundTransparency = if empty then 0.55 else 0.7
-	handStroke.Color = if empty then Color3.fromRGB(255, 210, 70) else Color3.new(1, 1, 1)
-	handStroke.Transparency = if empty then 0 else 0.75
-	handStroke.Thickness = if empty then 4 else 2
-	handButton.Size = UDim2.fromOffset(SLOT, if empty then SLOT + 8 else SLOT)
-end
-refreshHand()
+type RenderedSlot = {
+	id: string,
+	keyCode: Enum.KeyCode?,
+	button: TextButton,
+	stroke: UIStroke,
+	orderIndex: number,
+}
+local rendered: { RenderedSlot } = {}
 
-for i, tool in TOOLS do
-	local button = Instance.new("TextButton")
-	button.Name = tool.Name
-	button.LayoutOrder = i
-	button.Size = UDim2.fromOffset(SLOT, SLOT)
-	button.BackgroundColor3 = DARK
-	button.AutoButtonColor = true
-	button.Text = ""
-	button.Parent = bar
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, 12)
-	c.Parent = button
-	local stroke = UiTheme.Outline(button, UiTheme.INK, 3)
-	UiTheme.Pressable(button)
-	c.CornerRadius = UDim.new(0, 14)
-	local icon = Instance.new("TextLabel")
-	icon.Name = "Icon"
-	icon.BackgroundTransparency = 1
-	icon.Size = UDim2.new(1, 0, 0.62, 0)
-	icon.Position = UDim2.fromOffset(0, 4)
-	icon.TextScaled = true
-	icon.Font = Enum.Font.GothamBold
-	icon.Parent = button
-	local initKey: string? = if tool.Name == "Hook" then "Net"
-		elseif tool.Name == "Rod" then "FishingRod"
-		elseif tool.Name == "Axe" then "Axe"
-		elseif tool.Name:sub(1, 6) == "Piece:" then tool.Name:sub(7)
-		else nil
-	setSlotVisual(icon, initKey, tool.Icon)
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.AnchorPoint = Vector2.new(0, 1)
-	label.Position = UDim2.new(0, 0, 1, -3)
-	label.Size = UDim2.new(1, 0, 0, 16)
-	label.Name = "Word"
-	label.Text = tool.Label
-	label.Parent = button
-	UiTheme.Word(label, 15)
-	label.TextScaled = true -- a long name ("Butter Knife") shrinks to fit; short ones stay 15
-	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize = 15
-	cap.Parent = label
-	-- The number key in the corner on PC only: a controller steps through the slots with the bumpers (their pictures sit
-	-- at the bar's ends), a phone taps the slot (KeyHint).
-	KeyHint.Chip(button, tool.Key, nil, 14, 12).Frame.Position = UDim2.fromOffset(4, 1)
-	button.Activated:Connect(function()
-		selectTool(tool.Name)
-	end)
-	-- Stack count, top right ("×6"): one stack per piece type, like the hits' hotbars.
-	local count: TextLabel? = nil
-	if tool.Count then
-		local c = Instance.new("TextLabel")
-		c.Name = "Count"
-		c.BackgroundTransparency = 1
-		c.AnchorPoint = Vector2.new(1, 0)
-		c.Position = UDim2.new(1, -4, 0, 2)
-		c.Size = UDim2.fromOffset(30, 14)
-		c.TextXAlignment = Enum.TextXAlignment.Right
-		c.Text = ""
+local function slotSizePx(): number
+	local cam = workspace.CurrentCamera
+	local vw = if cam then cam.ViewportSize.X else 1280
+	local count = math.max(1, #rendered)
+	local maxW = vw - 24
+	local fit = math.floor((maxW - (count - 1) * GAP) / count)
+	return math.clamp(fit, 42, BASE_SLOT)
+end
+
+local function swapOrder(idA: string, idB: string)
+	if idA == idB then
+		return
+	end
+	local ia = table.find(customOrder, idA)
+	local ib = table.find(customOrder, idB)
+	if ia and ib then
+		customOrder[ia], customOrder[ib] = customOrder[ib], customOrder[ia]
+	end
+end
+
+local rebuildPending = false
+local function rebuildBar()
+	rebuildPending = false
+	for _, s in rendered do
+		s.button:Destroy()
+	end
+	table.clear(rendered)
+
+	local avail = buildAvailableMap()
+	-- Prune missing items (except core starters) & append newly picked up items up to 10 numbered slots (+ Hand)
+	local numberedCount = 0
+	local nextOrder: { string } = {}
+	for _, id in customOrder do
+		if avail[id] then
+			if id == "Hand" then
+				table.insert(nextOrder, id)
+			elseif numberedCount < MAX_NUMBERED_SLOTS then
+				numberedCount += 1
+				table.insert(nextOrder, id)
+			end
+		else
+			knownIds[id] = nil
+		end
+	end
+	-- Add any newly gained items that aren't in customOrder yet
+	local newIds: { string } = {}
+	for id in avail do
+		if not knownIds[id] then
+			table.insert(newIds, id)
+		end
+	end
+	table.sort(newIds)
+	for _, id in newIds do
+		if numberedCount < MAX_NUMBERED_SLOTS then
+			numberedCount += 1
+			knownIds[id] = true
+			table.insert(nextOrder, id)
+		end
+	end
+	customOrder = nextOrder
+
+	local slotPx = math.clamp(
+		math.floor(((if workspace.CurrentCamera then workspace.CurrentCamera.ViewportSize.X else 1280) - 24 - (#customOrder - 1) * GAP) / math.max(1, #customOrder)),
+		42,
+		BASE_SLOT
+	)
+	bar.Size = UDim2.fromOffset(#customOrder * slotPx + math.max(0, #customOrder - 1) * GAP, slotPx + 10)
+
+	local keyCursor = 0
+	local current = HudBus.GetState("Tool")
+	for idx, id in customOrder do
+		local entry = avail[id]
+		local keyCode: Enum.KeyCode? = nil
+		if not entry.IsHand then
+			keyCursor += 1
+			keyCode = NUMBER_KEYS[keyCursor]
+		end
+
+		local button = Instance.new("TextButton")
+		button.Name = id
+		button.LayoutOrder = idx
+		button.BackgroundColor3 = DARK
+		button.AutoButtonColor = true
+		button.Text = ""
+		button.Parent = bar
+
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 12)
 		c.Parent = button
-		UiTheme.Text(c, 14)
-		c.TextColor3 = GOLD
-		count = c
+		local stroke = UiTheme.Outline(button, UiTheme.INK, 3)
+		UiTheme.Pressable(button)
+
+		local icon = Instance.new("TextLabel")
+		icon.Name = "Icon"
+		icon.BackgroundTransparency = 1
+		icon.Size = UDim2.new(1, 0, 0.62, 0)
+		icon.Position = UDim2.fromOffset(0, 4)
+		icon.TextScaled = true
+		icon.Font = Enum.Font.GothamBold
+		icon.Parent = button
+		setSlotVisual(icon, entry.ModelKey, entry.Icon)
+
+		local label = Instance.new("TextLabel")
+		label.Name = "Word"
+		label.BackgroundTransparency = 1
+		label.AnchorPoint = Vector2.new(0, 1)
+		label.Position = UDim2.new(0, 0, 1, -2)
+		label.Size = UDim2.new(1, -4, 0, 15)
+		label.Position = UDim2.new(0, 2, 1, -2)
+		label.Text = entry.Label
+		label.Parent = button
+		UiTheme.Word(label, 14)
+		label.TextScaled = true
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 14
+		cap.Parent = label
+
+		if keyCode then
+			KeyHint.Chip(button, keyCode, nil, 14, 11).Frame.Position = UDim2.fromOffset(3, 1)
+		end
+
+		if entry.CountAttr then
+			local countLbl = Instance.new("TextLabel")
+			countLbl.Name = "Count"
+			countLbl.BackgroundTransparency = 1
+			countLbl.AnchorPoint = Vector2.new(1, 0)
+			countLbl.Position = UDim2.new(1, -4, 0, 2)
+			countLbl.Size = UDim2.fromOffset(32, 14)
+			countLbl.TextXAlignment = Enum.TextXAlignment.Right
+			if entry.CountAttr == "SackCount" then
+				local n = player:GetAttribute("SackCount")
+				countLbl.Text = `{if typeof(n) == "number" then n else 0}/{(player:GetAttribute("SackMax") :: number?) or Config.SACK_SIZE}`
+			else
+				local n = player:GetAttribute(entry.CountAttr)
+				countLbl.Text = `×{if typeof(n) == "number" then n else 0}`
+			end
+			countLbl.Parent = button
+			UiTheme.Text(countLbl, 13)
+			countLbl.TextColor3 = GOLD
+		end
+
+		local on = if entry.IsHand then current == nil else current == id
+		button.BackgroundColor3 = if on then Color3.fromRGB(255, 200, 60) else Color3.fromRGB(10, 12, 20)
+		button.BackgroundTransparency = if on then 0.55 else 0.7
+		stroke.Color = if on then Color3.fromRGB(255, 210, 70) else Color3.new(1, 1, 1)
+		stroke.Transparency = if on then 0 else 0.75
+		stroke.Thickness = if on then 4 else 2
+		if id == "Weapon" and not on and HudBus.GetState("EnemyNear") == true then
+			stroke.Color = Color3.fromRGB(255, 70, 60)
+			stroke.Transparency = 0
+			stroke.Thickness = 4
+		end
+		button.Size = UDim2.fromOffset(slotPx, if on then slotPx + 6 else slotPx)
+
+		-- Drag horizontally across another slot to reorder (lets players put Hand or any item anywhere)
+		local dragStartPos: Vector2? = nil
+		local didDrag = false
+		button.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragStartPos = Vector2.new(input.Position.X, input.Position.Y)
+				didDrag = false
+			end
+		end)
+		button.InputChanged:Connect(function(input)
+			if dragStartPos and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				if (Vector2.new(input.Position.X, input.Position.Y) - dragStartPos).Magnitude > 18 then
+					didDrag = true
+				end
+			end
+		end)
+		button.InputEnded:Connect(function(input)
+			if dragStartPos and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+				local endPos = Vector2.new(input.Position.X, input.Position.Y)
+				if didDrag then
+					for _, other in rendered do
+						if other.id ~= id then
+							local p = other.button.AbsolutePosition
+							local sz = other.button.AbsoluteSize
+							if endPos.X >= p.X and endPos.X <= p.X + sz.X and endPos.Y >= p.Y - 20 and endPos.Y <= p.Y + sz.Y + 20 then
+								swapOrder(id, other.id)
+								rebuildBar()
+								break
+							end
+						end
+					end
+				end
+				dragStartPos = nil
+			end
+		end)
+		button.Activated:Connect(function()
+			if not didDrag then
+				selectEntry(id)
+			end
+			didDrag = false
+		end)
+
+		table.insert(rendered, { id = id, keyCode = keyCode, button = button, stroke = stroke, orderIndex = idx })
 	end
-	table.insert(slots, { tool = tool, button = button, stroke = stroke, count = count })
+end
+
+local function scheduleRebuild()
+	if not rebuildPending then
+		rebuildPending = true
+		task.defer(rebuildBar)
+	end
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
+	if processed or not gui.Enabled then
 		return
 	end
-	for _, tool in TOOLS do
-		if input.KeyCode == tool.Key and owned(tool) then
-			selectTool(tool.Name)
+	for _, slot in rendered do
+		if slot.keyCode and input.KeyCode == slot.keyCode then
+			selectEntry(slot.id)
 			return
 		end
 	end
 end)
 
--- Controllers (Gamepad.client): the bumpers step through ✋ empty hand and the tools you have.
-local HAND = "" -- empty hand in the cycle
 local function cycle(step: number)
-	local list: { string } = { HAND }
-	for _, tool in TOOLS do
-		if tool.Name == "Gun" then
+	local ids: { string } = {}
+	for _, slot in rendered do
+		if slot.id == "Gun" then
 			for _, g in ownedGuns() do
-				table.insert(list, "Gun|" .. g) -- each shooter is its own stop on the bumpers
+				table.insert(ids, "Gun|" .. g)
 			end
-		elseif owned(tool) then
-			table.insert(list, tool.Name)
+		else
+			table.insert(ids, slot.id)
 		end
 	end
-	local now = HudBus.GetState("Tool")
-	if now == "Gun" then
-		now = "Gun|" .. tostring(HudBus.GetState("Gun"))
+	if #ids == 0 then
+		return
 	end
-	local i = table.find(list, if typeof(now) == "string" then now else HAND) or 1
-	local pick = list[(i - 1 + step) % #list + 1]
+	local now = HudBus.GetState("Tool")
+	local curKey = if now == nil then "Hand" elseif now == "Gun" then "Gun|" .. tostring(HudBus.GetState("Gun")) else tostring(now)
+	local i = table.find(ids, curKey) or 1
+	local pick = ids[(i - 1 + step) % #ids + 1]
 	if pick:sub(1, 4) == "Gun|" then
 		HudBus.SetState("Gun", pick:sub(5))
-		pick = "Gun"
+		HudBus.SetState("Tool", "Gun")
+	elseif pick == "Hand" then
+		HudBus.SetState("Tool", nil)
+	else
+		HudBus.SetState("Tool", pick)
 	end
-	HudBus.SetState("Tool", if pick == HAND then nil else pick)
 end
 HudBus.RegisterAction("ToolNext", function(down: boolean)
 	if down then
@@ -372,125 +534,46 @@ HudBus.RegisterAction("ToolPrev", function(down: boolean)
 	end
 end)
 
--- The Gun slot shows the shooter you hold (or your first one).
-local function gunIcon()
-	local name = pickGun()
-	for _, g in GUN_LIST do
-		if g.Name == name then
-			for _, slot in slots do
-				if slot.tool.Name == "Gun" then
-					setSlotVisual(slot.button:FindFirstChild("Icon") :: TextLabel, g.Name, g.Icon)
-					local word = slot.button:FindFirstChild("Word") :: TextLabel?
-					if word then
-						word.Text = g.Title
-					end
-				end
-			end
-		end
-	end
-end
-
 HudBus.StateChanged:Connect(function(key: string)
-	if key == "Tool" or key == "EnemyNear" then
-		refresh()
-		refreshHand()
-	elseif key == "Gun" then
-		gunIcon()
+	if key == "Tool" or key == "EnemyNear" or key == "Gun" then
+		scheduleRebuild()
 	end
 end)
--- The Fight button shows the weapon you have now (its own picture or emoji; the starter spear is the trident).
-local function weaponIcon()
-	local name = player:GetAttribute("Weapon")
-	local icon, title = "🍴", "Butter Knife"
-	for _, w in Config.GEAR_WEAPONS :: { any } do
-		if w.Name == name or (name == nil and w.Starter) then
-			icon, title = w.Icon, if w.Name == "ButterKnife" then "Butter Knife" else w.Name
-		end
-	end
-	for _, slot in slots do
-		if slot.tool.Name == "Weapon" then
-			local wKey = if typeof(name) == "string" then name else nil
-			setSlotVisual(slot.button:FindFirstChild("Icon") :: TextLabel, wKey, icon)
-			local word = slot.button:FindFirstChild("Word") :: TextLabel?
-			if word then
-				word.Text = title
-			end
-		end
-	end
-end
-weaponIcon()
-
--- The Food slot shows the food on top of your hand.
-local function foodIcon()
-	local item = player:GetAttribute("HandFood")
-	for _, slot in slots do
-		if slot.tool.Name == "Food" and typeof(item) == "string" then
-			local info = ItemInfo.Get(item)
-			Icons.Put(slot.button:FindFirstChild("Icon") :: TextLabel, info.Icon, 0)
-			local word = slot.button:FindFirstChild("Word") :: TextLabel?
-			if word then
-				word.Text = info.Title
-			end
-		end
-	end
-end
-foodIcon()
-gunIcon()
 
 player.AttributeChanged:Connect(function(attribute)
-	if attribute == "Weapon" then
-		weaponIcon()
+	if attribute == "InLobby" or attribute == "PanelOpen" or attribute == "InCutscene" then
+		updateVisibility()
 		return
 	end
-	if attribute == "HandFood" then
-		foodIcon()
-		return
-	end
-	-- A piece picked from the backpack's 🔨 Place (no hotbar slot): when the last one is down, back to the net.
-	local tool = HudBus.GetState("Tool")
-	if typeof(tool) == "string" and tool:sub(1, 6) == "Piece:" and attribute:sub(1, 5) == "Item_" then
-		for _, stack in Config.BUILD_PIECE_STACKS :: { { Piece: string, Item: string } } do
-			if tool == `Piece:{stack.Piece}` and attribute == `Item_{stack.Item}` and ((player:GetAttribute(attribute) :: number?) or 0) < 1 then
-				HudBus.SetState("Tool", "Hook")
-			end
-		end
-	end
-	if attribute == "SackCount" then
-		refresh()
+	if attribute == "Weapon" or attribute == "HandFood" or attribute == "HandFoodCount" or attribute == "SackCount" or attribute == "SackMax" then
+		scheduleRebuild()
 		return
 	end
 	if attribute:sub(1, 5) == "Item_" then
-		for _, g in GUN_LIST do
-			if attribute == "Item_" .. g.Name then
-				-- a shooter found / crafted / lost: the slot shows, hides or changes picture
-				if HudBus.GetState("Tool") == "Gun" and #ownedGuns() == 0 then
-					HudBus.SetState("Tool", "Hook")
-				elseif HudBus.GetState("Gun") ~= pickGun() then
-					HudBus.SetState("Gun", pickGun())
-				end
-				gunIcon()
-				refresh()
-				return
-			end
-		end
-	end
-	for _, tool in TOOLS do
-		if tool.Needs == attribute then
-			-- Ran out of what you hold (rod gone, last Floor placed): back to the hook.
-			if HudBus.GetState("Tool") == tool.Name and not owned(tool) then
+		local tool = HudBus.GetState("Tool")
+		if typeof(tool) == "string" then
+			if tool == "Item:" .. attribute:sub(6) and ((player:GetAttribute(attribute) :: number?) or 0) < 1 then
 				HudBus.SetState("Tool", "Hook")
+			elseif tool:sub(1, 6) == "Piece:" then
+				local st = PIECE_BY_ITEM[attribute:sub(6)]
+				if st and tool == `Piece:{st.Piece}` and ((player:GetAttribute(attribute) :: number?) or 0) < 1 then
+					HudBus.SetState("Tool", "Hook")
+				end
 			end
-			refresh()
-			return
 		end
+		scheduleRebuild()
 	end
 end)
 
--- New players start holding the hook: the first thing to do is catch planks.
-HudBus.SetState("Tool", "Hook")
-refresh()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(scheduleRebuild)
+end
 
--- Going down: the tool goes away (nothing in your hands until you are back up).
+-- Start with Net selected (or Hand); hidden while in Lobby
+HudBus.SetState("Tool", "Hook")
+updateVisibility()
+rebuildBar()
+
 player:GetAttributeChangedSignal("Downed"):Connect(function()
 	if player:GetAttribute("Downed") ~= nil and HudBus.GetState("Tool") ~= nil then
 		HudBus.SetState("Tool", nil)

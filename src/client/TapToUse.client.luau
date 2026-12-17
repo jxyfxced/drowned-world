@@ -50,7 +50,7 @@ UserInputService.TouchTapInWorld:Connect(function(pos: Vector2, processed: boole
 	if processed then
 		return
 	end
-	local prompt = TapTarget.PromptAt(pos)
+	local prompt = TapTarget.PromptAt(pos) or showing
 	if prompt and prompt ~= showing then
 		local holder = prompt.Parent
 		local at = if holder and holder:IsA("BasePart") then holder.Position
@@ -58,7 +58,8 @@ UserInputService.TouchTapInWorld:Connect(function(pos: Vector2, processed: boole
 			else nil
 		local char = Players.LocalPlayer.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not (at and root and (at - root.Position).Magnitude <= UI.TapReach) then
+		local maxDist = math.max(UI.TapReach, prompt.MaxActivationDistance)
+		if not (at and root and (at - root.Position).Magnitude <= maxDist) then
 			return
 		end
 	end
