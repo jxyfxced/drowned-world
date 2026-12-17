@@ -1419,4 +1419,235 @@ Sets.Add("OriginSpecX", function(c: any)
 	snd(c, m[4] + 1.0, "Glass", 1)
 end)
 
+-- Radiation Santa (Frostbite Cove Snow Biome, story.md + SantaBossService) -----------------------------------------------
+-- 1 Santa tiptoes into a warm Christmas Eve living room with a sack of presents toward the lit tree & fireplace
+-- 2 Deepwell pipe bursts beneath the floor, flooding the room & presents with neon green radiation; camera shakes
+-- 3 Santa swells into towering Radiation Santa with frost beard, goggles & glowing nuclear reactor sack; window shatters
+-- 4 Reveal atop the icy Frostbite Cove ridge in swirling snow
+Sets.Add("OriginSanta", function(c: any)
+	begin(c)
+	local m = c.marks
+	local cc = mood(c, C3(255, 224, 192), 0.04, 0.12, 0.08)
+	local RAD = C3(90, 255, 120)
+	local ICE = C3(185, 238, 255)
+	local Assets = ReplicatedStorage:FindFirstChild("Assets")
+
+	local function spawnAsset(assetName: string, assetId: number, cf: CFrame, targetH: number, colFn: ((Model) -> ())?): Model?
+		local src: Instance? = Assets and Assets:FindFirstChild(assetName)
+		if not src then
+			local InsertService = game:GetService("InsertService")
+			local ok, loaded = pcall(function()
+				return InsertService:LoadAsset(assetId)
+			end)
+			if ok and loaded then
+				src = loaded:FindFirstChildWhichIsA("Model", true)
+				if not src then
+					src = loaded
+				end
+			end
+		end
+		if not (src and src:IsA("Model")) then
+			return nil
+		end
+		local clone = src:Clone()
+		for _, p in clone:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+			end
+		end
+		local _, sz = clone:GetBoundingBox()
+		if sz.Y > 0.1 then
+			clone:ScaleTo(targetH / sz.Y)
+		end
+		clone:PivotTo(cf)
+		clone.Parent = c.folder
+		if colFn then
+			colFn(clone)
+		end
+		return clone
+	end
+
+	-- 1..3 Living room interior stage at (0, 0, 0)
+	room(c, 28, 14, 24, 0, 0, C3(228, 212, 186), Enum.Material.WoodPlanks)
+	P(c, V(28, 0.4, 24), 0, -0.2, 0, C3(124, 78, 44), Enum.Material.WoodPlanks) -- warm hardwood floor
+	P(c, V(11, 0.08, 8), 1, 0.04, -5, C3(164, 34, 42), Enum.Material.Fabric) -- festive crimson rug
+	-- Stone hearth fireplace on back wall (z = -11)
+	P(c, V(7.5, 6.2, 2.2), -2, 3.1, -11, C3(126, 118, 112), Enum.Material.Cobblestone)
+	P(c, V(8.4, 0.6, 2.6), -2, 6.3, -10.8, C3(110, 68, 38), Enum.Material.Wood) -- wooden mantle
+	local hearth = P(c, V(3.6, 3.2, 1.0), -2, 1.6, -10.2, C3(28, 22, 20), Enum.Material.Slate)
+	local fireGlow = P(c, V(2.2, 1.4, 0.6), -2, 0.9, -10.0, C3(255, 140, 40), Enum.Material.Neon)
+	local fireLight = glow(fireGlow, C3(255, 155, 65), 26, 2.6)
+	K.after(c, 0.1, function()
+		local fireFx = Instance.new("Fire")
+		fireFx.Size = 4.5
+		fireFx.Heat = 6
+		fireFx.Parent = hearth
+	end)
+	-- Three hung stockings along the mantle
+	for idx, sx in { -4.4, -2.0, 0.4 } do
+		local scol = if idx == 2 then C3(44, 155, 68) else C3(205, 38, 42)
+		P(c, V(0.8, 1.6, 0.35), sx, 5.1, -9.6, scol, Enum.Material.Fabric)
+		P(c, V(0.9, 0.35, 0.45), sx, 5.9, -9.6, C3(245, 245, 250), Enum.Material.Fabric)
+	end
+	-- Decorated Christmas tree at (6.5, 0, -7)
+	P(c, V(1.1, 2.2, 1.1), 6.5, 1.1, -7.0, C3(102, 66, 40), Enum.Material.Wood)
+	local bulbCols = { C3(255, 60, 60), C3(255, 215, 60), C3(80, 235, 255), C3(90, 245, 110) }
+	for tier = 1, 4 do
+		local w = 5.4 - tier * 1.05
+		local y = 2.1 + (tier - 1) * 1.65
+		P(c, V(w, 1.6, w), 6.5, y, -7.0, C3(28, 118, 52), Enum.Material.Grass)
+		for cornerIdx = 1, 4 do
+			local ang = math.rad(cornerIdx * 90 + tier * 25)
+			P(c, V(0.36, 0.36, 0.36), 6.5 + math.cos(ang) * w * 0.48, y, -7.0 + math.sin(ang) * w * 0.48, bulbCols[(cornerIdx + tier) % #bulbCols + 1], Enum.Material.Neon, nil, Enum.PartType.Ball)
+		end
+	end
+	local star = P(c, V(0.95, 0.95, 0.3), 6.5, 8.6, -7.0, C3(255, 224, 64), Enum.Material.Neon, V(0, 0, 45))
+	glow(star, C3(255, 220, 90), 16, 1.5)
+	-- Presents under the tree (mutate in Shot 2/3!)
+	local gifts: { Part } = {}
+	local giftSpecs = {
+		{ V(1.4, 1.1, 1.4), 5.0, 0.55, -5.2, C3(215, 45, 45) },
+		{ V(1.1, 1.5, 1.1), 7.8, 0.75, -4.8, C3(55, 155, 235) },
+		{ V(1.6, 0.9, 1.2), 6.2, 0.45, -4.2, C3(245, 190, 50) },
+	}
+	for _, g in giftSpecs do
+		local gp = P(c, g[1], g[2], g[3], g[4], g[5], Enum.Material.SmoothPlastic)
+		table.insert(gifts, gp)
+	end
+	-- Cozy milk & cookies table at (-4.2, 0, -2.5)
+	P(c, V(3.0, 1.5, 2.2), -4.2, 0.75, -2.5, C3(118, 74, 42), Enum.Material.Wood)
+	P(c, V(1.1, 0.12, 1.1), -3.8, 1.56, -2.5, C3(245, 245, 248), Enum.Material.SmoothPlastic, nil, Enum.PartType.Cylinder)
+	P(c, V(0.5, 0.9, 0.5), -4.7, 1.95, -2.5, C3(250, 250, 255), Enum.Material.Glass, V(0, 0, 90), Enum.PartType.Cylinder)
+	-- Frosty window showing snow outside on left wall (x = -13.5)
+	local winPane = P(c, V(0.3, 5.5, 7.5), -13.4, 5.2, -3.5, C3(145, 200, 245), Enum.Material.Glass)
+	winPane.Transparency = 0.45
+	glow(P(c, V(0.2, 5.5, 7.5), -15.2, 5.2, -3.5, C3(120, 180, 255), Enum.Material.Neon), NIGHT, 20, 1.2)
+	-- Deepwell floor coolant pipe running behind the rug
+	local pipe = P(c, V(1.2, 1.2, 12), 1.5, 0.6, -4.5, C3(76, 86, 94), Enum.Material.DiamondPlate, V(0, 90, 0), Enum.PartType.Cylinder)
+
+	-- CozySanta sneaking gently from hearth (-2, 2.6, -8) toward the Christmas tree (3.8, 2.6, -5.0)
+	local cozy = spawnAsset("CozySanta", 128186969275294, at(c, -0.5, 2.6, -7.8, 145), 5.2)
+	K.after(c, 0.15, function()
+		if cozy then
+			local targetCF = at(c, 3.6, 2.6, -5.0, 120)
+			local t0 = os.clock()
+			local conn: RBXScriptConnection
+			conn = RunService.RenderStepped:Connect(function()
+				if not alive(c) or not cozy.Parent then
+					conn:Disconnect()
+					return
+				end
+				local p = math.clamp((os.clock() - t0) / 2.4, 0, 1)
+				local bob = math.abs(math.sin(p * math.pi * 6)) * 0.22
+				local lerpCF = at(c, -0.5, 2.6, -7.8, 145):Lerp(targetCF, p) * CFrame.new(0, bob, 0) * CFrame.Angles(0, 0, math.sin(p * math.pi * 6) * 0.06)
+				cozy:PivotTo(lerpCF)
+				if p >= 1 then
+					conn:Disconnect()
+				end
+			end)
+		end
+	end)
+	snd(c, 0.2, "Creak", 0.45, 1.1)
+
+	-- Shot 2 (m[2]): Deepwell pipe ruptures, toxic green radiation spills over rug, gifts & Santa!
+	K.after(c, m[2], function()
+		fireLight.Color = RAD
+		pipe.Color = RAD
+		pipe.Material = Enum.Material.Neon
+		local spill = disc(c, 2.0, 2.2, 0.18, -4.6)
+		spill.Color = RAD
+		glow(spill, RAD, 26, 4.2)
+		K.tween(spill, m[3] - m[2] + 0.5, { Size = V(0.35, 16, 16) })
+		local fume = specks(spill, RAD, 55, 5, true)
+		fume.Size = NumberSequence.new(0.7, 0)
+		for _, gp in gifts do
+			gp.Color = RAD
+			gp.Material = Enum.Material.Neon
+		end
+		if cozy then
+			local shake0 = os.clock()
+			local conn2: RBXScriptConnection
+			conn2 = RunService.RenderStepped:Connect(function()
+				if not alive(c) or not cozy.Parent then
+					conn2:Disconnect()
+					return
+				end
+				local dt = os.clock() - shake0
+				cozy:PivotTo(at(c, 3.6, 2.6, -5.0, 120) * CFrame.new(math.sin(dt * 38) * 0.22, 0, math.cos(dt * 42) * 0.18))
+			end)
+		end
+	end)
+	shift(c, m[2] + 0.2, cc, 1.4, C3(175, 255, 195), 0.08, 0.28)
+	snd(c, m[2] + 0.05, "Rumble", 0.9)
+	snd(c, m[2] + 0.35, "Splash", 0.85, 0.8)
+	snd(c, m[2] + 0.7, "Zap", 0.7, 0.9)
+
+	-- Shot 3 (m[3]): Toxic explosion mutates CozySanta into towering RadiationSanta & shatters the frosty window!
+	K.after(c, m[3], function()
+		if cozy and cozy.Parent then
+			cozy:Destroy()
+		end
+		winPane:Destroy()
+		local mut = spawnAsset("RadiationSanta", 97141087726449, at(c, 3.5, 4.4, -4.8, 130), 6.0, function(mod)
+			local g = P(c, V(1.5, 1.5, 1.5), 3.5, 4.8, -4.8, RAD, Enum.Material.Neon, nil, Enum.PartType.Ball)
+			g.Transparency = 1
+			glow(g, RAD, 32, 5.5)
+			specks(g, RAD, 70, 7, true)
+		end)
+		if mut then
+			local riseT0 = os.clock()
+			local conn3: RBXScriptConnection
+			conn3 = RunService.RenderStepped:Connect(function()
+				if not alive(c) or not mut.Parent then
+					conn3:Disconnect()
+					return
+				end
+				local alpha = math.clamp((os.clock() - riseT0) / 1.8, 0, 1)
+				local sc = 0.85 + alpha * 0.9
+				mut:ScaleTo(sc)
+				local _, sz = mut:GetBoundingBox()
+				mut:PivotTo(at(c, 3.5, sz.Y * 0.5, -4.8, 130 + math.sin(alpha * math.pi) * 18))
+			end)
+		end
+	end)
+	flash(c, m[3] + 0.05, cc, RAD)
+	snd(c, m[3] + 0.1, "Glass", 0.95)
+	snd(c, m[3] + 0.3, "BossRoar", 1.0, 0.85)
+	snd(c, m[3] + 0.6, "Zap", 0.75, 0.65)
+
+	-- Shot 4 (m[4]): Snowy cliffside reveal at (-90, 0, 0) in Frostbite Cove snowstorm
+	K.after(c, m[4], function()
+		cc.TintColor = ICE
+		cc.Brightness = 0.04
+		cc.Saturation = -0.05
+		P(c, V(120, 2, 120), -90, -1, 0, C3(232, 245, 255), Enum.Material.Snow)
+		P(c, V(26, 4, 24), -90, 2, 0, C3(185, 224, 245), Enum.Material.Ice)
+		for _, off in { V(-16, 0, -14), V(15, 0, -10), V(-18, 0, 14), V(14, 0, 16) } do
+			P(c, V(1.6, 5, 1.6), -90 + off.X, 2.5, off.Z, C3(92, 62, 42), Enum.Material.Wood)
+			P(c, V(8, 7, 8), -90 + off.X, 7, off.Z, C3(220, 242, 248), Enum.Material.Snow)
+		end
+		local boss = spawnAsset("RadiationSanta", 97141087726449, at(c, -90, 10.2, 0, 20), 12.5)
+		if boss then
+			local snow = Instance.new("ParticleEmitter")
+			snow.Color = ColorSequence.new(Color3.new(1, 1, 1))
+			snow.Size = NumberSequence.new(0.45, 0.15)
+			snow.Rate = 65
+			snow.Speed = NumberRange.new(4, 9)
+			snow.Lifetime = NumberRange.new(2, 3.5)
+			snow.SpreadAngle = Vector2.new(40, 40)
+			snow.EmissionDirection = Enum.NormalId.Bottom
+			local sky = P(c, V(60, 1, 60), -90, 24, 0, Color3.new(1, 1, 1))
+			sky.Transparency = 1
+			snow.Parent = sky
+			local aura = P(c, V(1, 1, 1), -90, 8, 2, RAD, Enum.Material.Neon)
+			aura.Transparency = 1
+			glow(aura, RAD, 26, 3.5)
+		end
+	end)
+	snd(c, m[4] + 0.35, "BossRoar", 0.9, 0.8)
+end)
+
 return {}

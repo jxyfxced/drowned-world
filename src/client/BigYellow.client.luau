@@ -133,9 +133,9 @@ local function build(m: Model): Look
 		fallback[h] = CFrame.new(at) * CFrame.Angles(0, math.rad(90), 0)
 		local s = Instance.new("SpotLight")
 		s.Face = Enum.NormalId.Right
-		s.Angle = 50
-		s.Range = 45
-		s.Brightness = 3
+		s.Angle = 56
+		s.Range = 64
+		s.Brightness = 5
 		s.Color = LIGHT
 		s.Shadows = false
 		s.Parent = h

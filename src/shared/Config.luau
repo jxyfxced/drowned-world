@@ -400,6 +400,7 @@ local Config = {
 		TrophyCart = { Trophy = true, MaxPerRaft = 1 },
 		TrophyLantern = { Trophy = true, MaxPerRaft = 1 },
 		TrophyTag = { Trophy = true, MaxPerRaft = 1 },
+		TrophySantaHat = { Trophy = true, MaxPerRaft = 1 },
 	},
 	-- Palisade / Gate look (B-AI; FLOOR_ADDONS Palisade/Gate, RaftService buildAddon). Plain parts, our own look: logs
 	-- standing side by side, each a little taller or shorter, a pointed tip, two cross-beams on the deck side.
@@ -468,6 +469,7 @@ local Config = {
 			BigRed = { Item = "TrophyHelmet", Name = "Fire Helmet" },
 			Cartzilla = { Item = "TrophyCart", Name = "Golden Cart" },
 			Keeper = { Item = "TrophyLantern", Name = "Keeper's Lantern" },
+			Santa = { Item = "TrophySantaHat", Name = "Reactor Sack" },
 		} :: { [string]: { Item: string, Name: string } },
 		Log = "🏆 Trophy won: %s! Put it on your raft (backpack 🔨).",
 		Plinth = Color3.fromRGB(120, 78, 46),
@@ -1686,6 +1688,11 @@ local Config = {
 			Radius = 220, Inner = 90,
 			Tint = Color3.fromRGB(255, 240, 205), Saturation = 0.22, Contrast = 0.1, Brightness = 0.03,
 			Bits = Color3.fromRGB(150, 230, 90), BitsRate = 12, BitsGlow = 0.3,
+		},
+		Snow = { -- Frostbite Cove: crisp winter snowstorm & toxic aura around Radiation Santa
+			Radius = 290, Inner = 135,
+			Tint = Color3.fromRGB(200, 238, 255), Saturation = -0.06, Contrast = 0.14, Brightness = 0.05,
+			Bits = Color3.fromRGB(242, 252, 255), BitsRate = 48, BitsGlow = 0.45, Snow = true,
 		},
 	},
 
@@ -3085,6 +3092,7 @@ local Config = {
 			DeepwellRig = Color3.fromRGB(255, 185, 50),
 			Causeway = Color3.fromRGB(235, 225, 200),
 			ShrimpDocks = Color3.fromRGB(110, 160, 230),
+			SnowBiome = Color3.fromRGB(180, 236, 255),
 		} :: { [string]: Color3 },
 		LotColor = Color3.fromRGB(240, 220, 170),
 		DistrictSize = 0.035, -- share of the big map's height
@@ -3129,6 +3137,7 @@ local Config = {
 			{ Name = "RadioStation", Title = "WAVE 98.1 Radio", Icon = "📻", Bearing = 34, Distance = 1250, Radius = 60, Outer = true },
 			{ Name = "CoastGuard", Title = "Pelican Point Coast Guard", Icon = "🛟", Bearing = 140, Distance = 1100, Radius = 65, Outer = true },
 			{ Name = "Airstrip", Title = "Sunny Bay Airstrip", Icon = "✈️", Bearing = 274, Distance = 1200, Radius = 70, Outer = true },
+			{ Name = "SnowBiome", Title = "Frostbite Cove", Icon = "❄️", Bearing = 12, Distance = 1220, Radius = 125, Outer = true },
 		} :: { any },
 		-- what each place's screen / tape / banner says (story.md "The outer ring"); a few big words each
 		DriveInSlides = {
@@ -3144,6 +3153,34 @@ local Config = {
 		},
 		Banner = "DEEPWELL FUN DAY · MARCH 14",
 		CoastGuardTier = "Safe", -- the chest under the lifeboat once you lower it
+	},
+	-- Christmas Snow Biome & Radiation Santa Boss (SantaBossService + SantaBoss.client; CineOrigins "OriginSanta")
+	SANTA_BOSS = {
+		Enabled = true,
+		Place = "SnowBiome",
+		BossId = "Santa",
+		BossName = "Radiation Santa",
+		ModelAssetId = 97141087726449,
+		CozyModelAssetId = 128186969275294,
+		Scale = 2.2,
+		BodySize = Vector3.new(11, 14, 9),
+		WeakSize = Vector3.new(7.5, 8, 7),
+		Health = 58,
+		PerPlayer = 18,
+		WakeRange = 98,
+		ArenaRadius = 86,
+		LeaveGrace = 24,
+		RetrySeconds = 18,
+		RewardPearls = 18,
+		RewardCoins = 45,
+		Damage = 16,
+		HeavyDamage = 24,
+		WalkSpeed = 16,
+		ChargeSpeed = 38,
+		Telegraph = 1.3,
+		WeakOpenSeconds = 4.2,
+		AngryShare = 0.35,
+		RadioLog = "🎄 Frostbite Cove: Deepwell's pipe burst on Christmas Eve — Santa took the blast protecting the gifts!",
 	},
 	-- Easter egg (brother A 2026-12-11; PeekService, Binoculars.client, story.md "Old Gus"): the water tower's
 	-- binoculars give a zoomed view; keep Old Gus (on a roof far off to the EAST of the tower: the binoculars start
@@ -7398,6 +7435,7 @@ local Config = {
 		{ Id = "Fin", Group = "Fights", Icon = "🦈", Title = "Pool Champ", Text = "Beat Fin", Stat = "Fin", Goal = 1, Stars = 2 },
 		{ Id = "Neon", Group = "Fights", Icon = "💡", Title = "Light Diver", Text = "Beat Neon", Stat = "Neon", Goal = 1, Stars = 4 },
 		{ Id = "BigYellow", Group = "Fights", Icon = "🚌", Title = "Bus Stop", Text = "Beat Big Yellow", Stat = "BigYellow", Goal = 1, Stars = 3 },
+		{ Id = "Santa", Group = "Fights", Icon = "🎅", Title = "Toy Savior", Text = "Beat Radiation Santa", Stat = "Santa", Goal = 1, Stars = 4 },
 		{ Id = "Fish25", Group = "Finds", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25, Stars = 1 },
 		{ Id = "Fish100", Group = "Finds", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100, Stars = 3 },
 		{ Id = "Mon25", Group = "Fights", Icon = "👾", Title = "Brave", Text = "Beat 25 monsters", Stat = "Monsters", Goal = 25, Stars = 2 },

@@ -1299,7 +1299,7 @@ local dockBar = Instance.new("Frame")
 dockBar.Name = "BottomDock"
 dockBar.AnchorPoint = Vector2.new(0.5, 1)
 dockBar.Position = UDim2.new(0.5, 0, 1, -8)
-dockBar.Size = UDim2.fromOffset(300, 62)
+dockBar.Size = UDim2.fromOffset(406, 62)
 dockBar.BackgroundTransparency = 1
 dockBar.Parent = gui
 local dockList = Instance.new("UIListLayout")
@@ -1348,6 +1348,7 @@ end
 local dockCharms, _ = dockBtn("Charms", "Sparkle", "CHARMS", Color3.fromRGB(165, 210, 255))
 local dockClasses, _ = dockBtn("Classes", "Crown", "CLASSES", Color3.fromRGB(125, 224, 255))
 local dockCompanions, _ = dockBtn("Companions", "Paw", "COMPANIONS", Color3.fromRGB(220, 175, 255))
+local dockShop, _ = dockBtn("Shop", "💎", "STORE", Color3.fromRGB(255, 222, 105))
 
 -- Move the ready-to-level-up red dot onto the unified dock Classes button
 jobDot.Parent = dockClasses
@@ -1364,6 +1365,9 @@ dockClasses.Activated:Connect(function()
 end)
 dockCompanions.Activated:Connect(function()
 	HudBus.Toggle("Companions")
+end)
+dockShop.Activated:Connect(function()
+	HudBus.Toggle("Shop")
 end)
 
 local function refreshDailyGift()

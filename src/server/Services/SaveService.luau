@@ -37,6 +37,7 @@
 --   SaveService.HarborReached: RBXScriptSignal    -- (player, day, nextAct)
 --   SaveService.RunReset: RBXScriptSignal         -- (leader, members) after a crew starts a new run
 
+local MarketplaceService = game:GetService("MarketplaceService")
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -295,6 +296,23 @@ local function setDayAttributes(player: Player, entry: Entry)
 	player:SetAttribute("LastHarborDay", entry.LastHarborDay)
 end
 
+local function refreshPasses(player: Player)
+	local passes = (Config :: any).GAME_PASSES
+	if not passes then
+		return
+	end
+	for key, passId in passes do
+		if typeof(passId) == "number" and passId > 0 then
+			local ok, owns = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, passId)
+			end)
+			if ok and owns then
+				player:SetAttribute("Pass_" .. key, true)
+			end
+		end
+	end
+end
+
 local function setTreasureAttributes(player: Player, data: SaveData)
 	player:SetAttribute("Pearls", data.Pearls)
 	player:SetAttribute("BestDay", data.BestDay)
@@ -427,6 +445,7 @@ local function onPlayerAdded(player: Player)
 		end
 	end)
 	apply(player, entry)
+	task.spawn(refreshPasses, player)
 	player:SetAttribute("DataLoaded", true)
 	noticeEvent:FireClient(player, "Loaded", isNew)
 end
@@ -487,7 +506,8 @@ end
 
 local function addPearls(player: Player, entry: Entry, amount: number): number
 	if amount > 0 then
-		entry.Data.Pearls += math.floor(amount)
+		local mult = if player:GetAttribute("Pass_DoublePearls") == true then 2 else 1
+		entry.Data.Pearls += math.floor(amount) * mult
 		player:SetAttribute("Pearls", entry.Data.Pearls)
 	end
 	return entry.Data.Pearls
@@ -595,8 +615,9 @@ local function onNightEnded()
 				end
 				local fb = tonumber(member:GetAttribute("FriendBonus")) or 1
 				local memberPearls = if fb > 1 then math.max(gained, math.round(gained * fb)) else gained
+				local shownPearls = if member:GetAttribute("Pass_DoublePearls") == true then memberPearls * 2 else memberPearls
 				addPearls(member, p, memberPearls)
-				noticeEvent:FireClient(member, "Dawn", day, memberPearls, mult)
+				noticeEvent:FireClient(member, "Dawn", day, shownPearls, mult)
 				if milestone then
 					if milestone.Pearls and milestone.Pearls > 0 then
 						addPearls(member, p, milestone.Pearls)
@@ -931,6 +952,20 @@ function SaveService.Start()
 	if BossService and BossService.BossBeaten then
 		BossService.BossBeaten:Connect(onBossBeaten)
 	end
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, passId: number, purchased: boolean)
+		if not purchased then
+			return
+		end
+		local passes = (Config :: any).GAME_PASSES
+		if not passes then
+			return
+		end
+		for key, id in passes do
+			if id == passId then
+				player:SetAttribute("Pass_" .. key, true)
+			end
+		end
+	end)
 end
 
 return SaveService

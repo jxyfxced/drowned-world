@@ -182,11 +182,12 @@ local function updateBadge(player: Player)
 			end
 		end
 	end
+	local vip = if player:GetAttribute("Pass_VipSupporter") == true then "⭐ VIP  " else ""
 	if label and label:IsA("TextLabel") then
-		label.Text = `{if class then class.Icon else "⛵"} 🏆 Day {best}{pinText}` -- class + best day + SHOW OFF badge pin
+		label.Text = `{vip}{if class then class.Icon else "⛵"} 🏆 Day {best}{pinText}` -- class + best day + SHOW OFF badge pin
 	end
 	if badge and badge:IsA("BillboardGui") then
-		badge.Size = if pinText ~= "" then UDim2.fromOffset(230, 36) else UDim2.fromOffset(140, 34)
+		badge.Size = if pinText ~= "" or vip ~= "" then UDim2.fromOffset(250, 36) else UDim2.fromOffset(140, 34)
 	end
 end
 
@@ -456,6 +457,9 @@ local function launchGroup(members: { Player })
 			if have < Config.START_FLOORS then
 				InventoryService.Add(m, "Floor", Config.START_FLOORS - have)
 			end
+			if m:GetAttribute("Pass_VipSupporter") == true and InventoryService.Get(m, "Coins") < 30 then
+				InventoryService.Add(m, "Coins", 30 - InventoryService.Get(m, "Coins"))
+			end
 		end
 	end
 	-- No grouping here (crews only by invite + accept): each player goes to their own crew's raft, leaders first so
@@ -673,7 +677,7 @@ local function onPlayerAdded(player: Player)
 	if player:GetAttribute("Class") == nil then
 		player:SetAttribute("Class", Config.CLASS_DEFAULT) -- SaveService puts the saved pick here when the profile loads
 	end
-	for _, attr in { "InLobby", "Class", "BestDay", "PinnedBadge" } do
+	for _, attr in { "InLobby", "Class", "BestDay", "PinnedBadge", "Pass_VipSupporter" } do
 		player:GetAttributeChangedSignal(attr):Connect(function()
 			updateBadge(player)
 		end)

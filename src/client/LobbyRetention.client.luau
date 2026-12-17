@@ -16,6 +16,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Icons = require(Shared:WaitForChild("Icons"))
 local ModelPreview = require(Shared:WaitForChild("ModelPreview"))
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
+local MarketplaceService = game:GetService("MarketplaceService")
 local UiTheme = require(script.Parent:WaitForChild("UiTheme"))
 
 local player = Players.LocalPlayer
@@ -781,8 +782,224 @@ launchBtn.Activated:Connect(function()
 end)
 
 -- ============================================================================================================
+-- 5. SUNNY BAY STORE (Gamepasses, Utilities & Quick Jumps — inspired by 99 Nights / 100 Miles / Fisch)
+-- ============================================================================================================
+local shopModal, shopChip = makeCrewModal("Shop", "Store", "🛒", "SUNNY BAY STORE", 760, 490, "💎 0")
+local shopPassTray = makeTray(shopModal, UDim2.new(0, 18, 0, 82), UDim2.new(1, -36, 0, 232))
+local shopUtilTray = makeTray(shopModal, UDim2.new(0, 18, 0, 328), UDim2.new(1, -36, 1, -346))
+
+local PASSES = (Config :: any).GAME_PASSES or {}
+local passCards: { { attr: string, btn: TextButton, lbl: TextLabel, price: number, id: number } } = {}
+
+local function makePassCard(idx: number, titleText: string, iconText: string, perkText: string, price: number, passId: number, attrName: string, badgeText: string?, topCol: Color3, botCol: Color3)
+	local card = Instance.new("Frame")
+	card.Position = UDim2.new(if idx == 1 then 0.02 else 0.51, 0, 0.05, 0)
+	card.Size = UDim2.new(0.47, 0, 0.9, 0)
+	card.BackgroundColor3 = Color3.new(1, 1, 1)
+	card.ZIndex = 3
+	card.Parent = shopPassTray
+	corner(card, 14)
+	UiTheme.Gloss(card, topCol, botCol)
+	UiTheme.Outline(card, GOLD, 3)
+
+	if badgeText then
+		local rib = Instance.new("TextLabel")
+		rib.AnchorPoint = Vector2.new(1, 0)
+		rib.Position = UDim2.new(1, -10, 0, -10)
+		rib.Size = UDim2.fromOffset(118, 26)
+		rib.BackgroundColor3 = Color3.fromRGB(228, 48, 48)
+		rib.Font = UiTheme.TITLE_FONT
+		rib.TextScaled = true
+		rib.TextColor3 = Color3.new(1, 1, 1)
+		rib.Text = badgeText
+		rib.ZIndex = 6
+		rib.Parent = card
+		corner(rib, 8)
+		UiTheme.Outline(rib, Color3.fromRGB(95, 14, 14), 2)
+		UiTheme.Word(rib)
+	end
+
+	local ic = Instance.new("TextLabel")
+	ic.BackgroundTransparency = 1
+	ic.Position = UDim2.new(0, 14, 0, 14)
+	ic.Size = UDim2.fromOffset(64, 64)
+	ic.Font = Enum.Font.GothamBold
+	ic.TextScaled = true
+	ic.Text = iconText
+	ic.ZIndex = 4
+	ic.Parent = card
+
+	local ttl = Instance.new("TextLabel")
+	ttl.BackgroundTransparency = 1
+	ttl.Position = UDim2.new(0, 86, 0, 14)
+	ttl.Size = UDim2.new(1, -96, 0, 32)
+	ttl.Font = UiTheme.TITLE_FONT
+	ttl.TextScaled = true
+	ttl.TextXAlignment = Enum.TextXAlignment.Left
+	ttl.TextColor3 = Color3.new(1, 1, 1)
+	ttl.Text = titleText
+	ttl.ZIndex = 4
+	ttl.Parent = card
+	UiTheme.Word(ttl)
+
+	local desc = Instance.new("TextLabel")
+	desc.BackgroundTransparency = 1
+	desc.Position = UDim2.new(0, 86, 0, 48)
+	desc.Size = UDim2.new(1, -96, 0, 62)
+	desc.Font = Enum.Font.GothamBold
+	desc.TextWrapped = true
+	desc.TextScaled = true
+	desc.TextXAlignment = Enum.TextXAlignment.Left
+	desc.TextColor3 = Color3.fromRGB(240, 248, 255)
+	desc.Text = perkText
+	desc.ZIndex = 4
+	desc.Parent = card
+
+	local buyBtn = Instance.new("TextButton")
+	buyBtn.AnchorPoint = Vector2.new(0.5, 1)
+	buyBtn.Position = UDim2.new(0.5, 0, 1, -12)
+	buyBtn.Size = UDim2.new(0.86, 0, 0, 48)
+	buyBtn.Text = ""
+	buyBtn.ZIndex = 5
+	buyBtn.Parent = card
+	UiTheme.Chunky(buyBtn, "go")
+
+	local buyLbl = Instance.new("TextLabel")
+	buyLbl.BackgroundTransparency = 1
+	buyLbl.Size = UDim2.fromScale(1, 1)
+	buyLbl.Font = UiTheme.TITLE_FONT
+	buyLbl.TextScaled = true
+	buyLbl.TextColor3 = Color3.new(1, 1, 1)
+	buyLbl.Text = `R$ {price}`
+	buyLbl.ZIndex = 6
+	buyLbl.Parent = buyBtn
+	UiTheme.Word(buyLbl)
+
+	buyBtn.Activated:Connect(function()
+		if player:GetAttribute(attrName) == true then
+			showToast("✓ Already owned!", SEA_GREEN)
+			return
+		end
+		if passId > 0 then
+			pcall(function()
+				MarketplaceService:PromptGamePassPurchase(player, passId)
+			end)
+		end
+	end)
+
+	table.insert(passCards, { attr = attrName, btn = buyBtn, lbl = buyLbl, price = price, id = passId })
+end
+
+makePassCard(
+	1,
+	"2x DIAMONDS",
+	"💎",
+	"Double Diamonds from every Dawn, Quest, Milestone & Boss!",
+	199,
+	tonumber(PASSES.DoublePearls) or 2124260507,
+	"Pass_DoublePearls",
+	"BEST VALUE",
+	Color3.fromRGB(48, 166, 232),
+	Color3.fromRGB(22, 92, 164)
+)
+makePassCard(
+	2,
+	"VIP SUPPORTER",
+	"👑",
+	"Gold [VIP] overhead crown + 30 starter Coins every voyage!",
+	99,
+	tonumber(PASSES.VipSupporter) or 2124199452,
+	"Pass_VipSupporter",
+	"POPULAR",
+	Color3.fromRGB(226, 152, 42),
+	Color3.fromRGB(168, 90, 18)
+)
+
+do
+	local utilList = Instance.new("UIListLayout")
+	utilList.FillDirection = Enum.FillDirection.Horizontal
+	utilList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	utilList.VerticalAlignment = Enum.VerticalAlignment.Center
+	utilList.Padding = UDim.new(0, 12)
+	utilList.Parent = shopUtilTray
+
+	local function quickTile(icon: string, titleText: string, subText: string, kind: string, onTap: () -> ())
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(0.23, 0, 0.84, 0)
+		b.Text = ""
+		b.ZIndex = 4
+		b.Parent = shopUtilTray
+		UiTheme.Chunky(b, kind)
+
+		local ic = Instance.new("TextLabel")
+		ic.BackgroundTransparency = 1
+		ic.Position = UDim2.fromScale(0.08, 0.06)
+		ic.Size = UDim2.fromScale(0.84, 0.44)
+		ic.Font = Enum.Font.GothamBold
+		ic.TextScaled = true
+		ic.Text = icon
+		ic.ZIndex = 5
+		ic.Parent = b
+
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.fromScale(0.06, 0.5)
+		t.Size = UDim2.fromScale(0.88, 0.24)
+		t.Font = UiTheme.TITLE_FONT
+		t.TextScaled = true
+		t.TextColor3 = Color3.new(1, 1, 1)
+		t.Text = titleText
+		t.ZIndex = 5
+		t.Parent = b
+		UiTheme.Word(t)
+
+		local s = Instance.new("TextLabel")
+		s.BackgroundTransparency = 1
+		s.Position = UDim2.fromScale(0.06, 0.74)
+		s.Size = UDim2.fromScale(0.88, 0.22)
+		s.Font = Enum.Font.GothamBold
+		s.TextScaled = true
+		s.TextColor3 = Color3.fromRGB(235, 245, 255)
+		s.Text = subText
+		s.ZIndex = 5
+		s.Parent = b
+
+		b.Activated:Connect(onTap)
+	end
+
+	quickTile("🧰", "DAILY CHEST", "Free 💎 on Dock", "main", function()
+		closeAll()
+		HudBus.Toggle("DailyChestGuide")
+	end)
+	quickTile("🐾", "COMPANIONS", "Open Crates", "purple", function()
+		openModal("Companions")
+	end)
+	quickTile("✨", "CHARMS", "Boost Your Run", "info", function()
+		openModal("Charms")
+	end)
+	quickTile("❤️‍🩹", "SELF-REVIVE", "25 R$ at Sea", "close", function()
+		showToast("❤️‍🩹 Available when downed at sea!", Color3.fromRGB(255, 210, 120))
+	end)
+end
+
+local function refreshShop()
+	if shopChip then
+		shopChip.Text = `💎 {tonumber(player:GetAttribute("Pearls")) or 0}`
+	end
+	for _, c in passCards do
+		local owned = player:GetAttribute(c.attr) == true
+		c.lbl.Text = if owned then "✓ OWNED" else `R$ {c.price}`
+		c.btn.BackgroundColor3 = if owned then Color3.fromRGB(78, 108, 92) else Color3.fromRGB(70, 190, 100)
+	end
+end
+
+-- ============================================================================================================
 -- WIRING: HudBus, Physical Marina Prompts, Server Results, Controller B/Esc
 -- ============================================================================================================
+HudBus.Register("Shop", function()
+	refreshShop()
+	openModal("Shop")
+end)
 HudBus.Register("Companions", function()
 	refreshCompanions()
 	openModal("Companions")
@@ -854,6 +1071,8 @@ player.AttributeChanged:Connect(function(attr)
 		refreshCharms()
 	elseif attr == "LoginStreak" or attr == "DailyGiftNextAt" then
 		refreshDaily()
+	elseif attr == "Pearls" or attr == "Pass_DoublePearls" or attr == "Pass_VipSupporter" then
+		refreshShop()
 	end
 end)
 

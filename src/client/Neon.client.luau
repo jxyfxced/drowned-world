@@ -208,8 +208,8 @@ local function buildLook(model: Model): Look
 	glow.Transparency = 0.45
 	local light = Instance.new("PointLight")
 	light.Color = MOODS.Calm.glow
-	light.Range = 32
-	light.Brightness = 1.5
+	light.Range = 48
+	light.Brightness = 2.6
 	light.Shadows = false
 	light.Parent = glow
 	-- bubbles rushing in from all round while it sucks the water in

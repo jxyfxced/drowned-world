@@ -422,6 +422,13 @@ local function trySkin(v: Look, vv: any, scale: number)
 		end
 	end
 	v.lure.Size = Vector3.one * LOOK.BulbSize * gj.scale
+	-- Bioluminescent cyan flank/eye glow so Glowjaw reads vividly in dark water like the thumbnails
+	local bodyGlow = Instance.new("PointLight")
+	bodyGlow.Color = Color3.fromRGB(70, 225, 255)
+	bodyGlow.Range = 22
+	bodyGlow.Brightness = 1.6
+	bodyGlow.Shadows = false
+	bodyGlow.Parent = v.anchor
 	vv.clip = nil
 end
 

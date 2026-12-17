@@ -472,6 +472,36 @@ Cutscenes.Defs.BigYellow = {
 	}),
 }
 
+-- Radiation Santa's origin & fight intro (SantaBossService, Frostbite Cove Snow Biome):
+-- Origin (12.0s): Santa sneaks into a cozy Christmas Eve living room with presents -> Deepwell coolant pipe bursts with
+-- toxic green radiation -> Santa shields the gifts, mutates into giant Radiation Santa -> revealed on the icy cliff.
+-- Then at Frostbite Cove (anchor = Santa's arena centre, -Z = toward the crew dock): dramatic reveal + weak-spot tip.
+Cutscenes.Defs.OriginSanta = {
+	Quiet = true,
+	Shots = origin("OriginSanta", {
+		{ 3.0, V3(8, 5.2, 8), V3(3, 4.6, 4.5), V3(2, 3.2, -5.5), V3(4, 3.2, -5.5), 58 },
+		{ 2.8, V3(6.5, 3.0, 1.5), V3(3.8, 3.4, -1.0), V3(2.0, 2.2, -4.5), V3(3.5, 2.6, -5.0), 54 },
+		{ 3.4, V3(0.5, 2.4, 3.2), V3(-2.5, 4.5, 6.2), V3(3.5, 4.2, -4.8), V3(3.5, 5.2, -4.8), 64 },
+		{ 2.8, V3(-78, 7, -18), V3(-83, 9.5, -13), V3(-90, 5.5, 0), nil, 60 },
+	}),
+}
+Cutscenes.Defs.OriginSanta.Shots[2].Fx = "Shake"
+Cutscenes.Defs.OriginSanta.Shots[3].Fx = "Shake"
+Cutscenes.Defs.OriginSanta.Shots[4].Transition = "Dip"
+
+Cutscenes.Defs.IntroSanta = {
+	Quiet = true,
+	Shots = {
+		cine(shot(Vector3.new(-22, 11, -30), Vector3.new(-16, 9, -24), Vector3.new(0, 7, 0), 2.1, "RADIATION SANTA!", "Santa"), 66, 62, "Sine"),
+		cine(shot(Vector3.new(14, 7.5, 18), Vector3.new(9, 8.2, 14), Vector3.new(0, 7.5, 2), 1.9, "Dodge the toxic gifts — hit his glowing back sack!"), 54, 52, "Out", "Cut"),
+	},
+}
+
+Cutscenes.Defs.Santa = {
+	Quiet = true,
+	Shots = join(Cutscenes.Defs.OriginSanta.Shots, Cutscenes.Defs.IntroSanta.Shots),
+}
+
 -- Rescued helpers (CampService, story.md "Trapped helpers"): "Rescue<Name without spaces>", two short shots. Anchor =
 -- the helper's feet, turned so the helper faces anchor -Z (the camera starts in front of the face).
 do

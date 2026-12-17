@@ -92,6 +92,7 @@ local BASE: { [string]: Info } = {
 	TrophyCrown = { Icon = "👑", Title = "Krewe Crown" },
 	TrophyFeather = { Icon = "🪶", Title = "Scorch Feather" },
 	TrophyTag = { Icon = "🐉", Title = "Specimen Tag" },
+	TrophySantaHat = { Icon = "🎅", Title = "Reactor Sack" },
 	Cup = { Icon = "🍦", Title = "Cold Drink" },
 	MegaCup = { Icon = "🥤", Title = "Mega Cup" },
 	GrilledFish = { Icon = "🐟", Title = "Grilled Fish" },

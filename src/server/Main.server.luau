@@ -107,6 +107,7 @@ local ORDER = {
 	"ChopService", -- the Axe: palm islets to chop, faster break-ins
 	"AlienService", -- the Deep Lights: a saucer some nights, Deeplings on the deck
 	"AftermathService", -- what wins leave behind: saucer crash sites, Big Sal's aid room, the stadium team room
+	"SantaBossService", -- Christmas Snow Biome ("Frostbite Cove") & Radiation Santa boss + origin cutscene
 	"BackpackService", -- a backpack on every avatar (look only)
 	"LookoutService", -- B-AI: a lookout + dated note beside every place (needs Remotes.Explore)
 	"HoldoutService", -- cloud Claude: survivor-built stilt decks beside some places, with who moved in (Config.HOLDOUTS)

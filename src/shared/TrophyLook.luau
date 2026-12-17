@@ -232,6 +232,16 @@ local function stopSign(folder: Instance, top: CFrame)
 	t.Parent = gui
 end
 
+local function santaReactor(folder: Instance, top: CFrame)
+	-- Glowing green reactor sack on a mini sled + crooked Santa hat on top (Radiation Santa trophy)
+	local sack = part(folder, Vector3.new(1.7, 1.9, 1.7), top * CFrame.new(0, 1.05, 0.1), Color3.fromRGB(50, 210, 95), Enum.Material.Neon, Enum.PartType.Ball)
+	sack.Name = "ReactorCore"
+	part(folder, Vector3.new(1.9, 0.32, 1.9), top * CFrame.new(0, 0.2, 0), Config.BOSS_TROPHY.Gold, Enum.Material.Metal)
+	part(folder, Vector3.new(1.2, 0.4, 1.2), top * CFrame.new(0, 2.0, 0.1), Color3.fromRGB(245, 248, 255), Enum.Material.Fabric, Enum.PartType.Ball)
+	part(folder, Vector3.new(0.95, 1.2, 0.95), top * CFrame.new(0.1, 2.5, 0.15) * CFrame.Angles(0, 0, math.rad(-14)), Color3.fromRGB(215, 36, 36), Enum.Material.Fabric)
+	part(folder, Vector3.new(0.4, 0.4, 0.4), top * CFrame.new(0.45, 3.05, 0.25), Color3.fromRGB(250, 250, 255), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+end
+
 -- The update bosses' trophies (held): one simple piece each on the plinth.
 local function simple(size: Vector3, color: Color3, material: Enum.Material, shape: Enum.PartType?, lift: number?)
 	return function(folder: Instance, at: CFrame)
@@ -242,7 +252,7 @@ local function simple(size: Vector3, color: Color3, material: Enum.Material, sha
 	end
 end
 
-local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyNoDiving = simple(Vector3.new(2.4, 1.6, 0.2), Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic), TrophyPelican = simple(Vector3.new(0.4, 3, 0.9), Color3.fromRGB(150, 120, 90), Enum.Material.Fabric), TrophySail = simple(Vector3.new(0.3, 3, 1.2), Color3.fromRGB(230, 70, 60), Enum.Material.Wood), TrophyHelmet = simple(Vector3.new(1.8, 1.8, 1.8), Color3.fromRGB(220, 40, 30), Enum.Material.SmoothPlastic, Enum.PartType.Ball), TrophyCart = simple(Vector3.new(1.6, 1.2, 2.2), Color3.fromRGB(255, 200, 60), Enum.Material.Metal), TrophyLantern = simple(Vector3.new(1, 1.6, 1), Color3.fromRGB(255, 220, 120), Enum.Material.Neon), TrophyStop = stopSign, TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid, TrophyFin = finFlag, TrophyNeon = neon, TrophyCrown = crown, TrophyFeather = feather, TrophyTag = specTag }
+local LOOKS: { [string]: (Instance, CFrame) -> () } = { TrophyNoDiving = simple(Vector3.new(2.4, 1.6, 0.2), Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic), TrophyPelican = simple(Vector3.new(0.4, 3, 0.9), Color3.fromRGB(150, 120, 90), Enum.Material.Fabric), TrophySail = simple(Vector3.new(0.3, 3, 1.2), Color3.fromRGB(230, 70, 60), Enum.Material.Wood), TrophyHelmet = simple(Vector3.new(1.8, 1.8, 1.8), Color3.fromRGB(220, 40, 30), Enum.Material.SmoothPlastic, Enum.PartType.Ball), TrophyCart = simple(Vector3.new(1.6, 1.2, 2.2), Color3.fromRGB(255, 200, 60), Enum.Material.Metal), TrophyLantern = simple(Vector3.new(1, 1.6, 1), Color3.fromRGB(255, 220, 120), Enum.Material.Neon), TrophyStop = stopSign, TrophyClaw = claw, TrophyValve = valve, TrophyIggy = iggy, TrophyLid = lid, TrophyFin = finFlag, TrophyNeon = neon, TrophyCrown = crown, TrophyFeather = feather, TrophyTag = specTag, TrophySantaHat = santaReactor }
 
 function TrophyLook.Build(kind: string, folder: Instance, base: CFrame, stars: number?)
 	local look = LOOKS[kind]

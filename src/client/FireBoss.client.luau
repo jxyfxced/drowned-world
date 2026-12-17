@@ -407,6 +407,14 @@ local function buildLook(boss: Model): Look?
 		end
 		look.skin = skin
 		look.head = body
+		if key == "BigMardi" then
+			local aura = Instance.new("PointLight")
+			aura.Color = Color3.fromRGB(255, 195, 70)
+			aura.Range = 28
+			aura.Brightness = 2.0
+			aura.Shadows = false
+			aura.Parent = body
+		end
 	else
 		local m = Instance.new("Model")
 		m.Name = key .. "Stand"

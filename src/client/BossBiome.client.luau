@@ -53,6 +53,12 @@ local function bosses(): { { kind: string, at: Vector3 } }
 			table.insert(out, { kind = id, at = m:GetPivot().Position })
 		end
 	end
+	local snows = workspace:FindFirstChild("SnowBiomes")
+	for _, m in if snows then snows:GetChildren() else {} do
+		if m:IsA("Model") and B.Snow then
+			table.insert(out, { kind = "Snow", at = m:GetPivot().Position })
+		end
+	end
 	return out
 end
 
@@ -101,5 +107,17 @@ RunService.RenderStepped:Connect(function(dt)
 	bits.Color = ColorSequence.new(info.Bits)
 	bits.LightEmission = info.BitsGlow
 	bits.Rate = info.BitsRate * weight
-	air.CFrame = CFrame.new(pos.X, pos.Y - 8, pos.Z)
+	if info.Snow then
+		bits.EmissionDirection = Enum.NormalId.Bottom
+		bits.Speed = NumberRange.new(7, 13)
+		bits.SpreadAngle = Vector2.new(35, 35)
+		air.Size = Vector3.new(110, 1, 110)
+		air.CFrame = CFrame.new(pos.X, pos.Y + 26, pos.Z)
+	else
+		bits.EmissionDirection = Enum.NormalId.Top
+		bits.Speed = NumberRange.new(1, 3)
+		bits.SpreadAngle = Vector2.new(25, 25)
+		air.Size = Vector3.new(60, 1, 60)
+		air.CFrame = CFrame.new(pos.X, pos.Y - 8, pos.Z)
+	end
 end)

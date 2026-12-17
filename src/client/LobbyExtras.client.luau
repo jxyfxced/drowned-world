@@ -215,7 +215,8 @@ for i, b in { { "Quests", "📜" }, { "Badges", "🏅" }, { "Calendar", "🎄" }
 end
 buttons.Calendar.Visible = true -- Daily Login / Gift Calendar on the right-side icon group
 morePearls.Activated:Connect(function()
-	openOnly("Diamonds") -- the Diamonds panel: daily chest + what they buy
+	openOnly(nil)
+	HudBus.Toggle("Shop")
 end)
 -- A small tab under the buttons slides them off the right edge and back; a red dot on it when something waits.
 local setTabDot = UiTheme.HideTab(gui, { { rightBox, UDim2.fromOffset(220, 0) } }, 1, UDim2.new(1, -14, 0.36, 96 + 42 + 8), 64, ">", "<")
