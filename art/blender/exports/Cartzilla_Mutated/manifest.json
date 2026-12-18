@@ -1,0 +1,61 @@
+{
+  "name": "Cartzilla_Mutated",
+  "source_ref": "art/blender/refs/post_mutation/08_Cartzilla_Mutated.jpg",
+  "tris": 13600,
+  "vertices": 7600,
+  "unweighted_vertices": 0,
+  "bones": [
+    "Root",
+    "Pelvis",
+    "Spine",
+    "Chest",
+    "Jaw",
+    "L_Shoulder",
+    "L_UpperArm",
+    "L_Forearm",
+    "L_Hand",
+    "R_Shoulder",
+    "R_UpperArm",
+    "R_Forearm",
+    "R_Hand",
+    "L_Thigh",
+    "L_Shin",
+    "L_Foot",
+    "Wheel_L",
+    "R_Thigh",
+    "R_Shin",
+    "R_Foot",
+    "Wheel_R"
+  ],
+  "bone_count": 21,
+  "bounding_box_blender_studs": {
+    "min": [
+      -4.582,
+      -3.2,
+      -0.0
+    ],
+    "max": [
+      4.582,
+      4.16,
+      15.905
+    ],
+    "size": [
+      9.164,
+      7.36,
+      15.905
+    ]
+  },
+  "exports": {
+    "fbx": "art/blender/exports/Cartzilla_Mutated/Cartzilla_Mutated.fbx",
+    "color": "art/blender/exports/Cartzilla_Mutated/Cartzilla_Mutated_Color.png",
+    "normal": "art/blender/exports/Cartzilla_Mutated/Cartzilla_Mutated_Normal.png",
+    "roughness": "art/blender/exports/Cartzilla_Mutated/Cartzilla_Mutated_Roughness.png",
+    "metalness": "art/blender/exports/Cartzilla_Mutated/Cartzilla_Mutated_Metalness.png"
+  },
+  "renders": [
+    "art/blender/renders/Cartzilla_Mutated_front.png",
+    "art/blender/renders/Cartzilla_Mutated_side.png",
+    "art/blender/renders/Cartzilla_Mutated_3quarter.png"
+  ],
+  "ground_z": -0.0
+}
