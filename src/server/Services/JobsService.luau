@@ -67,6 +67,8 @@ local function loadJobs(player: Player)
 		streak = 0
 	end
 	player:SetAttribute("LoginStreak", math.clamp(streak, 0, 7))
+	player:SetAttribute("LoginTotalDays", if pr and typeof(pr.LoginTotalDays) == "number" then pr.LoginTotalDays else streak)
+	player:SetAttribute("Day30GiftClaimed", pr and pr.Day30GiftClaimed == true or false)
 	-- Companions & Charms attributes
 	local comps = if pr and typeof(pr.Companions) == "table" then pr.Companions else {}
 	for _, comp in Config.COMPANIONS do
@@ -450,6 +452,8 @@ local function claimDailyGift(player: Player)
 	end
 	streak = (streak % 7) + 1
 	pr.LoginStreak = streak
+	local totalDays = (if typeof(pr.LoginTotalDays) == "number" then pr.LoginTotalDays else (streak - 1)) + 1
+	pr.LoginTotalDays = totalDays
 	pr.DailyGiftAt = nowUnix
 	local rewardDef = cfg.Days[streak] or { Pearls = cfg.Reward, Desc = `+{cfg.Reward} 💎` }
 	local pearls = rewardDef.Pearls or cfg.Reward
@@ -461,10 +465,21 @@ local function claimDailyGift(player: Player)
 			extraMsg = " (+50 💎 duplicate bonus)"
 		end
 	end
+	local day30 = (cfg :: any).Day30
+	if day30 and totalDays >= 30 and pr.Day30GiftClaimed ~= true then
+		pr.Day30GiftClaimed = true
+		pearls += (day30.Pearls or 1000)
+		if day30.Companion then
+			grantCompanion(player, pr, day30.Companion)
+		end
+		extraMsg ..= ` + DAY 30 MEGA GIFT ({day30.Desc})!`
+	end
 	SaveService.AddPearls(player, pearls)
 	player:SetAttribute("LoginStreak", streak)
+	player:SetAttribute("LoginTotalDays", totalDays)
+	player:SetAttribute("Day30GiftClaimed", pr.Day30GiftClaimed == true)
 	player:SetAttribute("DailyGiftNextAt", nowUnix + cfg.CooldownSeconds)
-	remote:FireClient(player, "GiftResult", true, `Day {streak} claimed: {rewardDef.Desc}{extraMsg}!`)
+	remote:FireClient(player, "GiftResult", true, `Present Day {streak} opened: {rewardDef.Desc}{extraMsg}!`)
 end
 
 -- The run perks of the picked job (GearService.ClassOf already applies the multipliers).

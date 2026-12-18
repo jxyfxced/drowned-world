@@ -6956,14 +6956,15 @@ local Config = {
 		GraceSeconds = 172800, -- 48h before streak resets to Day 1
 		Reward = 50,
 		Days = {
-			{ Day = 1, Title = "Day 1", Icon = "💎", Pearls = 35, Desc = "+35 💎" },
-			{ Day = 2, Title = "Day 2", Icon = "🦀", Pearls = 25, Companion = "SunnyCrab", Desc = "Sunny Crab + 25 💎" },
+			{ Day = 1, Title = "Join Gift 🎁", Icon = "🎁", Pearls = 50, Desc = "Join Present: +50 💎" },
+			{ Day = 2, Title = "Day 2", Icon = "🦀", Pearls = 35, Companion = "SunnyCrab", Desc = "Sunny Crab + 35 💎" },
 			{ Day = 3, Title = "Day 3", Icon = "💎", Pearls = 60, Desc = "+60 💎" },
-			{ Day = 4, Title = "Day 4", Icon = "📦", Pearls = 85, Desc = "Supply Bonus 85 💎" },
+			{ Day = 4, Title = "Day 4", Icon = "📦", Pearls = 85, Desc = "Supply Box: 85 💎" },
 			{ Day = 5, Title = "Day 5", Icon = "💎", Pearls = 110, Desc = "+110 💎" },
 			{ Day = 6, Title = "Day 6", Icon = "💎", Pearls = 150, Desc = "+150 💎" },
-			{ Day = 7, Title = "Day 7", Icon = "👑", Pearls = 250, Companion = "Pelican", Desc = "Prestige 250 💎 + Pelican" },
+			{ Day = 7, Title = "Day 7 🎁", Icon = "👑", Pearls = 250, Companion = "Pelican", Desc = "Big Present: 250 💎 + Pelican" },
 		},
+		Day30 = { Day = 30, Title = "DAY 30 MEGA GIFT", Icon = "🎄", Pearls = 1000, Companion = "BabyBlorp", Desc = "🎄 1,000 💎 + Baby Blorp!" },
 	},
 
 	-- Sunny Bay 3D Follower Companions (JobsService + CompanionFollower.client)

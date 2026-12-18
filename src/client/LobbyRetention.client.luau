@@ -525,9 +525,9 @@ end)
 -- ============================================================================================================
 -- 3. 7-DAY DAILY LOGIN STREAK (Crew-matched coastal wood + 3D companion/outlined icons + live countdown)
 -- ============================================================================================================
-local dailyModal, dailyChip = makeCrewModal("DailyLogin", "Daily Login", "🎁", "7-DAY DAILY LOGIN STREAK", 790, 470, "0 / 7")
+local dailyModal, dailyChip = makeCrewModal("DailyLogin", "Presents", "🎁", "🎄 SANTA'S DAILY PRESENTS", 810, 520, "0 / 7")
 
-local dailyTray = makeTray(dailyModal, UDim2.new(0, 18, 0, 82), UDim2.new(1, -36, 1, -154))
+local dailyTray = makeTray(dailyModal, UDim2.new(0, 18, 0, 82), UDim2.new(1, -36, 1, -214))
 
 local dailyGridFrame = Instance.new("Frame")
 dailyGridFrame.BackgroundTransparency = 1
@@ -583,12 +583,29 @@ for idx, d in Config.DAILY_GIFT.Days do
 	table.insert(dayCards, { frame = card, status = st })
 end
 
+local day30Bar = Instance.new("Frame")
+day30Bar.Position = UDim2.new(0, 18, 1, -124)
+day30Bar.Size = UDim2.new(1, -36, 0, 54)
+day30Bar.BackgroundColor3 = Color3.fromRGB(168, 36, 36)
+day30Bar.ZIndex = 3
+day30Bar.Parent = dailyModal
+corner(day30Bar, 12)
+UiTheme.Outline(day30Bar, Color3.fromRGB(255, 212, 82), 3)
+local day30Title = label(day30Bar, "🎄 DAY 30 MEGA PRESENT: 1,000 💎 + Baby Blorp!", UDim2.new(0, 14, 0, 4), UDim2.new(1, -140, 0, 22), Color3.fromRGB(255, 236, 145), Enum.Font.GothamBlack)
+day30Title.TextXAlignment = Enum.TextXAlignment.Left
+day30Title.ZIndex = 4
+local day30Sub = label(day30Bar, "Open daily presents to unlock Day 7 & Day 30 mega rewards", UDim2.new(0, 14, 0, 28), UDim2.new(1, -140, 0, 20), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+day30Sub.TextXAlignment = Enum.TextXAlignment.Left
+day30Sub.ZIndex = 4
+local day30Status = label(day30Bar, "0 / 30", UDim2.new(1, -122, 0, 8), UDim2.fromOffset(108, 38), Color3.fromRGB(255, 230, 110), Enum.Font.GothamBlack)
+day30Status.ZIndex = 4
+
 local dailyClaimBtn = Instance.new("TextButton")
 dailyClaimBtn.AnchorPoint = Vector2.new(0.5, 1)
 dailyClaimBtn.Position = UDim2.new(0.5, 0, 1, -14)
-dailyClaimBtn.Size = UDim2.fromOffset(300, 48)
+dailyClaimBtn.Size = UDim2.fromOffset(320, 48)
 dailyClaimBtn.TextScaled = true
-dailyClaimBtn.Text = "CLAIM REWARD"
+dailyClaimBtn.Text = "🎁 OPEN PRESENT"
 dailyClaimBtn.ZIndex = 4
 dailyClaimBtn.Parent = dailyModal
 UiTheme.Chunky(dailyClaimBtn, "go")
@@ -603,6 +620,8 @@ end
 
 local function refreshDaily()
 	local streak = math.clamp(tonumber(player:GetAttribute("LoginStreak")) or 0, 0, 7)
+	local totalDays = math.max(0, math.floor(tonumber(player:GetAttribute("LoginTotalDays")) or streak))
+	local claimed30 = player:GetAttribute("Day30GiftClaimed") == true
 	local nextAt = tonumber(player:GetAttribute("DailyGiftNextAt")) or 0
 	local left = nextAt - os.time()
 	local ready = left <= 0
@@ -610,6 +629,8 @@ local function refreshDaily()
 	if dailyChip then
 		dailyChip.Text = `{streak} / 7`
 	end
+	day30Status.Text = if claimed30 then "OPENED!" else `{math.min(totalDays, 30)} / 30`
+	day30Status.TextColor3 = if claimed30 then Color3.fromRGB(140, 255, 170) else Color3.fromRGB(255, 230, 110)
 	for i, dc in dayCards do
 		if i <= streak then
 			dc.frame.BackgroundColor3 = Color3.fromRGB(218, 248, 222)
@@ -626,10 +647,10 @@ local function refreshDaily()
 		end
 	end
 	if ready then
-		dailyClaimBtn.Text = `CLAIM DAY {nextDay}`
+		dailyClaimBtn.Text = if nextDay == 1 and streak == 0 then "🎁 OPEN JOIN PRESENT!" else `🎁 OPEN DAY {nextDay} PRESENT`
 		UiTheme.Chunky(dailyClaimBtn, "go")
 	else
-		dailyClaimBtn.Text = `NEXT IN {fmtHMS(left)}`
+		dailyClaimBtn.Text = `NEXT PRESENT IN {fmtHMS(left)}`
 		UiTheme.Chunky(dailyClaimBtn, "off")
 	end
 end
