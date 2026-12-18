@@ -246,17 +246,17 @@ local function build()
 		local h = rng:NextNumber(22, 28)
 		local hit = raycastSolidTerrain(e, n)
 		local onSolid = hit and hit.Position.Y > SEA - 12
-		local groundedY = if onSolid then hit.Position.Y - 1.5 else SEA + 1.35
+		local groundedY = if onSolid then hit.Position.Y - 1.5 else SEA + 1.85
 		if not onSolid then
-			-- Raised coastal seawall planter islet so palms never stick bare out of open water
+			-- Raised coastal seawall planter islet so palms rise cleanly from top of soil, never upside-down underwater
 			local colH = math.max(10, (SEA + 1.2) - ANCHOR_Y)
 			part(m, "PalmSeabedPlanter", Vector3.new(colH, 10.5, 10.5), g(e, ANCHOR_Y + colH * 0.5, n) * CFrame.Angles(0, 0, math.rad(90)), CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Cylinder)
 			part(m, "PlanterRim", Vector3.new(1.1, 12.2, 12.2), g(e, SEA + 1.15, n) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(186, 178, 162), Enum.Material.Cobblestone, true, Enum.PartType.Cylinder)
 			part(m, "PlanterSoil", Vector3.new(1.2, 10.4, 10.4), g(e, SEA + 1.35, n) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(218, 198, 144), Enum.Material.Sand, true, Enum.PartType.Cylinder)
 			for si = 1, 3 do
 				local sa = yaw + si * 2.1
-				local sx, sz = math.cos(sa) * 3.4, math.sin(sa) * 3.4
-				part(m, "PlanterShrub", Vector3.new(2.2, 1.8, 2.2), g(e + sx, SEA + 2.2, n + sz), Color3.fromRGB(68, 134, 62), Enum.Material.Grass, false, Enum.PartType.Ball)
+				local sx, sz = math.cos(sa) * 4.1, math.sin(sa) * 4.1
+				part(m, "PlanterShrub", Vector3.new(2.0, 1.6, 2.0), g(e + sx, SEA + 2.25, n + sz), Color3.fromRGB(68, 134, 62), Enum.Material.Grass, false, Enum.PartType.Ball)
 			end
 		end
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -265,7 +265,10 @@ local function build()
 			local c = importedPalm:Clone()
 			c.Name = importedPalm.Name
 			if c:IsA("Model") then
-				c:PivotTo(g(e, groundedY, n) * lean)
+				-- Reset sideways PrimaryPart (PalmTrunk pivUp=(-0.97,0,-0.22)) to an upright bottom-center WorldPivot
+				-- so every StormCoastalPalm stands upright on top of PlanterSoil instead of laying sideways!
+				c.PrimaryPart = nil
+				local minX, maxX, minY, minZ, maxZ = math.huge, -math.huge, math.huge, math.huge, -math.huge
 				for _, d in c:GetDescendants() do
 					if d:IsA("BasePart") then
 						local isTrunk = d.Name:find("Trunk") ~= nil
@@ -274,8 +277,26 @@ local function build()
 						d.CanCollide = isTrunk
 						d.CanQuery = isTrunk
 						d.CanTouch = false
+						local hs = d.Size * 0.5
+						local pcf = d.CFrame
+						for _, sx in { -1, 1 } do
+							for _, sy in { -1, 1 } do
+								for _, sz in { -1, 1 } do
+									local wp = pcf:PointToWorldSpace(Vector3.new(sx * hs.X, sy * hs.Y, sz * hs.Z))
+									if wp.X < minX then minX = wp.X end
+									if wp.X > maxX then maxX = wp.X end
+									if wp.Y < minY then minY = wp.Y end
+									if wp.Z < minZ then minZ = wp.Z end
+									if wp.Z > maxZ then maxZ = wp.Z end
+								end
+							end
+						end
 					end
 				end
+				if minX < maxX then
+					c.WorldPivot = CFrame.new((minX + maxX) * 0.5, minY, (minZ + maxZ) * 0.5)
+				end
+				c:PivotTo(g(e, groundedY, n) * lean)
 			elseif c:IsA("BasePart") then
 				c.Anchored = true
 				c.CastShadow = true
@@ -746,7 +767,7 @@ local function build()
 		local awningCol: Color3 = awningColors[h.Kind] or Color3.fromRGB(64, 146, 162)
 		local floorY = 1.8 -- dry/walkable plank floor just above the flood line
 		local wallThick = 1.5
-		local doorW, doorH = 9.5, 10.0
+		local doorW, doorH = 10.0, 11.0
 
 		-- Deeply submerged lower walls & foundation extending ALL the way down to the -46 seabed
 		-- so houses are genuinely flooded for 1+ year, never floating on top of the water!
@@ -873,7 +894,7 @@ local function build()
 			elseif kind == "Shop" then Color3.fromRGB(214, 164, 78)
 			elseif kind == "BaitShop" then Color3.fromRGB(82, 126, 98)
 			else Color3.fromRGB(88, 94, 102)
-		part(m, "InteriorRug", Vector3.new(W0 * 0.48, 0.16, D0 * 0.34), cf * CFrame.new(0, floorY + 0.24, -D0 * 0.16), rugCol, Enum.Material.Fabric, false)
+		part(m, "InteriorRug", Vector3.new(W0 * 0.48, 0.16, D0 * 0.34), cf * CFrame.new(0, floorY + 0.92, -D0 * 0.16), rugCol, Enum.Material.Fabric, false)
 		-- Framed wall art on divider wall
 		part(m, "WallArtFrame", Vector3.new(4.2, 2.8, 0.28), cf * CFrame.new(-W0 * 0.31, floorY + 6.4, 1.35), TIMBER, Enum.Material.Wood, false)
 		part(m, "WallArtCanvas", Vector3.new(3.5, 2.1, 0.32), cf * CFrame.new(-W0 * 0.31, floorY + 6.4, 1.32), awningCol:Lerp(TRIM_CREAM, 0.35), Enum.Material.SmoothPlastic, false)
@@ -1490,6 +1511,94 @@ local function build()
 		end
 	end
 
+
+	-- 4j. Distant Horizon Skyline Silhouettes & Open-Water Landmarks (360-deg coverage around 480-1380 studs, zero bare ocean sightlines)
+	do
+		local horizonRng = Random.new(G.Seed + 909)
+		local anchorBot = SEA - 46
+		local towerPalette = {
+			Color3.fromRGB(162, 168, 174),
+			Color3.fromRGB(142, 152, 162),
+			Color3.fromRGB(184, 174, 158),
+			Color3.fromRGB(132, 146, 152),
+		}
+		local function horizonPart(parent: Instance, name: string, size: Vector3, cf: CFrame, col: Color3, mat: Enum.Material, shape: Enum.PartType?): Part
+			local p = part(parent, name, size, cf, col, mat, false, shape)
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			return p
+		end
+		local totalSectors = 28
+		for si = 1, totalSectors do
+			local placedHorizon = false
+			for attempt = 1, 5 do
+				local ang = ((si - 0.5) / totalSectors) * math.pi * 2 + horizonRng:NextNumber(-0.08, 0.08)
+				local dist = horizonRng:NextNumber(520, 1340) + (attempt - 1) * 55
+				local pt = Vector2.new(math.cos(ang) * dist, math.sin(ang) * dist)
+				if not clear(pt, 32) then
+					continue
+				end
+				local blk = blockAt(pt.X, pt.Y)
+				local yaw = horizonRng:NextNumber(0, math.pi * 2)
+				local cf0 = g(pt.X, SEA, pt.Y) * CFrame.Angles(0, yaw, 0)
+				local kind = ((si + attempt) % 5) + 1
+				if kind == 1 then
+					-- Flooded Coastal High-Rise Silhouette
+					local w = horizonRng:NextNumber(18, 28)
+					local d = horizonRng:NextNumber(16, 24)
+					local topH = horizonRng:NextNumber(30, 56)
+					local col = towerPalette[(si % #towerPalette) + 1]
+					local totalH = topH + 46
+					horizonPart(blk, "HorizonTowerCore", Vector3.new(w, totalH, d), cf0 * CFrame.new(0, anchorBot - SEA + totalH * 0.5, 0), col, Enum.Material.Concrete)
+					horizonPart(blk, "HorizonTowerGlass", Vector3.new(w + 0.4, topH * 0.78, d * 0.76), cf0 * CFrame.new(0, topH * 0.45, 0), Color3.fromRGB(72, 118, 136), Enum.Material.Glass)
+					horizonPart(blk, "HorizonTowerCrown", Vector3.new(w * 0.64, topH * 0.24, d * 0.64), cf0 * CFrame.new(0, topH + topH * 0.1, 0), col, Enum.Material.Concrete)
+					horizonPart(blk, "HorizonRadioMast", Vector3.new(0.9, 16, 0.9), cf0 * CFrame.new(0, topH * 1.22 + 8, 0), Color3.fromRGB(196, 76, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
+					horizonPart(blk, "HorizonBeacon", Vector3.new(2.0, 2.0, 2.0), cf0 * CFrame.new(0, topH * 1.22 + 16.5, 0), Color3.fromRGB(255, 110, 76), Enum.Material.Neon, Enum.PartType.Ball)
+				elseif kind == 2 then
+					-- Harbor Crane & Weathered Pier Deck
+					local pierH = 49
+					horizonPart(blk, "HorizonPierDeck", Vector3.new(22, 2.4, 34), cf0 * CFrame.new(0, 2.5, 0), Color3.fromRGB(124, 118, 108), Enum.Material.Concrete)
+					for _, px in { -8, 8 } do
+						horizonPart(blk, "HorizonPierPiling", Vector3.new(2.6, pierH, 2.6), cf0 * CFrame.new(px, anchorBot - SEA + pierH * 0.5, 0), Color3.fromRGB(84, 72, 58), Enum.Material.Wood, Enum.PartType.Cylinder)
+					end
+					horizonPart(blk, "HorizonCraneMast", Vector3.new(3.6, 38, 3.6), cf0 * CFrame.new(0, 22, 0), Color3.fromRGB(204, 124, 46), Enum.Material.Metal)
+					horizonPart(blk, "HorizonCraneBoom", Vector3.new(2.6, 2.8, 36), cf0 * CFrame.new(0, 42, -10) * CFrame.Angles(math.rad(16), 0, 0), Color3.fromRGB(218, 138, 52), Enum.Material.Metal)
+					horizonPart(blk, "HorizonCraneLight", Vector3.new(2.0, 2.0, 2.0), cf0 * CFrame.new(0, 47, -25), Color3.fromRGB(255, 206, 98), Enum.Material.Neon, Enum.PartType.Ball)
+				elseif kind == 3 then
+					-- Tilted Billboard Barge
+					local bargeH = 50
+					horizonPart(blk, "HorizonBargeKeel", Vector3.new(16, bargeH, 28), cf0 * CFrame.new(0, anchorBot - SEA + bargeH * 0.5, 0), Color3.fromRGB(98, 66, 56), Enum.Material.Metal)
+					horizonPart(blk, "HorizonBargeHull", Vector3.new(18, 6, 32), cf0 * CFrame.new(0, 1.5, 0) * CFrame.Angles(math.rad(7), 0, math.rad(-9)), Color3.fromRGB(134, 78, 62), Enum.Material.CorrodedMetal)
+					horizonPart(blk, "HorizonBillboardPost", Vector3.new(1.6, 18, 1.6), cf0 * CFrame.new(0, 11, 0), Color3.fromRGB(82, 88, 94), Enum.Material.Metal)
+					horizonPart(blk, "HorizonBillboardSign", Vector3.new(22, 10, 1.2), cf0 * CFrame.new(0, 18, 0) * CFrame.Angles(0, 0, math.rad(-5)), Color3.fromRGB(232, 188, 76), Enum.Material.SmoothPlastic)
+				elseif kind == 4 then
+					-- Flooded Watchtower Islet & Palm Sandbar
+					local shoalH = 51
+					horizonPart(blk, "HorizonSandbar", Vector3.new(38, shoalH, 38), cf0 * CFrame.new(0, anchorBot - SEA + shoalH * 0.5, 0), Color3.fromRGB(218, 198, 146), Enum.Material.Sand, Enum.PartType.Cylinder)
+					horizonPart(blk, "HorizonTowerStilts", Vector3.new(10, 16, 10), cf0 * CFrame.new(0, 10, 0), Color3.fromRGB(116, 86, 56), Enum.Material.WoodPlanks)
+					horizonPart(blk, "HorizonWatchCab", Vector3.new(12, 8, 12), cf0 * CFrame.new(0, 21, 0), Color3.fromRGB(178, 146, 104), Enum.Material.WoodPlanks)
+					horizonPart(blk, "HorizonWatchRoof", Vector3.new(14, 4, 14), cf0 * CFrame.new(0, 27, 0), Color3.fromRGB(64, 128, 142), Enum.Material.Metal)
+					horizonPart(blk, "HorizonWatchLight", Vector3.new(2.2, 2.2, 2.2), cf0 * CFrame.new(0, 22, 0), Color3.fromRGB(255, 224, 138), Enum.Material.Neon, Enum.PartType.Ball)
+				else
+					-- Channel Buoy & Piling Cluster
+					local buoyH = 48
+					horizonPart(blk, "HorizonBuoyAnchor", Vector3.new(3.5, buoyH, 3.5), cf0 * CFrame.new(0, anchorBot - SEA + buoyH * 0.5, 0), Color3.fromRGB(72, 78, 82), Enum.Material.Metal, Enum.PartType.Cylinder)
+					local buoyCol = if si % 2 == 0 then Color3.fromRGB(214, 62, 52) else Color3.fromRGB(54, 168, 96)
+					horizonPart(blk, "HorizonBuoyBody", Vector3.new(6.5, 5.5, 6.5), cf0 * CFrame.new(0, 2.2, 0), buoyCol, Enum.Material.Metal, Enum.PartType.Cylinder)
+					horizonPart(blk, "HorizonBuoyMast", Vector3.new(2.2, 9.5, 2.2), cf0 * CFrame.new(0, 9.2, 0), buoyCol, Enum.Material.Metal)
+					horizonPart(blk, "HorizonBuoyBeacon", Vector3.new(1.8, 1.8, 1.8), cf0 * CFrame.new(0, 14.5, 0), Color3.fromRGB(255, 228, 112), Enum.Material.Neon, Enum.PartType.Ball)
+				end
+				nDress += 1
+				placedHorizon = true
+				break
+			end
+			if not placedHorizon then
+				-- Keep deterministic RNG stream balanced
+				horizonRng:NextNumber()
+			end
+		end
+	end
 	-- Hand the blocks over a few per frame (PlaceLod picks each one up as it lands).
 	local count, parts = 0, 0
 	for _, m in blocks do
