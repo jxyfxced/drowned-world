@@ -133,7 +133,7 @@ end
 -- Start of a run: fade with the countdown, the card on black, hold until the run is on screen.
 local controls: any = nil
 local playerScripts = player:WaitForChild("PlayerScripts")
-local playerModule = playerScripts:WaitForChild("PlayerModule", 10)
+local playerModule = playerScripts:FindFirstChild("PlayerModule") or playerScripts:WaitForChild("PlayerModule", 2)
 if playerModule and playerModule:IsA("ModuleScript") then
 	local ok, module = pcall(require, playerModule)
 	if ok and typeof(module) == "table" and typeof(module.GetControls) == "function" then
@@ -142,14 +142,8 @@ if playerModule and playerModule:IsA("ModuleScript") then
 		end)
 		if controlsOk then
 			controls = result
-		else
-			warn("[IntroGoals] Could not get movement controls:", result)
 		end
-	else
-		warn("[IntroGoals] PlayerModule did not provide GetControls:", module)
 	end
-else
-	warn("[IntroGoals] PlayerModule was not available; movement lock is unavailable.")
 end
 local function lockInput(on: boolean)
 	if controls then

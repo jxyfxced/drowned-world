@@ -548,7 +548,10 @@ local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame,
 	end
 
 	if id == "PuttPutt" then
-		-- Giant Mini-Golf Flags, Oversized Golf Balls, Putting Arches & Surrounding Sandtrap Islets
+		-- Intelligent Boss Territory: 18th-Hole Trophy Shrine, Giant Crossed Putters, Putting Carpet & Sandtrap Islets
+		mkPart(cav, "PuttingCarpet", Vector3.new(26, 0.35, 34), centre * CFrame.new(0, 0.22, hz * 0.36), Color3.fromRGB(48, 168, 86), Enum.Material.Fabric, false)
+		mkPart(cav, "TrophyPedestal", Vector3.new(7, 4.5, 7), centre * CFrame.new(0, 2.25, hz * 0.58), Color3.fromRGB(218, 188, 92), Enum.Material.Marble, true)
+		mkPart(cav, "GiantTrophyCup", Vector3.new(4.2, 5.2, 4.2), centre * CFrame.new(0, 7.0, hz * 0.58), Color3.fromRGB(255, 214, 78), Enum.Material.Metal, false).Shape = Enum.PartType.Cylinder
 		for gi, off in { Vector3.new(-hx * 0.45, 0, -hz * 0.2), Vector3.new(hx * 0.45, 0, hz * 0.15), Vector3.new(-hx * 0.35, 0, hz * 0.45) } do
 			local gf = centre * CFrame.new(off)
 			mkPart(cav, "GolfCup", Vector3.new(0.8, 3.6, 3.6), gf * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, math.pi * 0.5), Color3.fromRGB(28, 32, 34), Enum.Material.SmoothPlastic, false).Shape = Enum.PartType.Cylinder
@@ -560,16 +563,21 @@ local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame,
 		addLandmarkIslet(Vector3.new(-hx - 34, 0, -hz * 0.55), 14, Enum.Material.Sand)
 		addLandmarkIslet(Vector3.new(hx + 34, 0, -hz * 0.45), 14, Enum.Material.Grass)
 	elseif id == "Cartzilla" then
-		-- Flooded SuperMart Checkout Counters, Glowing Neon Aisle Beacons & Overturned Carts
+		-- Intelligent Boss Territory: SuperMart Hoard Throne, Pallet Towers, Glowing "AISLE 1" Neon & Checkout Counters
+		mkPart(cav, "ManagerPalletThrone", Vector3.new(18, 2.8, 14), centre * CFrame.new(0, 1.4, hz * 0.56), Color3.fromRGB(162, 118, 68), Enum.Material.WoodPlanks, true)
+		mkPart(cav, "NeonAisleBanner", Vector3.new(16, 2.6, 1.0), centre * CFrame.new(0, 14, hz * 0.64), Color3.fromRGB(255, 86, 68), Enum.Material.Neon, false)
 		for ci, off in { Vector3.new(-hx * 0.48, 0, -hz * 0.25), Vector3.new(hx * 0.48, 0, hz * 0.2) } do
 			local cf2 = centre * CFrame.new(off)
 			mkPart(cav, "CheckoutCounter", Vector3.new(12, 4.2, 4.5), cf2 * CFrame.new(0, 2.1, 0), Color3.fromRGB(214, 66, 56), Enum.Material.SmoothPlastic, true)
+			mkPart(cav, "SupplyCrateStack", Vector3.new(5.5, 6.5, 5.5), cf2 * CFrame.new(0, 3.25, 6.5), Color3.fromRGB(78, 138, 208), Enum.Material.WoodPlanks, true)
 			mkPart(cav, "AisleNeon", Vector3.new(8, 1.4, 0.8), cf2 * CFrame.new(0, 9.5, 0), Color3.fromRGB(255, 210, 82), Enum.Material.Neon, false)
 		end
 		addLandmarkIslet(Vector3.new(-hx - 32, 0, -hz * 0.5), 15, Enum.Material.Concrete)
 		addLandmarkIslet(Vector3.new(hx + 32, 0, -hz * 0.4), 13, Enum.Material.Concrete)
 	elseif id == "BigRed" then
-		-- Fire Hydrants, Coiled Red Hoses & Emergency Beacons
+		-- Intelligent Boss Territory: Firehouse Hose-Coil Shrine, Brass Pole, Fire Hydrants & Emergency Beacons
+		mkPart(cav, "FirehouseBrassPole", Vector3.new(1.4, 28, 1.4), centre * CFrame.new(0, 14, hz * 0.56), Color3.fromRGB(238, 198, 76), Enum.Material.Metal, true).Shape = Enum.PartType.Cylinder
+		mkPart(cav, "HoseReelPedestal", Vector3.new(10, 2.4, 10), centre * CFrame.new(0, 1.2, hz * 0.56), Color3.fromRGB(168, 48, 42), Enum.Material.Brick, true)
 		for fi, off in { Vector3.new(-hx * 0.45, 0, -hz * 0.2), Vector3.new(hx * 0.45, 0, -hz * 0.2), Vector3.new(0, 0, hz * 0.45) } do
 			local ff = centre * CFrame.new(off)
 			mkPart(cav, "FireHydrant", Vector3.new(2.6, 5.2, 2.6), ff * CFrame.new(0, 2.6, 0), Color3.fromRGB(220, 44, 38), Enum.Material.Metal, true).Shape = Enum.PartType.Cylinder
@@ -577,12 +585,15 @@ local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame,
 		end
 		addLandmarkIslet(Vector3.new(-hx - 30, 0, -hz * 0.55), 14, Enum.Material.Basalt)
 	elseif id == "Gulp" then
-		-- Tropical Pool Umbrellas, Beach Loungers, Tiki Torches & Coral Sandbar Islets
+		-- Intelligent Boss Territory: Gator Sunning Throne, Collected Pool Trophy Wall, Surfboards, Loungers & Tiki Torches
+		mkPart(cav, "GatorSunningDais", Vector3.new(22, 2.6, 16), centre * CFrame.new(0, 1.3, hz * 0.56), Color3.fromRGB(168, 128, 82), Enum.Material.WoodPlanks, true)
+		mkPart(cav, "GatorTrophyFloatRing", Vector3.new(1.8, 9.5, 9.5), centre * CFrame.new(0, 7.5, hz * 0.68) * CFrame.Angles(0, math.pi * 0.5, 0), Color3.fromRGB(56, 212, 244), Enum.Material.SmoothPlastic, false).Shape = Enum.PartType.Cylinder
 		for _, sx in { -1, 1 } do
 			local uf = centre * CFrame.new(sx * hx * 0.44, 0, -hz * 0.22)
 			mkPart(cav, "UmbrellaPole", Vector3.new(0.7, 13, 0.7), uf * CFrame.new(0, 6.5, 0), Color3.fromRGB(235, 225, 200), Enum.Material.Wood, true)
 			mkPart(cav, "UmbrellaCanopy", Vector3.new(1.8, 14, 14), uf * CFrame.new(0, 13, 0) * CFrame.Angles(0, 0, math.pi * 0.5), if sx < 0 then Color3.fromRGB(255, 92, 68) else Color3.fromRGB(56, 188, 240), Enum.Material.Fabric, false).Shape = Enum.PartType.Cylinder
 			mkPart(cav, "BeachLounger", Vector3.new(4.0, 1.4, 8.6), uf * CFrame.new(sx * 5.2, 0.7, 2.5) * CFrame.Angles(0, math.rad(sx * -18), 0), Color3.fromRGB(244, 240, 228), Enum.Material.Fabric, true)
+			mkPart(cav, "TrophySurfboard", Vector3.new(2.8, 11.5, 0.55), uf * CFrame.new(-sx * 3.5, 5.5, hz * 0.52) * CFrame.Angles(0.15, math.rad(sx * 16), math.rad(sx * 12)), if sx < 0 then Color3.fromRGB(255, 198, 68) else Color3.fromRGB(72, 224, 188), Enum.Material.SmoothPlastic, false)
 			mkPart(cav, "TikiTorchPost", Vector3.new(0.6, 8.5, 0.6), uf * CFrame.new(-sx * 6.5, 4.25, -4.5), Color3.fromRGB(118, 78, 46), Enum.Material.Wood, true)
 			local flame = mkPart(cav, "TikiFlame", Vector3.new(1.3, 1.6, 1.3), uf * CFrame.new(-sx * 6.5, 9.0, -4.5), Color3.fromRGB(255, 168, 64), Enum.Material.Neon, false)
 			flame.Shape = Enum.PartType.Ball
@@ -593,7 +604,11 @@ local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame,
 		addLandmarkIslet(Vector3.new(-hx - 34, 0, -hz * 0.5), 15, Enum.Material.Sand)
 		addLandmarkIslet(Vector3.new(hx + 34, 0, -hz * 0.5), 15, Enum.Material.Sand)
 	elseif id == "Pelly" then
-		-- Dockside Bait Barrels, Shrimp Crates & Sea-Stack Buoys
+		-- Intelligent Boss Territory: Giant Driftwood Pelican Nest Hoard, Buoy Garlands, Bait Barrels & Shrimp Crates
+		for ni = 1, 10 do
+			local na = (ni / 10) * math.pi * 2
+			mkPart(cav, "PelicanNestLog", Vector3.new(7.5, 2.2, 2.6), centre * CFrame.new(math.cos(na) * 11, 1.1, hz * 0.52 + math.sin(na) * 9) * CFrame.Angles(0, -na, 0.12), Color3.fromRGB(118, 84, 48), Enum.Material.Wood, true)
+		end
 		for bi, off in { Vector3.new(-hx * 0.45, 0, -hz * 0.2), Vector3.new(hx * 0.45, 0, hz * 0.1) } do
 			local bf = centre * CFrame.new(off)
 			mkPart(cav, "BaitCrate", Vector3.new(5.5, 4.2, 5.5), bf * CFrame.new(0, 2.1, 0), Color3.fromRGB(138, 96, 56), Enum.Material.WoodPlanks, true)
@@ -601,7 +616,9 @@ local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame,
 		end
 		addLandmarkIslet(Vector3.new(-hx - 34, 0, -hz * 0.5), 14, Enum.Material.Rock)
 	elseif id == "Keeper" then
-		-- Brass Ship Wheels, Hanging Storm Lanterns & Jagged Basalt Sea-Stacks
+		-- Intelligent Boss Territory: Ship's Wheel Helm Shrine, Brass Storm Lanterns & Jagged Basalt Sea-Stacks
+		mkPart(cav, "ShipHelmStand", Vector3.new(4.5, 6.0, 4.5), centre * CFrame.new(0, 3.0, hz * 0.56), Color3.fromRGB(96, 68, 42), Enum.Material.Wood, true)
+		mkPart(cav, "ShipWheel", Vector3.new(1.2, 7.5, 7.5), centre * CFrame.new(0, 6.5, hz * 0.53) * CFrame.Angles(0, math.pi * 0.5, 0), Color3.fromRGB(186, 146, 68), Enum.Material.Metal, false).Shape = Enum.PartType.Cylinder
 		for _, sx in { -1, 1 } do
 			local kf = centre * CFrame.new(sx * hx * 0.42, 0, -hz * 0.2)
 			mkPart(cav, "LighthouseBeaconPost", Vector3.new(2.2, 12, 2.2), kf * CFrame.new(0, 6, 0), Color3.fromRGB(78, 86, 92), Enum.Material.Metal, true)
@@ -880,7 +897,52 @@ function BiomeWorld.BuildCoastalBossMap(lair: Model, id: string, centre: CFrame,
 		placeAnchoredShoreAsset("FloodedAirboatWreckDock", hx * 1.18, -hz * 0.65, -30, 0, 1.2)
 	end
 
-	-- 3. Enclosed Sculpted Cave/Grotto Vault + Rich Underwater Reefs, Kelp & Coral surrounding EVERY island seabed!
+	-- 3. Winding Approach Gauntlet Causeway (dock landing pier -> stepped zig-zag boardwalk -> Boss Territory Gate)
+	local dockZ = -hz - 72
+	local dockCF = centre * CFrame.new(0, 0, dockZ)
+	local dockCol = if id == "Cartzilla" or id == "BigRed" then Color3.fromRGB(122, 124, 128) else Color3.fromRGB(148, 108, 68)
+	local dockMat = if id == "Cartzilla" or id == "BigRed" then Enum.Material.Concrete else Enum.Material.WoodPlanks
+	local lanternCol = if id == "Keeper" then Color3.fromRGB(140, 235, 255) elseif id == "BigRed" then Color3.fromRGB(255, 96, 64) else Color3.fromRGB(255, 214, 138)
+	-- Boat Landing Pier over water
+	mkPart(mapModel, "ApproachLandingPier", Vector3.new(22, 2.2, 14), dockCF * CFrame.new(0, -1.1, 0), dockCol, dockMat, true)
+	for _, bx in { -9.5, 9.5 } do
+		mkPart(mapModel, "ApproachBollard", Vector3.new(1.8, 3.8, 1.8), dockCF * CFrame.new(bx, 1.9, -5.5), Color3.fromRGB(78, 64, 52), Enum.Material.Wood, true).Shape = Enum.PartType.Cylinder
+	end
+	-- Stepped winding segments leading from Landing Pier up to the Cave Mouth
+	local waypoints = {
+		Vector3.new(0, -0.4, dockZ + 14),
+		Vector3.new(-10, 0.2, dockZ + 30),
+		Vector3.new(8, 0.6, dockZ + 46),
+		Vector3.new(0, 0.2, -hz * 0.92),
+	}
+	local prevPt = Vector3.new(0, -0.8, dockZ + 5)
+	for wi, pt in waypoints do
+		local segMid = (prevPt + pt) * 0.5
+		local segLen = (pt - prevPt).Magnitude + 2.5
+		local segCF = centre * CFrame.lookAt(prevPt, pt) * CFrame.new(0, 0, -segLen * 0.5 + 1.25)
+		mkPart(mapModel, "ApproachCauseway", Vector3.new(11, 1.8, segLen), segCF, dockCol, dockMat, true)
+		for _, rx in { -5.2, 5.2 } do
+			local postCF = centre * CFrame.new(pt.X + rx, pt.Y, pt.Z)
+			mkPart(mapModel, "ApproachRailPost", Vector3.new(0.9, 4.5, 0.9), postCF * CFrame.new(0, 2.25, 0), Color3.fromRGB(82, 68, 54), Enum.Material.Wood, true)
+			if wi % 2 == 1 or wi == #waypoints then
+				local orb = mkPart(mapModel, "ApproachTorch", Vector3.new(1.4, 1.4, 1.4), postCF * CFrame.new(0, 4.9, 0), lanternCol, Enum.Material.Neon, false)
+				orb.Shape = Enum.PartType.Ball
+			end
+		end
+		-- Cover crate / barricade along the gauntlet
+		local sideSign = if wi % 2 == 0 then 1 else -1
+		mkPart(mapModel, "ApproachCover", Vector3.new(3.6, 2.6, 3.6), centre * CFrame.new(segMid.X + sideSign * 2.8, segMid.Y + 2.2, segMid.Z), Color3.fromRGB(142, 102, 62), Enum.Material.WoodPlanks, true)
+		prevPt = pt
+	end
+	-- Boss Territory Threshold Gate Pillars at the Cave Mouth
+	for _, gx in { -14, 14 } do
+		local gcf = centre * CFrame.new(gx, 0, -hz * 0.88)
+		mkPart(mapModel, "TerritoryGatePillar", Vector3.new(4.5, 18, 4.5), gcf * CFrame.new(0, 9, 0), Color3.fromRGB(78, 82, 86), Enum.Material.Cobblestone, true)
+		local gOrb = mkPart(mapModel, "TerritoryGateBeacon", Vector3.new(2.8, 2.8, 2.8), gcf * CFrame.new(0, 19.2, 0), lanternCol, Enum.Material.Neon, false)
+		gOrb.Shape = Enum.PartType.Ball
+	end
+
+	-- 4. Enclosed Sculpted Cave/Grotto Vault + Rich Underwater Reefs, Kelp & Coral surrounding EVERY island seabed!
 	buildBossCaveCavern(mapModel, id, centre, half, seaY, false)
 	BiomeWorld.PopulateSeabed(mapModel, centre, math.max(hx, hz) + 12, seaY, string.byte(id, 1) * 131)
 	mapModel.Parent = lair

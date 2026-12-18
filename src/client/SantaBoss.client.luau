@@ -325,18 +325,22 @@ local function throwGifts(from: Vector3, spots: { Vector3 })
 			gift.Size = Vector3.new(3.2, 3.2, 3.2)
 			gift.Color = Color3.fromRGB(220, 40, 40)
 			gift.Material = Enum.Material.SmoothPlastic
-			local core = Instance.new("SelectionBox")
-			core.Color3 = FROST
-			core.LineThickness = 0.12
-			core.Adornee = gift
-			core.Parent = gift
+			local ribbon = Instance.new("Part")
+			ribbon.Anchored = true
+			ribbon.CanCollide, ribbon.CanQuery, ribbon.CanTouch = false, false, false
+			ribbon.Size = Vector3.new(3.35, 0.55, 3.35)
+			ribbon.Color = FROST
+			ribbon.Material = Enum.Material.Neon
+			ribbon.Parent = gift
 			gift.Parent = fxFolder
 			local t0 = os.clock()
 			local dur = 0.72
 			while os.clock() - t0 < dur and gift.Parent do
 				local a = math.clamp((os.clock() - t0) / dur, 0, 1)
 				local p = from:Lerp(to + Vector3.new(0, 1.8, 0), a) + Vector3.new(0, math.sin(a * math.pi) * 18, 0)
-				gift.CFrame = CFrame.new(p) * CFrame.Angles(a * 5, a * 7, 0)
+				local cf = CFrame.new(p) * CFrame.Angles(a * 5, a * 7, 0)
+				gift.CFrame = cf
+				ribbon.CFrame = cf
 				RunService.Heartbeat:Wait()
 			end
 			gift:Destroy()

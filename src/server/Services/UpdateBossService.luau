@@ -1255,6 +1255,19 @@ local function build(raft: Model, id: string, c: any): Boss?
 	setState(b, if raft:GetAttribute("Beat_" .. id) == true then "Won" else "Idle")
 	setMove(b, if b.state == "Won" then "Death" else "Idle")
 	place(b)
+	if b.state == "Idle" then
+		-- Spawn ambient guard henchmen along the boss lair & approach so territory feels alive before/between attacks
+		local guardLine = "Crab"
+		if c.Moves then
+			for _, mv in c.Moves do
+				if mv.Henchmen then
+					guardLine = mv.Henchmen
+					break
+				end
+			end
+		end
+		task.defer(spawnEmergingHenchmen, b, guardLine, 3)
+	end
 	task.spawn(mainLoop, b)
 	return b
 end

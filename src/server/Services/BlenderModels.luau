@@ -69,7 +69,9 @@ local function prepare(name: string, def: any, container: Instance): Model?
 			end
 			-- Retex = true: use def.Texture even over the texture baked into the uploaded model (a recolour without a
 			-- new model upload, e.g. the iguana's natural green 2026-12-12).
-			if (d.TextureID == "" or def.Retex) and not d:FindFirstChildWhichIsA("SurfaceAppearance") then
+			if d.TextureID:find("136215617009689") or d.TextureID:find("86229252406338") then
+				d.TextureID = if d:FindFirstChildWhichIsA("SurfaceAppearance") then "" elseif def.Texture then "rbxassetid://" .. tostring(def.Texture) else ""
+			elseif (d.TextureID == "" or def.Retex) and not d:FindFirstChildWhichIsA("SurfaceAppearance") then
 				d.TextureID = "rbxassetid://" .. tostring(def.Texture)
 			end
 			for _, g in def.Glow or {} do
