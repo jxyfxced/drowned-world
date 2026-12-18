@@ -5,7 +5,7 @@ This checklist is **mandatory** for every 3D model, biome, map piece, thumbnail,
 ## 0. Pull All Resources First & Follow `Nano Banana 3 -> Blender PBR -> Roblox`
 1. Re-read `CLAUDE.md`, `docs/art-style.md`, `docs/lessons.md`, `workflows/blender-3d-asset.md`, `workflows/roblox-studio-import.md`, and `workflows/playlist-ai-adaptation-sheet.md` (video/transcript adaptations) plus any active PDFs/images before generating.
 2. **Order for Biomes, Maps, Models & Thumbnails:**
-   - First generate clear visual concept/turnaround references in **Nano Banana 3** (`image-generator`).
+   - First **ONLY use the Google Flow website (`google.com/flow` / `labs.google/fx/tools/flow`)** to generate visual concept/turnaround references in **Nano Banana 3**, and **ALWAYS attach direct visual references** (live Roblox thumbnails, model sheets, user-uploaded photos — never generate unreferenced).
    - Second build, sculpt, displace, rig (`0` unweighted vertices!), apply real CC0 PBR textures from `C:\drowned-world\art\blender\pbr_library\`, and render in **Blender 5.3 Cycles** (3-view PNGs for models; 2K `2560×1440` Compositor Cycles renders for thumbnails). Never skip Blender and upload raw 2D AI images or flat untextured grey/tan boxes.
    - Third upload/import into **Roblox Studio** (`open_cloud_invoke` / Import 3D) with full underwater foundations (`Y <= -42`) and verify visually in Play mode (`screen_capture`).
 
