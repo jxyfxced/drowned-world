@@ -673,8 +673,8 @@ function BiomeWorld.BuildCoastalBossMap(lair: Model, id: string, centre: CFrame,
 		subMat = Enum.Material.Basalt
 	end
 
-	-- 1. Sculpt real organic coastal island + seabed drop down to seaY - 46
-	BiomeWorld.SculptIsland(centre, half, seaY, floorTopY, topMat, subMat, 14, if id == "Keeper" then 22 else 14, string.byte(id, 1) * 97)
+	-- 1. Sculpt real organic coastal island + seabed drop down to seaY - 46 (wider than interior disc so nothing overhangs underwater)
+	BiomeWorld.SculptIsland(centre, half * 1.15, seaY, floorTopY, topMat, subMat, 14, if id == "Keeper" then 22 else 14, string.byte(id, 1) * 97)
 
 	-- Flush organic coastal plaza surface over Terrain interior so boss fights have clean thematic ground
 	local mapModel = Instance.new("Model")
@@ -685,7 +685,7 @@ function BiomeWorld.BuildCoastalBossMap(lair: Model, id: string, centre: CFrame,
 		elseif id == "Keeper" then Color3.fromRGB(98, 102, 94)
 		else Color3.fromRGB(108, 110, 114)
 	local plazaMat = if id == "Pelly" then Enum.Material.WoodPlanks elseif id == "PuttPutt" then Enum.Material.Grass elseif id == "Gulp" then Enum.Material.Sand elseif id == "Keeper" then Enum.Material.Slate else Enum.Material.Concrete
-	local plazaDisc = mkPart(mapModel, "OrganicPlazaDisc", Vector3.new(1.2, half.X * 1.95, half.Y * 1.95), centre * CFrame.new(0, -0.58, 0) * CFrame.Angles(0, 0, math.pi * 0.5), plazaCol, plazaMat, true)
+	local plazaDisc = mkPart(mapModel, "OrganicPlazaDisc", Vector3.new(1.2, half.X * 1.48, half.Y * 1.48), centre * CFrame.new(0, -0.58, 0) * CFrame.Angles(0, 0, math.pi * 0.5), plazaCol, plazaMat, true)
 	plazaDisc.Shape = Enum.PartType.Cylinder
 
 	-- 2. Custom Multi-Building Biome Map Architecture (unique silhouettes & warm coastal lights)

@@ -1850,7 +1850,7 @@ local Config = {
 		-- realism-5: an American alligator from Blender (art/blender/scripts/real/gator.py): keeled armour plates on the
 		-- back, pale belly grid, teeth showing along a wet snout. Was 127849939921370 / 121632456070816.
 		-- realism-6 fire bosses (FireBoss.client attaches them over the server's Body box; not JointRig: Rig = {}).
-		BigMardi = { Model = 116121571626424, Texture = 127128808166520, -- v2 dark mouth, toes on the feet (was 99701103189420)
+		BigMardi = { Model = 130005800239711, Texture = 127128808166520, -- rebuilt BigMardi_Fixed_V2 (was 116121571626424)
 			Rig = {}, Profile = "BigMardi", Surface = "BigMardi", Shadow = true },
 		Alien = { Model = 102473406316237, Texture = 79912641434963, Rig = {}, Surface = "Alien", Shadow = true, -- the alien crew (Specimen X grunts); v2: chin on the Jaw, dark mouth (was 114925160770956)
 			Clips = { Idle = 123644740146123, Walk = 79190112829582, Attack = 125848578861206, Hit = 82334937897977, Roar = 115816903437067, Death = 97029527657396 } }, -- ranim v2, played by FireBoss.client gruntLook
