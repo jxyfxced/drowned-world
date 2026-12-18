@@ -49,6 +49,7 @@ local GearService = require(Services:WaitForChild("GearService"))
 local BossVoiceService = require(Services:WaitForChild("BossVoiceService"))
 local BossKit = require((Services.Parent :: Instance):WaitForChild("BossKit"))
 local ShotNow = require((Services.Parent :: Instance):WaitForChild("ShotNow"))
+local BiomeWorld = require((Services.Parent :: Instance):WaitForChild("BiomeWorld")) :: any
 
 local FireBossService = {}
 
@@ -1461,6 +1462,10 @@ local function build(raft: Model, key: string): Boss?
 		home = base * CFrame.new(0, bodyY - base.Position.Y, 8)
 		sleep = home
 	end
+	-- Organic Terrain island foundation + underwater reef topography down to seabed (no rectangular slabs!)
+	local seaY = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+	BiomeWorld.SculptIsland(base, half, seaY, floorY, Enum.Material.Concrete, Enum.Material.Rock, 10, 10, string.byte(key, 1) * 61)
+	BiomeWorld.PopulateSeabed(arenaModel, base, math.max(half.X, half.Y) + 10, seaY, string.byte(key, 1) * 67)
 	arenaModel.Parent = folder
 	local model = Instance.new("Model")
 	model.Name = key

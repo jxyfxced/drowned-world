@@ -26,7 +26,7 @@ local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("SantaBoss") :: RemoteEvent
 local snowFolder = workspace:WaitForChild("SnowBiomes")
 
-local RAD = Color3.fromRGB(85, 255, 115)
+local FROST = Color3.fromRGB(115, 220, 255)
 local ANGRY = Color3.fromRGB(255, 65, 50)
 
 local fxFolder = Instance.new("Folder")
@@ -53,6 +53,7 @@ task.spawn(function()
 		mp.Material = Enum.Material.SmoothPlastic
 		mp.Parent = m
 		m.PrimaryPart = mp
+		m:SetAttribute("IsPbrMesh", true)
 		template = m
 		return
 	end
@@ -97,7 +98,8 @@ local function cloneSkin(rec: SantaLook)
 	rec.skinTry = os.clock() + 1
 	local clone = template:Clone()
 	clone.Name = "SantaSkin"
-	clone:ScaleTo(C.Scale or 2.2)
+	local scale = if template:GetAttribute("IsPbrMesh") then (C.PbrScale or 1.15) else (C.Scale or 2.2)
+	clone:ScaleTo(scale)
 	local pcf = clone:GetPivot()
 	local _, sz = clone:GetBoundingBox()
 	-- Record each segmented mesh part relative to bottom center of model
@@ -175,7 +177,7 @@ local function throwGifts(from: Vector3, spots: { Vector3 })
 			gift.Color = Color3.fromRGB(220, 40, 40)
 			gift.Material = Enum.Material.SmoothPlastic
 			local core = Instance.new("SelectionBox")
-			core.Color3 = RAD
+			core.Color3 = FROST
 			core.LineThickness = 0.12
 			core.Adornee = gift
 			core.Parent = gift
@@ -210,7 +212,7 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, _boss: any, 
 			throwGifts(pos + Vector3.new(0, 7, 0), extra :: { Vector3 })
 		elseif a == "ToxicPop" and pos then
 			Audio.Play("Splash", pos, 0.9)
-			boomFx(pos, RAD, 20)
+			boomFx(pos, FROST, 20)
 		elseif a == "Roar" then
 			Audio.Play("BossRoar", pos, 0.95)
 		elseif a == "Blizzard" and pos then
@@ -313,10 +315,10 @@ RunService.RenderStepped:Connect(function()
 
 		if rec.sackGlow then
 			rec.sackGlow.Brightness = if weakOpen then 4.5 + math.sin(t * 14) * 1.5 elseif angry then 3.2 else 2.2
-			rec.sackGlow.Color = if weakOpen then Color3.fromRGB(135, 255, 110) elseif angry then ANGRY else RAD
+			rec.sackGlow.Color = if weakOpen then Color3.fromRGB(175, 240, 255) elseif angry then ANGRY else FROST
 		end
 		for _, cr in rec.crystals do
-			cr.Color = if weakOpen then Color3.fromRGB(165, 255, 130) elseif angry then ANGRY else RAD
+			cr.Color = if weakOpen then Color3.fromRGB(175, 240, 255) elseif angry then ANGRY else FROST
 		end
 
 		-- Procedural per-segment pose

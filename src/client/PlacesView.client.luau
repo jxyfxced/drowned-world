@@ -127,6 +127,54 @@ local function build()
 		for key, inst in toRemember do
 			remember(key, inst)
 		end
+		-- Sculpt wide organic Terrain reef mound directly beneath ACTUAL model bounding box (no offset floating slabs!)
+		local surfY = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+		local floorY = surfY - 44
+		local bbCF, bbSize = place:GetBoundingBox()
+		local cx, cz = bbCF.Position.X, bbCF.Position.Z
+		local minBaseY = bbCF.Position.Y - bbSize.Y * 0.5
+		if minBaseY > surfY - 2 then
+			minBaseY = surfY - 2
+		elseif minBaseY < floorY - 2 then
+			minBaseY = floorY + 8
+		end
+		local depth = math.max(14, minBaseY - floorY + 4)
+		local pRad = math.max(24, math.max(bbSize.X, bbSize.Z) * 0.56)
+		pcall(function()
+			workspace.Terrain:FillCylinder(CFrame.new(cx, floorY + depth * 0.5 - 1, cz), depth + 2, pRad, Enum.Material.Slate)
+			workspace.Terrain:FillCylinder(CFrame.new(cx, floorY + 5, cz), 12, pRad * 1.18, Enum.Material.Sand)
+		end)
+		local sub = Instance.new("Model")
+		sub.Name = "SeabedFoundation"
+		for i = 1, 8 do
+			local ang = (i / 8) * math.pi * 2 + 0.35
+			local rockPos = Vector3.new(cx + math.cos(ang) * (pRad * 0.92), floorY + 3, cz + math.sin(ang) * (pRad * 0.92))
+			pcall(function()
+				workspace.Terrain:FillBall(rockPos, 11 + (i % 3) * 3, if i % 2 == 0 then Enum.Material.Rock else Enum.Material.Slate)
+			end)
+			local kelp = Instance.new("Part")
+			kelp.Name = "SeabedKelp"
+			kelp.Anchored = true
+			kelp.CanCollide = false
+			kelp.CanQuery = false
+			kelp.Size = Vector3.new(1.3, 14 + (i % 3) * 4, 0.28)
+			kelp.CFrame = CFrame.new(cx + math.cos(ang) * (pRad + 7), floorY + 7, cz + math.sin(ang) * (pRad + 7)) * CFrame.Angles(0.1, ang, 0.08)
+			kelp.Color = Color3.fromRGB(34, 124, 72)
+			kelp.Material = Enum.Material.Grass
+			kelp.TopSurface, kelp.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			kelp.Parent = sub
+			if i % 2 == 0 then
+				local coral = Instance.new("Part")
+				coral.Name = "SeabedCoral"
+				coral.Anchored, coral.CanCollide, coral.CanQuery = true, false, false
+				coral.Size = Vector3.new(2.6, 3.8, 1.4)
+				coral.CFrame = CFrame.new(rockPos + Vector3.new(0, 5, 0)) * CFrame.Angles(0.2, ang, -0.2)
+				coral.Color = if i % 4 == 0 then Color3.fromRGB(48, 212, 188) else Color3.fromRGB(240, 120, 140)
+				coral.Material = Enum.Material.SmoothPlastic
+				coral.Parent = sub
+			end
+		end
+		sub.Parent = place
 		place.Parent = view
 		task.wait() -- spread the cloning over frames (phones)
 	end

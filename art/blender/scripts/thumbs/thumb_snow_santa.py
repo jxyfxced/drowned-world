@@ -1,7 +1,7 @@
-# 2K (2560x1440) Blender 5.3 Cycles thumbnail for [SNOW BIOME] 100 Days in Sunny Bay
+# 2K (2560x1440) Pure Blender 5.3 Cycles thumbnail for [SNOW BIOME] 100 Days in Sunny Bay
 # Uses the actual in-game RadiationSanta.fbx + PBR maps, Fin.fbx (+ Baby Sharks), and alien_gun.fbx.
 # Run:
-#   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python art/blender/scripts/thumbs/thumb_snow_santa.py -- <out_path>
+#   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python art/blender/scripts/thumbs/thumb_snow_santa.py -- <out_path> [preview|final]
 import bpy
 import math
 import os
@@ -11,6 +11,7 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT_PATH = argv[0] if len(argv) > 0 else r"C:\Users\glory\Documents\SunnyBayUploads\thumbs3\thumb_snow_santa_2k.png"
+QUALITY = argv[1] if len(argv) > 1 else "final"
 os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
 
 REPO = r"C:\Users\glory\Downloads\drowned-world\drowned-world"
@@ -42,10 +43,18 @@ def set_cycles():
         scene.cycles.device = "CPU"
         print("[thumb] Using CPU Cycles")
 
-    scene.cycles.samples = 96
+    if QUALITY == "preview":
+        scene.cycles.samples = 24
+        scene.render.resolution_x = 1280
+        scene.render.resolution_y = 720
+    else:
+        scene.cycles.samples = 48
+        scene.render.resolution_x = 2560
+        scene.render.resolution_y = 1440
+
+    scene.cycles.use_adaptive_sampling = True
+    scene.cycles.adaptive_threshold = 0.03
     scene.cycles.use_denoising = True
-    scene.render.resolution_x = 2560
-    scene.render.resolution_y = 1440
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.view_settings.view_transform = "AgX"
@@ -53,7 +62,7 @@ def set_cycles():
         scene.view_settings.look = "AgX - Medium High Contrast"
     except Exception:
         pass
-    scene.view_settings.exposure = 0.25
+    scene.view_settings.exposure = 0.15
 
 
 def make_mat(name, col, rough=0.5, metal=0.0, emit=None, emit_str=0.0):
@@ -66,6 +75,24 @@ def make_mat(name, col, rough=0.5, metal=0.0, emit=None, emit_str=0.0):
     if emit:
         bs.inputs["Emission Color"].default_value = (*emit, 1.0)
         bs.inputs["Emission Strength"].default_value = emit_str
+    return m
+
+
+def make_ocean_mat():
+    m = bpy.data.materials.new("IcyOcean")
+    m.use_nodes = True
+    nt = m.node_tree
+    bs = nt.nodes["Principled BSDF"]
+    bs.inputs["Base Color"].default_value = (0.02, 0.12, 0.22, 1.0)
+    bs.inputs["Roughness"].default_value = 0.12
+    bs.inputs["Metallic"].default_value = 0.15
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 18.0
+    noise.inputs["Detail"].default_value = 6.0
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.35
+    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bs.inputs["Normal"])
     return m
 
 
@@ -106,8 +133,7 @@ def make_pbr_santa(base_dir):
 def import_fbx(path):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=path)
-    objs = [o for o in bpy.data.objects if o not in before]
-    return objs
+    return [o for o in bpy.data.objects if o not in before]
 
 
 def bounds_of(objs):
@@ -123,21 +149,18 @@ def bounds_of(objs):
     return mn, mx
 
 
-def normalize_root(objs, target_height, loc=(0, 0, 0), rot_z=0.0):
+def normalize_root(objs, target_height, loc=(0, 0, 0), rot_xyz=(0.0, 0.0, 0.0)):
     bpy.context.view_layer.update()
     mn, mx = bounds_of(objs)
     h = max(0.001, mx.z - mn.z)
     scale = target_height / h
-    cx = (mn.x + mx.x) * 0.5
-    cy = (mn.y + mx.y) * 0.5
-    cz = mn.z
     root = bpy.data.objects.new("Root_" + (objs[0].name if objs else "FBX"), None)
     bpy.context.scene.collection.objects.link(root)
     for o in objs:
         if o.parent is None:
             o.parent = root
     root.scale = (scale, scale, scale)
-    root.rotation_euler = (0.0, 0.0, rot_z)
+    root.rotation_euler = rot_xyz
     bpy.context.view_layer.update()
     mn2, mx2 = bounds_of(objs)
     c2x = (mn2.x + mx2.x) * 0.5
@@ -167,27 +190,36 @@ def add_cyl(name, loc, radius, depth, rot=(0, 0, 0), mat=None, verts=32):
 
 
 def add_present(loc, sz, yaw, box_col, rib_col):
-    m_box = make_mat("PresBox", box_col, rough=0.35)
-    m_rib = make_mat("PresRib", rib_col, rough=0.2, emit=rib_col, emit_str=1.6)
+    m_box = make_mat("PresBox", box_col, rough=0.3)
+    m_rib = make_mat("PresRib", rib_col, rough=0.15, emit=rib_col, emit_str=1.4)
     add_cube("Present", (loc[0], loc[1], loc[2] + sz * 0.5), (sz * 0.5, sz * 0.5, sz * 0.45), (0, 0, yaw), m_box)
     add_cube("RibX", (loc[0], loc[1], loc[2] + sz * 0.5), (sz * 0.53, sz * 0.12, sz * 0.47), (0, 0, yaw), m_rib)
     add_cube("RibY", (loc[0], loc[1], loc[2] + sz * 0.5), (sz * 0.12, sz * 0.53, sz * 0.47), (0, 0, yaw), m_rib)
 
 
 def add_pine(loc, scale=1.0):
-    m_trunk = make_mat("Trunk", (0.24, 0.14, 0.08), rough=0.85)
-    m_pine = make_mat("Pine", (0.06, 0.25, 0.11), rough=0.75)
-    m_snow = make_mat("Snow", (0.88, 0.94, 1.0), rough=0.5)
+    m_trunk = make_mat("Trunk", (0.22, 0.13, 0.07), rough=0.85)
+    m_pine = make_mat("Pine", (0.04, 0.20, 0.09), rough=0.75)
+    m_snow = make_mat("Snow", (0.86, 0.94, 1.0), rough=0.5)
+    orb_cols = [(1.0, 0.12, 0.12), (1.0, 0.72, 0.08), (0.05, 0.82, 1.0), (0.2, 1.0, 0.18)]
     add_cyl("Trunk", (loc[0], loc[1], loc[2] + 1.2 * scale), 0.32 * scale, 2.4 * scale, mat=m_trunk, verts=12)
     for t in range(3):
         r = (2.2 - t * 0.5) * scale
         z = loc[2] + (2.2 + t * 1.45) * scale
-        bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=r, radius2=0.15 * scale, depth=1.9 * scale, location=(loc[0], loc[1], z))
+        bpy.ops.mesh.primitive_cone_add(vertices=14, radius1=r, radius2=0.15 * scale, depth=1.9 * scale, location=(loc[0], loc[1], z))
         c = bpy.context.active_object
         c.data.materials.append(m_pine)
-        bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=r * 0.88, radius2=0.12 * scale, depth=0.6 * scale, location=(loc[0], loc[1], z + 0.72 * scale))
+        bpy.ops.mesh.primitive_cone_add(vertices=14, radius1=r * 0.88, radius2=0.12 * scale, depth=0.6 * scale, location=(loc[0], loc[1], z + 0.72 * scale))
         s = bpy.context.active_object
         s.data.materials.append(m_snow)
+        for k in range(3):
+            ang = t * 1.1 + k * 2.1
+            ox = loc[0] + math.cos(ang) * r * 0.72
+            oy = loc[1] + math.sin(ang) * r * 0.72
+            col = orb_cols[(t + k) % len(orb_cols)]
+            m_orb = make_mat(f"Orb_{t}_{k}", col, rough=0.1, emit=col, emit_str=1.6)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.18 * scale, location=(ox, oy, z - 0.35 * scale))
+            bpy.context.active_object.data.materials.append(m_orb)
 
 
 def setup_world():
@@ -200,47 +232,63 @@ def setup_world():
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.02, 0.09, 0.16, 1.0)
-    e1 = ramp.color_ramp.elements.new(0.22)
-    e1.color = (0.08, 0.28, 0.42, 1.0)
-    ramp.color_ramp.elements[-1].position = 0.75
-    ramp.color_ramp.elements[-1].color = (0.01, 0.03, 0.09, 1.0)
+    ramp.color_ramp.elements[0].color = (0.008, 0.035, 0.075, 1.0)
+    e1 = ramp.color_ramp.elements.new(0.28)
+    e1.color = (0.02, 0.16, 0.24, 1.0)
+    e2 = ramp.color_ramp.elements.new(0.52)
+    e2.color = (0.04, 0.26, 0.22, 1.0)
+    ramp.color_ramp.elements[-1].position = 0.85
+    ramp.color_ramp.elements[-1].color = (0.005, 0.015, 0.045, 1.0)
     nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
     nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 1.4
+    bg.inputs["Strength"].default_value = 1.15
 
 
 def setup_lights():
-    # Cold moon/aurora key light
-    bpy.ops.object.light_add(type="AREA", location=(-9, -11, 13))
+    # Cold icy key light from upper-left
+    bpy.ops.object.light_add(type="AREA", location=(-8, -10, 12))
     key = bpy.context.active_object
-    key.data.energy = 1800
-    key.data.size = 6.0
-    key.data.color = (0.85, 0.94, 1.0)
+    key.data.energy = 1500
+    key.data.size = 5.0
+    key.data.color = (0.78, 0.92, 1.0)
     key.rotation_euler = (math.radians(52), 0, math.radians(-38))
 
-    # Warm festive rim light from right
-    bpy.ops.object.light_add(type="AREA", location=(10, 4, 8))
+    # Dramatic warm-red/orange rim light from back-right
+    bpy.ops.object.light_add(type="AREA", location=(9, 6, 8))
     rim = bpy.context.active_object
-    rim.data.energy = 1400
-    rim.data.size = 5.0
-    rim.data.color = (1.0, 0.55, 0.3)
-    rim.rotation_euler = (math.radians(65), 0, math.radians(125))
+    rim.data.energy = 2200
+    rim.data.size = 4.5
+    rim.data.color = (1.0, 0.45, 0.22)
+    rim.rotation_euler = (math.radians(65), 0, math.radians(135))
+
+    # Aurora/cyan rim light from back-left
+    bpy.ops.object.light_add(type="AREA", location=(-9, 7, 9))
+    rim2 = bpy.context.active_object
+    rim2.data.energy = 1600
+    rim2.data.size = 5.0
+    rim2.data.color = (0.2, 1.0, 0.72)
+    rim2.rotation_euler = (math.radians(65), 0, math.radians(-135))
 
     # Toxic green underglow on Radiation Santa
-    bpy.ops.object.light_add(type="POINT", location=(1.8, -1.8, 1.2))
+    bpy.ops.object.light_add(type="POINT", location=(2.2, 0.2, 1.0))
     rad = bpy.context.active_object
-    rad.data.energy = 420
-    rad.data.shadow_soft_size = 1.4
-    rad.data.color = (0.35, 1.0, 0.22)
+    rad.data.energy = 520
+    rad.data.shadow_soft_size = 1.2
+    rad.data.color = (0.3, 1.0, 0.18)
 
-    # Cyan blaster muzzle light
-    bpy.ops.object.light_add(type="POINT", location=(-4.2, -5.8, 2.2))
+    # Cyan blaster muzzle & chest impact light
+    bpy.ops.object.light_add(type="POINT", location=(-2.0, -6.4, 2.0))
     blaster_l = bpy.context.active_object
-    blaster_l.data.energy = 380
-    blaster_l.data.shadow_soft_size = 0.6
+    blaster_l.data.energy = 450
+    blaster_l.data.shadow_soft_size = 0.5
     blaster_l.data.color = (0.2, 0.95, 1.0)
+
+    bpy.ops.object.light_add(type="POINT", location=(0.2, 1.0, 3.3))
+    hit_l = bpy.context.active_object
+    hit_l.data.energy = 600
+    hit_l.data.shadow_soft_size = 0.8
+    hit_l.data.color = (0.25, 0.95, 1.0)
 
 
 def setup_compositor():
@@ -259,7 +307,7 @@ def setup_compositor():
     glare.glare_type = "FOG_GLOW"
     glare.quality = "HIGH"
     try:
-        glare.threshold = 0.9
+        glare.threshold = 0.8
         glare.size = 7
     except Exception:
         pass
@@ -271,27 +319,26 @@ def build():
     set_cycles()
     setup_world()
 
-    # Glacier shelf + icy ocean
-    m_snow = make_mat("SnowFloor", (0.86, 0.93, 1.0), rough=0.55)
-    m_ice = make_mat("Ice", (0.45, 0.80, 0.98), rough=0.12)
-    m_water = make_mat("Ocean", (0.04, 0.20, 0.34), rough=0.08)
-    add_cyl("Glacier", (0.5, 1.5, -0.5), 11.0, 1.0, mat=m_snow, verts=48)
-    add_cyl("IceRim", (0.5, 1.5, -0.7), 13.0, 0.7, mat=m_ice, verts=48)
-    bpy.ops.mesh.primitive_plane_add(size=160, location=(0, 0, -1.0))
+    # Glacier island surrounded by dark choppy icy ocean
+    m_snow = make_mat("SnowFloor", (0.82, 0.91, 1.0), rough=0.58)
+    m_ice = make_mat("Ice", (0.32, 0.78, 0.98), rough=0.10, emit=(0.1, 0.45, 0.65), emit_str=0.35)
+    m_ocean = make_ocean_mat()
+    add_cyl("Glacier", (0.6, 2.8, -0.45), 6.2, 1.0, mat=m_snow, verts=40)
+    add_cyl("IceRim", (0.6, 2.8, -0.72), 7.2, 0.65, mat=m_ice, verts=40)
+    bpy.ops.mesh.primitive_plane_add(size=180, location=(0, 0, -0.95))
     ocean = bpy.context.active_object
-    ocean.data.materials.append(m_water)
+    ocean.data.materials.append(m_ocean)
 
-    # Glacier spikes in background
-    for sx, sy, h, rz in [(-9, 10, 7.5, 0.3), (-5, 12, 9.0, -0.2), (7, 11, 8.2, 0.4), (11, 9, 6.5, -0.35)]:
-        bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=2.2, radius2=0.15, depth=h, location=(sx, sy, h * 0.45))
+    # Iceberg spikes in background
+    for sx, sy, h, rz in [(-8.5, 11, 8.5, 0.3), (-4.2, 13, 10.5, -0.2), (6.8, 11.5, 9.2, 0.4), (10.5, 9.5, 7.0, -0.35)]:
+        bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=2.1, radius2=0.12, depth=h, location=(sx, sy, h * 0.42))
         sp = bpy.context.active_object
         sp.rotation_euler = (math.radians(8), math.radians(-6), rz)
         sp.data.materials.append(m_ice)
 
-    # Snow-capped pine trees flanking the boss
-    add_pine((-7.2, 4.5, 0.0), 1.25)
-    add_pine((7.5, 4.0, 0.0), 1.35)
-    add_pine((-10.5, -1.0, 0.0), 1.05)
+    # Frosted pine trees with glowing ornaments
+    add_pine((-5.8, 6.2, 0.0), 1.2)
+    add_pine((6.2, 5.8, 0.0), 1.25)
 
     # Radiation Santa (actual in-game FBX + PBR)
     santa_objs = import_fbx(os.path.join(SANTA_DIR, "RadiationSanta.fbx"))
@@ -300,64 +347,93 @@ def build():
         if o.type == "MESH":
             o.data.materials.clear()
             o.data.materials.append(santa_mat)
-    normalize_root(santa_objs, target_height=6.8, loc=(1.0, 1.5, 0.0), rot_z=math.radians(-18))
+    normalize_root(
+        santa_objs,
+        target_height=6.6,
+        loc=(0.6, 2.2, 0.0),
+        rot_xyz=(math.radians(5), 0.0, math.radians(-14)),
+    )
 
-    # Toxic green pool & festive presents
-    m_rad = make_mat("RadPool", (0.28, 1.0, 0.2), rough=0.15, emit=(0.3, 1.0, 0.2), emit_str=3.5)
-    add_cyl("ToxicPool", (3.8, -0.2, 0.02), 2.4, 0.06, mat=m_rad, verts=32)
-    add_present((-2.8, -1.8, 0.0), 1.4, 0.35, (0.85, 0.14, 0.16), (0.98, 0.82, 0.22))
-    add_present((4.6, -2.0, 0.0), 1.3, -0.4, (0.14, 0.65, 0.28), (0.3, 1.0, 0.2))
-    add_present((-5.0, 1.2, 0.0), 1.6, 0.7, (0.18, 0.55, 0.92), (0.95, 0.95, 0.98))
+    # Toxic green pool & glowing Christmas presents on the glacier
+    m_rad = make_mat("RadPool", (0.18, 0.95, 0.12), rough=0.12, emit=(0.2, 1.0, 0.12), emit_str=2.0)
+    add_cyl("ToxicPool", (3.2, 1.0, 0.04), 2.1, 0.05, mat=m_rad, verts=32)
+    add_present((-2.2, 0.2, 0.0), 1.25, 0.35, (0.85, 0.14, 0.16), (0.98, 0.82, 0.22))
+    add_present((3.6, -0.4, 0.0), 1.2, -0.4, (0.14, 0.65, 0.28), (0.3, 1.0, 0.2))
+    add_present((-3.8, 2.4, 0.0), 1.45, 0.7, (0.18, 0.55, 0.92), (0.95, 0.95, 0.98))
 
-    # Fin + Baby Sharks in icy water foreground
+    # Fin + 2 Baby Sharks leaping out of the icy water in foreground left & right!
     if os.path.exists(FIN_FBX):
         fin_objs = import_fbx(FIN_FBX)
-        normalize_root(fin_objs, target_height=2.8, loc=(-5.8, -5.2, -0.95), rot_z=math.radians(38))
-        for b_idx, (bx, by, brot) in enumerate([(6.4, -5.0, -32), (4.8, -6.5, -52)]):
+        normalize_root(
+            fin_objs,
+            target_height=2.8,
+            loc=(5.4, -3.8, -0.65),
+            rot_xyz=(math.radians(-14), math.radians(-8), math.radians(-125)),
+        )
+        for bx, by, brot in [(-5.4, -1.8, -35), (-4.0, -4.4, -55)]:
             baby_objs = import_fbx(FIN_FBX)
-            normalize_root(baby_objs, target_height=1.35, loc=(bx, by, -0.85), rot_z=math.radians(brot))
+            normalize_root(
+                baby_objs,
+                target_height=1.45,
+                loc=(bx, by, -0.7),
+                rot_xyz=(math.radians(-14), 0.0, math.radians(brot)),
+            )
 
-    # Blorp Blaster + cyan-turquoise beam shooting at Radiation Santa
+    # Blorp Blaster (actual alien_gun.fbx) in lower-left foreground + starburst muzzle flash + cyan beam!
+    muzzle = Vector((-1.95, -6.2, 1.95))
     if os.path.exists(GUN_FBX):
         gun_objs = import_fbx(GUN_FBX)
-        g_root = normalize_root(gun_objs, target_height=1.15, loc=(-4.8, -6.4, 1.65), rot_z=math.radians(-42))
-        g_root.rotation_euler.x = math.radians(8)
-    m_beam = make_mat("BlorpBeam", (0.2, 0.95, 1.0), rough=0.05, emit=(0.25, 0.98, 1.0), emit_str=9.0)
-    p0 = Vector((-4.1, -5.7, 2.05))
-    p1 = Vector((0.6, 1.0, 3.6))
-    mid = (p0 + p1) * 0.5
-    vec = p1 - p0
+        normalize_root(
+            gun_objs,
+            target_height=1.15,
+            loc=(-2.9, -7.8, 1.2),
+            rot_xyz=(math.radians(-10), math.radians(8), math.radians(142)),
+        )
+
+    m_beam = make_mat("BlorpBeam", (0.0, 0.85, 1.0), rough=0.05, emit=(0.0, 0.88, 1.0), emit_str=4.5)
+    target_pt = Vector((0.4, 1.4, 3.2))
+    mid = (muzzle + target_pt) * 0.5
+    vec = target_pt - muzzle
     rot_q = vec.to_track_quat("Z", "Y").to_euler()
-    add_cyl("CyanBeam", mid, 0.14, vec.length, rot=rot_q, mat=m_beam, verts=16)
+    add_cyl("CyanBeam", mid, 0.075, vec.length, rot=rot_q, mat=m_beam, verts=16)
+
+    # Starburst muzzle flash & chest impact core
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=10, radius=0.16, location=muzzle)
+    bpy.context.active_object.data.materials.append(m_beam)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=10, radius=0.22, location=target_pt)
+    bpy.context.active_object.data.materials.append(m_beam)
+    for r_ang in range(6):
+        ray_rot = (math.radians(r_ang * 30), math.radians(45), math.radians(r_ang * 60))
+        add_cyl(f"MuzzleRay_{r_ang}", muzzle, 0.02, 0.75, rot=ray_rot, mat=m_beam, verts=8)
+        add_cyl(f"ImpactRay_{r_ang}", target_pt, 0.025, 1.0, rot=ray_rot, mat=m_beam, verts=8)
 
     # Falling snow particles
     rng = random.Random(42)
-    m_flake = make_mat("Flake", (0.95, 0.98, 1.0), rough=0.3, emit=(0.85, 0.95, 1.0), emit_str=1.2)
-    for i in range(65):
-        fx = rng.uniform(-9.0, 9.0)
-        fy = rng.uniform(-7.0, 6.0)
-        fz = rng.uniform(0.6, 8.2)
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rng.uniform(0.04, 0.09), location=(fx, fy, fz))
-        fl = bpy.context.active_object
-        fl.data.materials.append(m_flake)
+    m_flake = make_mat("Flake", (0.95, 0.98, 1.0), rough=0.3, emit=(0.85, 0.95, 1.0), emit_str=1.5)
+    for _ in range(75):
+        fx = rng.uniform(-8.5, 8.5)
+        fy = rng.uniform(-6.5, 6.0)
+        fz = rng.uniform(0.5, 7.8)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rng.uniform(0.03, 0.075), location=(fx, fy, fz))
+        bpy.context.active_object.data.materials.append(m_flake)
 
     setup_lights()
     setup_compositor()
 
     # Hero 2K Camera
-    bpy.ops.object.camera_add(location=(-1.4, -12.2, 3.7))
+    bpy.ops.object.camera_add(location=(-0.5, -12.8, 3.3))
     cam = bpy.context.active_object
-    cam.data.lens = 34
+    cam.data.lens = 26
     cam.data.dof.use_dof = True
-    cam.data.dof.focus_distance = 13.5
-    cam.data.dof.aperture_fstop = 5.6
-    direction = Vector((0.6, 1.2, 3.0)) - cam.location
+    cam.data.dof.focus_distance = 14.5
+    cam.data.dof.aperture_fstop = 6.3
+    direction = Vector((0.3, 1.5, 2.7)) - cam.location
     cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
 
     scene.render.filepath = OUT_PATH
     bpy.ops.render.render(write_still=True)
-    print(f"[thumb] Rendered 2K thumbnail to {OUT_PATH}")
+    print(f"[thumb] Rendered pure Blender thumbnail ({QUALITY}) to {OUT_PATH}")
 
 
 if __name__ == "__main__":

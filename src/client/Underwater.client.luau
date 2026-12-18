@@ -114,22 +114,22 @@ RunService.RenderStepped:Connect(function()
 	local algae = math.clamp(math.noise(cam.X * 0.004, cam.Z * 0.004, 17) * 0.9 + 0.35, 0, 1)
 	local lookUp = math.clamp(camera.CFrame.LookVector.Y, 0, 1)
 	local baseTint = if night then U.NightTint else U.Tint
-	grade.TintColor = baseTint:Lerp(Color3.fromRGB(165, 222, 185), if night then algae * 0.35 else algae * 0.65)
-	grade.Brightness = if night then U.NightBrightness else (U.DayBrightness + (1 - algae) * 0.03)
+	grade.TintColor = baseTint:Lerp(Color3.fromRGB(196, 212, 138), if night then algae * 0.22 else algae * 0.42) -- golden sunlit kelp forest sheen (no neon green!)
+	grade.Brightness = if night then U.NightBrightness else (U.DayBrightness + (1 - algae) * 0.04)
 	grade.Saturation = U.Saturation
 	local wob = math.sin(t * U.RippleHz * 6.283) * U.Ripple
 	grade.Brightness += wob
 	grade.Contrast = U.Contrast + wob
-	blur.Size = U.Blur + algae * 1.2
+	blur.Size = U.Blur + algae * 0.7
 	local baseTrans = if night then U.NightWaterTransparency else U.WaterTransparency
-	workspace.Terrain.WaterTransparency = math.clamp(baseTrans - algae * 0.14 + lookUp * 0.12, 0.2, 0.85)
+	workspace.Terrain.WaterTransparency = math.clamp(baseTrans - algae * 0.10 + lookUp * 0.14, 0.25, 0.88)
 	workspace.Terrain.WaterReflectance = math.clamp(0.4 + lookUp * 0.55, 0, 1)
 	anchor.Position = cam
-	-- Shafts hang from the surface around you; by night they fade out (no sun), clearer in sunlit pockets.
+	-- Sunbeam god-ray shafts angling vividly down through shallow coral reefs, kelp forests & Atlantis!
 	for _, sh in shafts do
-		local sway = math.sin(t * 0.4 + sh.phase) * 6
-		local top = Vector3.new(cam.X + sh.off.X, SURFACE - 1, cam.Z + sh.off.Z)
-		sh.part.CFrame = CFrame.new(top) * CFrame.Angles(0, sh.phase, math.rad(12 + sway)) * CFrame.new(0, -30, 0)
-		sh.part.Transparency = if night then 1 else math.clamp(0.92 + algae * 0.06 + math.sin(t * 0.7 + sh.phase) * 0.02, 0.88, 0.99)
+		local sway = math.sin(t * 0.35 + sh.phase) * 5
+		local top = Vector3.new(cam.X + sh.off.X, SURFACE - 0.5, cam.Z + sh.off.Z)
+		sh.part.CFrame = CFrame.new(top) * CFrame.Angles(0, sh.phase, math.rad(14 + sway)) * CFrame.new(0, -30, 0)
+		sh.part.Transparency = if night then 1 else math.clamp(0.86 + algae * 0.05 + math.sin(t * 0.6 + sh.phase) * 0.03, 0.82, 0.96)
 	end
 end)

@@ -472,9 +472,9 @@ Cutscenes.Defs.BigYellow = {
 	}),
 }
 
--- Radiation Santa's origin & fight intro (SantaBossService, Frostbite Cove Snow Biome):
--- Origin (12.0s): Santa sneaks into a cozy Christmas Eve living room with presents -> Deepwell coolant pipe bursts with
--- toxic green radiation -> Santa shields the gifts, mutates into giant Radiation Santa -> revealed on the icy cliff.
+-- Frostbite Santa's origin & fight intro (SantaBossService, Frostbite Cove Snow Biome):
+-- Origin (12.0s): Santa sneaks into a cozy Christmas Eve living room with presents -> cryo steam line bursts with
+-- freezing sapphire mist -> Santa shields the gifts, grows into giant Frostbite Santa -> revealed on the icy cliff.
 -- Then at Frostbite Cove (anchor = Santa's arena centre, -Z = toward the crew dock): dramatic reveal + weak-spot tip.
 Cutscenes.Defs.OriginSanta = {
 	Quiet = true,
@@ -492,8 +492,8 @@ Cutscenes.Defs.OriginSanta.Shots[4].Transition = "Dip"
 Cutscenes.Defs.IntroSanta = {
 	Quiet = true,
 	Shots = {
-		cine(shot(Vector3.new(-22, 11, -30), Vector3.new(-16, 9, -24), Vector3.new(0, 7, 0), 2.1, "RADIATION SANTA!", "Santa"), 66, 62, "Sine"),
-		cine(shot(Vector3.new(14, 7.5, 18), Vector3.new(9, 8.2, 14), Vector3.new(0, 7.5, 2), 1.9, "Dodge the toxic gifts — hit his glowing back sack!"), 54, 52, "Out", "Cut"),
+		cine(shot(Vector3.new(-22, 11, -30), Vector3.new(-16, 9, -24), Vector3.new(0, 7, 0), 2.1, "FROSTBITE SANTA!", "Santa"), 66, 62, "Sine"),
+		cine(shot(Vector3.new(14, 7.5, 18), Vector3.new(9, 8.2, 14), Vector3.new(0, 7.5, 2), 1.9, "Dodge the frozen gifts — hit his glowing ice pack!"), 54, 52, "Out", "Cut"),
 	},
 }
 

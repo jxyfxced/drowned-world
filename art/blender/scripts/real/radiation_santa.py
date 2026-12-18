@@ -1,12 +1,13 @@
-# RadiationSanta: Mutated Frostbite Cove Santa Boss (blender-3d-asset.md, rlib + rdeep).
-# Built directly from NanoBanana turnaround reference `ref_mutated_santa_boss_1797540277888.jpg`:
-# - Hulking crimson storm-soaked Santa coat with crisp white fur trim, leather belt & brass buckle,
-#   weathered trousers & heavy dark boots grounded at Z = 0
-# - Fierce mutated Santa face with jagged frosted-white beard, icy-blue glowing goggles, slouched Santa hat
-# - Oversized mutated crab-shell left claw arm encrusted with barnacles and frost/ice crystals
-# - Right hand wielding an industrial rusted-iron & candy-cane-striped warhammer
-# - Rusted-steel barnacle-crusted salvage tank & weathered canvas gift sack strapped to his back
-# - Crisp, sharp PBR textures (ZERO blurry radiation splatters).
+# FrostbiteSanta (exported under internal key RadiationSanta): Complete Remake (blender-3d-asset.md, rlib + rdeep).
+# Built directly from Nano Banana 3 turnaround reference `santa_redone_turnaround_1797564415109.jpg`:
+# - ZERO radiation textures, ZERO toxic green slime, ZERO barnacle/polka-dot craters.
+# - Heavy dark-crimson storm parka with charcoal piping, plush snow-white fur trim, leather belt & brass anchor buckle,
+#   dark rugged trousers & heavy oiled-leather sea boots grounded cleanly at Z = 0.
+# - Sculpted frosted snow-white beard & mustache, dark-brass arctic storm goggles with glowing glacier-cyan lenses,
+#   slouching Santa cap with white fur cuff & pom-pom.
+# - Left arm (+X): faceted sapphire glacier ice-plate gauntlet & clawed frost fist with dark iron bands.
+# - Right arm (-X): rugged leather glove wielding an industrial frosted-iron & candy-cane-striped warhammer.
+# - Back: weathered canvas winter gift pack + brass cylindrical frost lantern core glowing crisp arctic sapphire-blue.
 # Units: 1 Blender unit = 1 stud, Z up, faces -Y, grounded at minZ == 0.0.
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,7 +16,7 @@ from rlib import *
 import rdeep
 from rdeep import *
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, Euler
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 OUT, REPO = argv[0], argv[1]
@@ -25,38 +26,50 @@ RENDERS = os.path.join(REPO, "art", "blender", "renders")
 os.makedirs(RENDERS, exist_ok=True)
 reset()
 
+# Blender axes: Z-up, creature faces -Y. Facing -Y, -X is character right, +X is character left.
 BONES = [
     ("Root", None, (0, 0, 0), (0, 0, 1)),
-    ("Body", "Root", (0, 0, 4.8), (0, 0, 10.5)),
-    ("Head", "Body", (0, -0.2, 10.8), (0, -0.2, 13.8)),
-    ("ArmR", "Body", (3.6, 0, 9.6), (5.0, -1.0, 5.4)),
-    ("ArmL", "Body", (-3.8, 0, 9.6), (-5.2, -0.8, 4.6)),
-    ("Reactor", "Body", (0, 2.5, 7.6), (0, 3.2, 10.6)),
+    ("Body", "Root", (0, 0, 5.2), (0, 0, 12.2)),
+    ("Head", "Body", (0, -0.1, 12.4), (0, -0.1, 15.6)),
+    ("ArmR", "Body", (-3.7, 0.0, 11.4), (-5.0, -1.2, 6.2)),
+    ("ArmL", "Body", (3.7, 0.0, 11.4), (5.0, -1.0, 6.0)),
+    ("Reactor", "Body", (0, 2.7, 8.8), (0, 3.6, 12.2)),
 ]
 
-# 1. Organic body + coat + trousers + boots + right arm + mutated left crab-claw arm + hat
-m = Meta("SantaBody", res=0.13)
-# Heavy distinct boots & trouser legs (grounded cleanly at Z = 0)
+# 1. Sculpted Organic Body: Boots, Trousers, Crimson Parka Coat, Hood/Collar, Hat, Right Arm, Left Shoulder
+m = Meta("SantaBody", res=0.12)
 for sx in (-1.75, 1.75):
-    m.ell((sx, -0.3, 0.85), (1.25, 1.75, 0.88))
-    m.limb([(sx, 0.0, 1.1), (sx * 1.02, 0.0, 4.5)], [1.12, 1.28], step=0.25)
-# Barrel torso & Santa coat
-m.ell((0, 0.1, 6.7), (3.4, 2.7, 3.4))
-m.ell((0, -0.2, 9.4), (3.7, 2.5, 2.1))
-# Right arm (normal heavy arm holding warhammer)
-m.limb([(3.4, 0.0, 9.6), (4.5, -0.4, 7.6), (4.9, -1.2, 5.5)], [1.3, 1.05, 1.0], step=0.22)
-m.ball((5.0, -1.4, 5.2), 1.0)
-# Left arm (oversized mutated crab-claw arm)
-m.ell((-4.0, 0.0, 9.6), (1.75, 1.55, 1.55))  # armored crab shoulder pad
-m.limb([(-4.2, -0.1, 8.6), (-4.9, -0.4, 6.8)], [1.2, 1.35], step=0.22)
-m.ell((-5.2, -0.8, 5.2), (1.65, 2.1, 1.65))  # massive crab forearm/claw palm
-m.limb([(-5.6, -1.8, 4.5), (-5.8, -2.5, 3.1), (-5.2, -2.2, 2.3)], [0.9, 0.65, 0.3], step=0.18)  # outer pincer
-m.limb([(-4.4, -1.7, 4.4), (-4.3, -2.3, 3.2), (-4.8, -2.1, 2.5)], [0.75, 0.55, 0.28], step=0.18)  # inner pincer
-# Head & thick neck
-m.ell((0, -0.2, 12.2), (1.8, 1.8, 1.9))
-# Slouched Santa hat + pom-pom
-m.limb([(0, 0.0, 13.6), (0.4, 0.6, 15.2), (1.3, 1.5, 15.9), (2.1, 1.9, 15.0)], [1.95, 1.35, 0.85, 0.45], step=0.22)
-m.ball((2.2, 2.0, 14.7), 0.72)
+    # Grounded heavy oiled-leather sea boots + rugged trouser thighs
+    m.ell((sx, -0.45, 0.78), (1.18, 1.72, 0.80))
+    m.limb([(sx, 0.0, 0.9), (sx * 1.02, 0.0, 5.2)], [1.08, 1.26], step=0.22)
+    # Fluffy snow-white boot top cuff
+    m.ell((sx, -0.08, 2.75), (1.30, 1.32, 0.45))
+
+# Heroic barrel chest + flared crimson storm parka skirt
+m.ell((0, 0.05, 5.6), (3.55, 2.75, 1.95))
+m.ell((0, 0.08, 8.8), (3.75, 2.85, 2.85))
+m.ell((0, -0.12, 11.2), (3.95, 2.65, 1.55))
+# Fur hem & collar cuff rings
+m.ell((0, 0.05, 4.35), (3.75, 2.95, 0.45))
+m.ell((0, -0.15, 12.55), (2.55, 2.35, 0.65))
+
+# Right Arm (-X): heavy coat sleeve, fur cuff & gloved hand for warhammer
+m.limb([(-3.55, 0.0, 11.3), (-4.45, -0.45, 8.9), (-4.95, -1.35, 6.4)], [1.32, 1.08, 0.96], step=0.20)
+m.ell((-4.82, -1.15, 6.95), (1.14, 1.14, 0.42))
+m.ell((-5.05, -1.55, 5.95), (0.98, 1.05, 0.95))
+
+# Left Arm (+X): upper crimson coat sleeve leading into sculpted ice-plate gauntlet cuff
+m.limb([(3.55, 0.0, 11.3), (4.35, -0.35, 9.2)], [1.34, 1.14], step=0.20)
+m.ell((4.45, -0.45, 8.95), (1.28, 1.24, 0.46))
+
+# Head, brow & nose
+m.ell((0, -0.15, 13.75), (1.68, 1.72, 1.75))
+m.ell((0, -1.85, 13.65), (0.42, 0.44, 0.36))
+
+# Slouched crimson Santa cap + white fur headband + fluffy pom-pom
+m.ell((0, -0.15, 15.15), (1.88, 1.88, 0.46))
+m.limb([(0, 0.0, 15.55), (0.45, 0.65, 17.0), (1.35, 1.55, 17.45), (2.05, 1.95, 16.35)], [1.72, 1.22, 0.76, 0.42], step=0.20)
+m.ball((2.15, 2.02, 16.0), 0.68)
 
 body_lo = m.to_mesh("SantaBody")
 co0 = verts_np(body_lo)
@@ -64,182 +77,235 @@ min_z = co0[:, 2].min()
 if abs(min_z) > 1e-4:
     co0[:, 2] -= min_z
     set_verts(body_lo, co0)
-    co0 = verts_np(body_lo)
 
-# Separate sculpted jagged frosted-white beard + mustache
-bm_beard = Meta("SantaBeard", res=0.11)
-bm_beard.ell((0, -2.05, 10.8), (1.55, 0.75, 1.45))
-bm_beard.ell((0, -2.2, 9.5), (1.05, 0.6, 1.15))
-bm_beard.ell((-0.75, -2.25, 11.45), (0.8, 0.5, 0.45))
-bm_beard.ell((0.75, -2.25, 11.45), (0.8, 0.5, 0.45))
-beard_lo = bm_beard.to_mesh("SantaBeard")
+# 2. Separate Carved Flowing Frosted Snow-White Beard & Sweeping Mustache (pushed cleanly IN FRONT of coat chest!)
+mb_beard = Meta("SantaBeard", res=0.09)
+mb_beard.ell((0, -2.18, 12.65), (1.52, 0.82, 1.15))
+mb_beard.ell((0, -2.72, 11.45), (1.55, 0.85, 1.48))
+mb_beard.ell((0, -2.88, 9.95), (1.15, 0.72, 1.35))
+mb_beard.ell((-0.55, -2.95, 9.45), (0.62, 0.48, 0.92))
+mb_beard.ell((0.55, -2.95, 9.45), (0.62, 0.48, 0.92))
+mb_beard.ell((0, -2.92, 8.85), (0.58, 0.46, 0.82))
+mb_beard.ell((-0.82, -2.35, 13.05), (0.92, 0.52, 0.46), rot=(0, -18, 0))
+mb_beard.ell((0.82, -2.35, 13.05), (0.92, 0.52, 0.46), rot=(0, 18, 0))
+beard_lo = mb_beard.to_mesh("SantaBeard")
 
-# 2. Hard-surface gear: Belt + Brass Buckle, Icy-Blue Goggles, Rusted Salvage Tank + Canvas Sack, Candy-Cane Warhammer, Ice Crystals on Claw
+# 3. Angular Faceted Sapphire Glacier Ice-Plate Gauntlet on Left Arm (+X) — NO round egg blob!
 parts = []
 
-bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=3.55, depth=1.05, location=(0, 0.05, 6.2))
+def add_ice_shard(loc, scale, rot):
+    bpy.ops.mesh.primitive_cone_add(vertices=5, radius1=1.0, radius2=0.12, depth=2.0, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.scale = scale
+    bpy.ops.object.transform_apply(scale=True)
+    parts.append(("IceGauntlet", obj))
+    return obj
+
+# Angular chiseled forearm + heavy articulated knuckle fist (strictly octagonal angular silhouettes)
+bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=1.02, depth=3.1, location=(4.72, -0.75, 7.25), rotation=(0.24, -0.18, 0))
+parts.append(("IceGauntlet", bpy.context.active_object))
+bpy.ops.mesh.primitive_cube_add(size=1, location=(5.05, -1.18, 5.45), rotation=(0.15, -0.12, 0.2))
+gfist = bpy.context.active_object
+gfist.scale = (2.15, 2.25, 2.05)
+bpy.ops.object.transform_apply(scale=True)
+parts.append(("IceGauntlet", gfist))
+
+# Prominent overlapping angular glacier ice blades + fist crystal spikes & shoulder crystal Pauldron!
+ice_plates = [
+    ((5.05, 0.05, 9.65), (0.95, 0.85, 1.85), (0.18, 0.72, -0.25)),
+    ((5.45, -0.65, 8.25), (0.78, 0.68, 1.75), (0.28, 0.88, 0.15)),
+    ((5.55, -1.35, 6.85), (0.72, 0.64, 1.55), (-0.35, 0.75, 0.25)),
+    ((6.15, -1.25, 5.55), (0.62, 0.62, 1.45), (0.15, 1.25, 0.0)),
+    ((5.45, -2.35, 4.95), (0.48, 0.48, 1.05), (-1.15, 0.22, 0.15)),
+    ((4.55, -2.35, 5.05), (0.48, 0.48, 1.05), (-1.15, -0.22, -0.15)),
+]
+for loc, sc, rot in ice_plates:
+    add_ice_shard(loc, sc, rot)
+
+# Dark iron forearm bands clasping cleanly around the ice gauntlet
+for gz, gy in ((8.45, -0.52), (6.75, -0.88)):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=1.18, depth=0.38, location=(4.72, gy, gz), rotation=(0.24, -0.18, 0))
+    parts.append(("IronBand", bpy.context.active_object))
+
+# 4. Belt + Ornate Brass Anchor Buckle (cleanly aligned front belt strap; no chest poke-through!)
+bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=3.65, depth=1.05, location=(0, 0.06, 7.15))
 belt = bpy.context.active_object
-belt.scale = (1.0, 0.82, 1.0)
+belt.scale = (1.02, 0.78, 1.0)
 bpy.ops.object.transform_apply(scale=True)
-parts.append(("Belt", belt))
+parts.append(("Leather", belt))
 
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -2.92, 6.2))
-buckle = bpy.context.active_object
-buckle.scale = (1.8, 0.45, 1.35)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -2.85, 7.15))
+bkl = bpy.context.active_object
+bkl.scale = (1.95, 0.46, 1.48)
 bpy.ops.object.transform_apply(scale=True)
-parts.append(("Buckle", buckle))
+parts.append(("Brass", bkl))
 
-# Icy-blue glowing goggles + dark frame & strap
-bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=1.92, depth=0.45, location=(0, -0.2, 12.55))
-parts.append(("Belt", bpy.context.active_object))
-for sx in (-0.74, 0.74):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.58, depth=0.65, location=(sx, -2.08, 12.55), rotation=(math.pi / 2, 0, 0))
+bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.16, depth=1.25, location=(0, -3.12, 7.15))
+parts.append(("Brass", bpy.context.active_object))
+bpy.ops.mesh.primitive_torus_add(major_radius=0.45, minor_radius=0.11, location=(0, -3.12, 6.90), rotation=(math.pi / 2, 0, 0))
+parts.append(("Brass", bpy.context.active_object))
+
+# Back harness shoulder straps draped cleanly OVER the collar & back only
+for sx in (-1.85, 1.85):
+    bpy.ops.mesh.primitive_torus_add(major_radius=2.15, minor_radius=0.22, location=(sx, 0.65, 10.65), rotation=(0.08, math.pi / 2, 0))
+    stp = bpy.context.active_object
+    stp.scale = (0.45, 0.92, 1.15)
+    bpy.ops.object.transform_apply(scale=True)
+    parts.append(("Leather", stp))
+
+# 5. Arctic Storm Goggles (brass rim + leather strap + icy-cyan glowing lenses)
+bpy.ops.mesh.primitive_cylinder_add(vertices=22, radius=1.82, depth=0.44, location=(0, -0.15, 14.12))
+parts.append(("Leather", bpy.context.active_object))
+for sx in (-0.68, 0.68):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.52, depth=0.55, location=(sx, -1.92, 14.12), rotation=(math.pi / 2, 0, 0))
     parts.append(("Goggle", bpy.context.active_object))
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.58, minor_radius=0.14, location=(sx, -2.35, 12.55), rotation=(math.pi / 2, 0, 0))
-    parts.append(("Belt", bpy.context.active_object))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.52, minor_radius=0.13, location=(sx, -2.14, 14.12), rotation=(math.pi / 2, 0, 0))
+    parts.append(("Brass", bpy.context.active_object))
 
-# Rusted-steel Deepwell salvage tank + valve on left-back & weathered canvas gift sack on right-back
-bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=1.45, depth=4.6, location=(-1.3, 3.25, 8.6), rotation=(0.12, 0, 0))
-parts.append(("Tank", bpy.context.active_object))
-bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1.45, location=(-1.3, 3.0, 10.85))
-parts.append(("Tank", bpy.context.active_object))
-bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.55, depth=0.3, location=(-1.3, 2.85, 12.5))
-parts.append(("TankBand", bpy.context.active_object))
+# 6. Sculpted Rounded Canvas Winter Backpack + Glowing Arctic Sapphire Brass Lantern on Back (`Reactor`)
+mb_pack = Meta("CanvasPack", res=0.13)
+mb_pack.ell((0, 3.05, 9.6), (1.85, 1.15, 2.05))
+mb_pack.ell((0, 3.15, 11.4), (1.65, 1.05, 0.72))
+mb_pack.ell((-1.85, 3.15, 9.1), (0.55, 0.65, 1.15))
+mb_pack.ell((1.85, 3.15, 9.1), (0.55, 0.65, 1.15))
+parts.append(("Canvas", mb_pack.to_mesh("CanvasPack")))
 
-# Weathered canvas gift sack
-bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=1.75, location=(1.35, 3.3, 8.2))
-sack = bpy.context.active_object
-sack.scale = (0.95, 0.9, 1.35)
-bpy.ops.object.transform_apply(scale=True)
-parts.append(("Sack", sack))
+bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=1.08, depth=3.1, location=(0, 4.35, 9.65))
+parts.append(("FrostCore", bpy.context.active_object))
+for lz in (7.98, 9.65, 11.32):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=1.22, depth=0.34, location=(0, 4.35, lz))
+    parts.append(("Brass", bpy.context.active_object))
+bpy.ops.mesh.primitive_cone_add(vertices=18, radius1=1.32, radius2=0.35, depth=0.75, location=(0, 4.35, 11.82))
+parts.append(("Brass", bpy.context.active_object))
+for ai in range(4):
+    ang = ai * math.pi / 2 + math.pi / 4
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.11, depth=3.2, location=(math.cos(ang) * 1.15, 4.35 + math.sin(ang) * 1.15, 9.65))
+    parts.append(("Brass", bpy.context.active_object))
 
-# Ice crystals growing out of the mutated crab claw shoulder/forearm
-for (ix, iy, iz, rx, rz, r) in [(-4.8, -0.3, 6.9, 0.3, 0.5, 0.55), (-5.4, -0.8, 6.2, 0.4, 0.7, 0.45), (-4.4, 0.2, 10.8, -0.2, 0.4, 0.5)]:
-    bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=r, radius2=0.05, depth=r * 3.2, location=(ix, iy, iz), rotation=(rx, 0, rz))
-    parts.append(("IceCrystal", bpy.context.active_object))
+# 7. Glacier Warhammer + Candy-Cane Shaft in Right Hand (-X)
+shaft_rot = (0.42, -0.18, 0.08)
+shaft_loc = Vector((-5.15, -2.25, 5.25))
+bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.34, depth=9.2, location=shaft_loc, rotation=shaft_rot)
+parts.append(("CandyShaft", bpy.context.active_object))
 
-# Industrial Candy-Cane Warhammer in Right Hand (5.0, -1.4, 5.2)
-from mathutils import Euler
-shaft_rot = (0.45, 0.1, 0.0)
-shaft_loc = Vector((5.1, -2.1, 4.8))
-bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.36, depth=8.8, location=shaft_loc, rotation=shaft_rot)
-parts.append(("HammerShaft", bpy.context.active_object))
-
-head_loc = shaft_loc + (Euler(shaft_rot).to_matrix() @ Vector((0, 0, -4.4)))
+head_loc = shaft_loc + (Euler(shaft_rot).to_matrix() @ Vector((0, 0, -4.45)))
 bpy.ops.mesh.primitive_cube_add(size=1, location=head_loc, rotation=shaft_rot)
 hhead = bpy.context.active_object
-hhead.scale = (2.2, 3.3, 2.1)
+hhead.scale = (2.35, 3.65, 2.25)
 bpy.ops.object.transform_apply(scale=True)
-parts.append(("HammerHead", hhead))
+parts.append(("HammerSteel", hhead))
 
-# High-poly copies for Cycles attribute baking
+# Ice spike crown bursting from hammer top
+crown_loc = head_loc + (Euler(shaft_rot).to_matrix() @ Vector((0, -1.75, 0.35)))
+bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=0.85, radius2=0.10, depth=2.1, location=crown_loc, rotation=(shaft_rot[0] - 1.2, shaft_rot[1], shaft_rot[2]))
+parts.append(("IceGauntlet", bpy.context.active_object))
+
+# 8. High-poly attribute painting + 3D cloth/fur/ice displacement (NO barnacles/spots!)
 his = []
 body_hi = deep_copy(body_lo, 0.075, "SantaBody_Hi")
 P = verts_np(body_hi)
 N = normals_np(body_hi)
 x, y, z = P[:, 0], P[:, 1], P[:, 2]
 
-is_boot = z < 2.4
-is_trouser = (z >= 2.4) & (z < 3.6) & (np.abs(x) < 3.5)
-is_coat = (z >= 3.6) & (z < 10.6) & (x > -3.4)
-is_fur_hem = (z >= 3.4) & (z < 4.2) & (x > -3.4)
-is_fur_hat = (z >= 13.0) & (z < 14.0)
-is_hat = z >= 13.8
-is_skin = (z >= 11.4) & (z < 13.2)
-is_glove = (np.sqrt((x - 5.0) ** 2 + (z - 5.2) ** 2) < 1.35)
-is_crab_arm = (x <= -3.4) & (z < 10.9)
+is_boot = z < 2.55
+is_boot_fur = (z >= 2.35) & (z < 3.25) & (np.abs(x) < 3.8)
+is_trouser = (z >= 3.15) & (z < 4.35) & (np.abs(x) < 3.8)
+is_fur_hem = (z >= 4.05) & (z < 4.82) & (np.abs(x) < 4.1)
+is_fur_collar = (z >= 12.1) & (z < 13.0) & (np.abs(x) < 3.0)
+is_fur_cuff = ((np.sqrt((x + 4.82) ** 2 + (z - 6.95) ** 2) < 1.38) | (np.sqrt((x - 4.45) ** 2 + (z - 8.95) ** 2) < 1.52))
+is_fur_hat = (z >= 14.85) & (z < 15.65)
+is_pom = np.sqrt((x - 2.15) ** 2 + (y - 2.02) ** 2 + (z - 16.0) ** 2) < 0.85
+is_hat = (z >= 15.45) & ~is_pom
+is_skin = (z >= 12.85) & (z < 14.95) & (np.abs(x) < 2.2)
+is_glove = (np.sqrt((x + 5.05) ** 2 + (y + 1.55) ** 2 + (z - 5.95) ** 2) < 1.25)
+is_seam = (np.abs(x) < 0.38) & (y < -1.5) & (z >= 4.8) & (z < 12.2)
 
-# 3D displacement: barnacles on boots AND on mutated crab claw arm; cloth folds on coat; fur on trim
-barn_mask = ((z < 2.8) | is_crab_arm).astype(float)
-barn_h, barn_m = barnacles(P, N, barn_mask, scale=1.5, h=0.15, seed=9.0)
-folds = 0.07 * noise3(P, 0.7, octaves=3) * is_coat.astype(float)
-fur_d = 0.09 * noise3(P, 2.2, octaves=2) * (is_fur_hem | is_fur_hat).astype(float)
-set_verts(body_hi, P + N * (barn_h + folds + fur_d)[:, None])
+any_fur = is_boot_fur | is_fur_hem | is_fur_collar | is_fur_cuff | is_fur_hat | is_pom
+cloth_mask = (~(is_boot | is_skin | is_glove | any_fur)).astype(float)
+
+folds = 0.07 * noise3(P, 0.72, octaves=3) * cloth_mask
+fur_d = 0.11 * noise3(P, 2.5, octaves=2) * any_fur.astype(float)
+set_verts(body_hi, P + N * (folds + fur_d)[:, None])
 
 col = np.zeros((len(P), 3))
-rough = np.full(len(P), 0.76)
+rough = np.full(len(P), 0.74)
 metal = np.zeros(len(P))
 
-coat_col = srgb((156, 26, 30))[None, :] * (0.82 + 0.22 * noise3(P, 0.9))[:, None]
-trouser_col = srgb((74, 64, 48))
-boot_col = srgb((36, 34, 32))
-skin_col = srgb((198, 158, 140))
-fur_col = srgb((232, 236, 240))
-glove_col = srgb((68, 50, 38))
-crab_col = mix(srgb((196, 78, 42)), srgb((142, 38, 28)), smooth(4.5, 9.5, z))
+crimson_fabric = srgb((148, 26, 30))[None, :] * (0.84 + 0.20 * noise3(P, 0.95))[:, None]
+col[:] = crimson_fabric
+col[is_seam] = srgb((62, 66, 74))
+col[is_trouser] = srgb((68, 56, 44))
+col[is_boot] = srgb((46, 36, 28)) * (0.90 + 0.16 * noise3(P[is_boot], 2.0))[:, None]
+col[is_skin] = srgb((206, 162, 138))
+col[is_glove] = srgb((74, 52, 38))
+col[is_hat] = crimson_fabric[is_hat]
+col[any_fur] = srgb((238, 244, 250))
 
-col[:] = coat_col
-col[is_trouser] = trouser_col
-col[is_boot] = boot_col
-col[is_skin] = skin_col
-col[is_fur_hem | is_fur_hat] = fur_col
-col[is_glove] = glove_col
-col[is_hat] = coat_col[is_hat]
-col[is_crab_arm] = crab_col[is_crab_arm]
-# Crisp barnacle shells on boots & mutated crab arm (NO green radiation splatters!)
-col = mix(col, srgb((204, 196, 178)), np.clip(barn_m, 0, 1))
+rough[is_boot | is_glove] = 0.50
+rough[any_fur] = 0.88
 
-rough[is_boot | is_glove] = 0.55
-rough[is_crab_arm] = 0.44
-
-paint(body_hi, "Col", col)
+paint(body_hi, "Col", np.clip(col, 0, 1))
 paint(body_hi, "Rough", np.repeat(rough[:, None], 3, 1))
 paint(body_hi, "Metal", np.repeat(metal[:, None], 3, 1))
 his.append(body_hi)
 
-# Beard high-poly (crisp frosted white/icy-blue)
-beard_hi = deep_copy(beard_lo, 0.065, "SantaBeard_Hi")
+# Beard high-poly (crisp flowing white frosted blue at lower beard tips)
+beard_hi = deep_copy(beard_lo, 0.06, "SantaBeard_Hi")
 PB = verts_np(beard_hi)
 NB = normals_np(beard_hi)
-set_verts(beard_hi, PB + NB * (0.11 * noise3(PB, 2.4, octaves=2))[:, None])
-b_col = mix(srgb((235, 246, 255)), srgb((165, 215, 245)), smooth(9.0, 11.4, PB[:, 2]))
+strands = 0.085 * np.sin(PB[:, 0] * 18.0 + 1.8 * noise3(PB, 1.6)) * smooth(13.2, 10.0, PB[:, 2])
+set_verts(beard_hi, PB + NB * strands[:, None])
+b_col = mix(srgb((242, 248, 255)), srgb((168, 218, 248)), smooth(11.8, 9.4, PB[:, 2]))
 paint(beard_hi, "Col", b_col)
-paint(beard_hi, "Rough", np.full((len(PB), 3), 0.45))
+paint(beard_hi, "Rough", np.full((len(PB), 3), 0.42))
 paint(beard_hi, "Metal", np.zeros((len(PB), 3)))
 his.append(beard_hi)
 
-# Hard-surface parts high-poly
 part_objs = []
 for kind, obj in parts:
     part_objs.append(obj)
-    hp = deep_copy(obj, 0.08, obj.name + "_Hi")
+    hp = deep_copy(obj, 0.075 if kind != "IceGauntlet" else 0.065, obj.name + "_Hi")
     PP = verts_np(hp)
     NN = normals_np(hp)
-    r_patch, r_pit = rust(PP, scale=1.2)
+    r_patch, r_pit = rust(PP, scale=1.4)
     c = np.zeros((len(PP), 3))
-    rg = np.full(len(PP), 0.5)
+    rg = np.full(len(PP), 0.45)
     mt = np.zeros(len(PP))
-    if kind == "Belt":
-        c[:] = srgb((48, 34, 24))
-        rg[:] = 0.65
-    elif kind in ("Buckle", "TankBand"):
-        c[:] = mix(srgb((176, 138, 52)), srgb((92, 54, 28)), r_patch)
-        rg[:] = 0.35 + 0.45 * r_patch
-        mt[:] = 0.85 * (1.0 - r_patch * 0.7)
+    if kind == "Leather":
+        c[:] = srgb((58, 40, 28))[None, :] * (0.9 + 0.16 * noise3(PP, 2.2))[:, None]
+        rg[:] = 0.52
+    elif kind == "Brass":
+        c[:] = mix(srgb((194, 152, 62)), srgb((118, 84, 34)), r_patch * 0.65)
+        rg[:] = 0.28 + 0.40 * r_patch
+        mt[:] = 0.90 * (1.0 - r_patch * 0.5)
     elif kind == "Goggle":
-        c[:] = srgb((90, 225, 255))
-        rg[:] = 0.15
-    elif kind == "IceCrystal":
-        c[:] = srgb((145, 225, 255))
-        rg[:] = 0.18
-    elif kind == "Sack":
-        c[:] = srgb((168, 152, 122))[None, :] * (0.85 + 0.2 * noise3(PP, 1.5))[:, None]
-        rg[:] = 0.88
-    elif kind == "Tank":
-        c[:] = mix(srgb((92, 102, 110)), srgb((112, 62, 34)), r_patch)
-        set_verts(hp, PP - NN * (r_pit * 0.05)[:, None])
-        rg[:] = 0.42 + 0.4 * r_patch
-        mt[:] = 0.8 * (1.0 - r_patch * 0.6)
-    elif kind == "HammerShaft":
-        stripes = (np.sin((PP[:, 2] + PP[:, 1]) * 3.2) > 0).astype(float)
-        c[:] = mix(srgb((222, 226, 232)), srgb((195, 34, 34)), stripes)
-        rg[:] = 0.42
-    elif kind == "HammerHead":
-        c[:] = mix(srgb((118, 126, 136)), srgb((108, 58, 32)), r_patch)
-        set_verts(hp, PP - NN * (r_pit * 0.06)[:, None])
-        rg[:] = 0.38 + 0.45 * r_patch
-        mt[:] = 0.85 * (1.0 - r_patch * 0.6)
-    paint(hp, "Col", c)
+        c[:] = srgb((105, 232, 255))
+        rg[:] = 0.12
+    elif kind == "IceGauntlet":
+        facet = smooth(0.15, 0.65, np.abs(NN[:, 0]) * 0.5 + np.abs(NN[:, 2]) * 0.5)
+        c[:] = mix(srgb((72, 162, 232)), srgb((185, 235, 255)), facet * 0.75)
+        rg[:] = 0.10
+        mt[:] = 0.15
+    elif kind == "IronBand":
+        c[:] = mix(srgb((84, 92, 102)), srgb((68, 44, 30)), r_patch * 0.5)
+        rg[:] = 0.42 + 0.35 * r_patch
+        mt[:] = 0.85 * (1.0 - r_patch * 0.5)
+    elif kind == "Canvas":
+        c[:] = srgb((148, 132, 98))[None, :] * (0.86 + 0.22 * noise3(PP, 1.8))[:, None]
+        rg[:] = 0.84
+    elif kind == "FrostCore":
+        c[:] = mix(srgb((72, 198, 255)), srgb((196, 244, 255)), 0.5 + 0.5 * noise3(PP, 2.4))
+        rg[:] = 0.12
+    elif kind == "CandyShaft":
+        stripes = (np.sin((PP[:, 2] + PP[:, 0]) * 3.4) > 0).astype(float)
+        c[:] = mix(srgb((238, 242, 246)), srgb((198, 36, 38)), stripes)
+        rg[:] = 0.38
+    elif kind == "HammerSteel":
+        c[:] = mix(srgb((118, 128, 138)), srgb((86, 104, 120)), r_patch * 0.45)
+        set_verts(hp, PP - NN * (r_pit * 0.04)[:, None])
+        rg[:] = 0.34 + 0.35 * r_patch
+        mt[:] = 0.88 * (1.0 - r_patch * 0.45)
+    paint(hp, "Col", np.clip(c, 0, 1))
     paint(hp, "Rough", np.repeat(rg[:, None], 3, 1))
     paint(hp, "Metal", np.repeat(mt[:, None], 3, 1))
     his.append(hp)
@@ -258,20 +324,36 @@ for h in his:
 
 arm = armature(NAME + "_Arm", BONES)
 skin_auto(lo, arm)
-limit_weights(lo, maxn=4, root="Root")
+# Assign any disconnected rigid sub-parts (goggles, hammer, ice crystals, lantern) to their nearest deform bone (zero unweighted vertices!)
+def _assign_unweighted_nearest(mesh_obj, arm_obj):
+    bones = [b for b in arm_obj.data.bones if b.name != "Root" and b.use_deform]
+    mw = mesh_obj.matrix_world
+    am = arm_obj.matrix_world
+    b_mids = [(b.name, am @ ((b.head_local + b.tail_local) * 0.5)) for b in bones]
+    for bname, _ in b_mids:
+        if bname not in mesh_obj.vertex_groups:
+            mesh_obj.vertex_groups.new(name=bname)
+    for v in mesh_obj.data.vertices:
+        if not v.groups or sum(g.weight for g in v.groups) < 0.01:
+            wco = mw @ v.co
+            best = min(b_mids, key=lambda pair: (wco - pair[1]).length)[0]
+            mesh_obj.vertex_groups[best].add([v.index], 1.0, "REPLACE")
+
+_assign_unweighted_nearest(lo, arm)
+bad = limit_weights(lo, maxn=4, root="Root")
 fbx_material(lo, base, NAME + "_Mat")
 
 # Render 3 QA views
 pbr_preview_material(lo, base)
 bb = [Vector(b) for b in lo.bound_box]
 center = sum(bb, Vector()) / 8.0
-preview(os.path.join(RENDERS, f"{NAME}_front.png"), center, 22, direction=(0, -1, 0.12), size=640)
-preview(os.path.join(RENDERS, f"{NAME}_side.png"), center, 22, direction=(1, 0, 0.12), size=640)
-preview(os.path.join(RENDERS, f"{NAME}_3quarter.png"), center, 23, direction=(-0.62, -0.78, 0.28), size=640)
+preview(os.path.join(RENDERS, f"{NAME}_front.png"), center, 31, direction=(0, -1, 0.10), size=640)
+preview(os.path.join(RENDERS, f"{NAME}_side.png"), center, 31, direction=(1, 0, 0.10), size=640)
+preview(os.path.join(RENDERS, f"{NAME}_3quarter.png"), center, 32, direction=(-0.58, -0.82, 0.24), size=640)
 
 fbx_material(lo, base, NAME + "_Mat")
 fbx_path = os.path.join(OUT, NAME + ".fbx")
 export_fbx([lo], arm, fbx_path)
 tick("export")
-write_manifest(base + ".json", NAME, [lo], BONES, {"tris": tris_of(lo), "fbx": fbx_path})
-print(f"DONE {NAME}: tris={tris_of(lo)} fbx={fbx_path}", flush=True)
+write_manifest(base + ".json", NAME, [lo], BONES, {"tris": tris_of(lo), "unweighted": bad, "fbx": fbx_path})
+print(f"DONE {NAME}: tris={tris_of(lo)} unweighted={bad} fbx={fbx_path}", flush=True)

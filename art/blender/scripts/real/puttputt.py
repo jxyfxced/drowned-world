@@ -78,15 +78,13 @@ def shell_fn(P, N):
     groove = smooth(0.1, 0.0, e)
     rings = 0.5 + 0.5 * np.sin(f1 * 40.0)
     keel = (smooth(0.9, 0.0, ax) + smooth(0.6, 0.0, np.abs(ax - 3.2))) * top * smooth(0.6, 0.0, f1)
-    hb, crust = barnacles(P, N, smooth(0.35, 0.6, noise3(P + 3, 0.5, octaves=2)) * top, scale=6.0, h=0.12)
-    h = top * (0.05 * smooth(0.0, 0.35, e) - 0.06 * groove + 0.008 * rings) + 0.18 * keel + hb
+    h = top * (0.05 * smooth(0.0, 0.35, e) - 0.06 * groove + 0.008 * rings) + 0.18 * keel
     n1 = noise3(P, 0.6, octaves=3)
     col = mix(np.tile(srgb((86, 78, 58)), (len(P), 1)), srgb((60, 56, 40)), np.clip(0.5 + n1, 0, 1))
     col = col * (1 - 0.5 * groove)[:, None] * (0.9 + 0.1 * rings)[:, None]
-    col = mix(col, srgb((70, 96, 44)), np.clip(groove + smooth(0.1, 0.5, noise3(P + 7, 1.4)), 0, 1) * top * 0.6)  # algae
-    col = mix(col, srgb((198, 190, 170)), crust * 0.95)
+    col = mix(col, srgb((70, 96, 44)), np.clip(groove + smooth(0.1, 0.5, noise3(P + 7, 1.4)), 0, 1) * top * 0.6)  # algae in grooves
     col = mix(col, srgb((120, 112, 90)), (1 - top) * 0.6)  # plastron
-    rough = 0.6 + 0.25 * crust - 0.2 * (1 - top) * 0.0 + 0.1 * n1
+    rough = 0.58 + 0.1 * n1
     return h, col, rough, None
 
 

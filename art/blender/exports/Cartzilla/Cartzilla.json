@@ -1,0 +1,90 @@
+{
+ "name": "Cartzilla",
+ "version": "realism-1",
+ "meshes": {
+  "Cartzilla": 4696
+ },
+ "tris_total": 4696,
+ "max_influences": 1,
+ "bones": [
+  {
+   "name": "Root",
+   "parent": null,
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Body",
+   "parent": "Root",
+   "head": [
+    0.0,
+    6.2,
+    0.2
+   ]
+  },
+  {
+   "name": "Mouth",
+   "parent": "Body",
+   "head": [
+    0.0,
+    11.4,
+    -3.5
+   ]
+  },
+  {
+   "name": "ArmR",
+   "parent": "Body",
+   "head": [
+    4.8,
+    10.8,
+    -0.4
+   ]
+  },
+  {
+   "name": "ArmL",
+   "parent": "Body",
+   "head": [
+    -4.8,
+    10.8,
+    -0.4
+   ]
+  },
+  {
+   "name": "LegR",
+   "parent": "Body",
+   "head": [
+    2.6,
+    5.4,
+    0.3
+   ]
+  },
+  {
+   "name": "LegL",
+   "parent": "Body",
+   "head": [
+    -2.6,
+    5.4,
+    0.3
+   ]
+  }
+ ],
+ "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
+ "times_s": {
+  "mesh+rig+uv": 11.8,
+  "bake Cartzilla_Normal_full.png": 32.2,
+  "bake Cartzilla_AO_full.png": 44.0,
+  "bake Cartzilla_Col_full.png": 129.4,
+  "bake Cartzilla_Rough_full.png": 215.3,
+  "bake Cartzilla_Metal_full.png": 294.4,
+  "deep maps": 294.6,
+  "bake": 294.6,
+  "export Cartzilla.fbx": 299.5,
+  "export": 299.5
+ },
+ "tris": 4696,
+ "unweighted": 0,
+ "fbx": "art/blender/exports/Cartzilla\\Cartzilla.fbx"
+}

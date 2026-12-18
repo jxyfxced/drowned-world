@@ -1,0 +1,815 @@
+--!strict
+-- BiomeWorld: Shared terrain sculpting + custom architectural map & seabed topography builder.
+-- Replaces flat rectangular plates & boxy wall cages with full organic Terrain islands, coves,
+-- multi-level ruins, coastal docks, glacier peaks, coral reefs, and underwater canyons down to Y = -46.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Terrain = workspace.Terrain
+local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places"))
+
+local BiomeWorld = {}
+
+local function mkPart(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	mat: Enum.Material?,
+	collide: boolean?
+): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Anchored = true
+	p.CanCollide = collide ~= false
+	p.CanQuery = collide ~= false
+	p.CanTouch = false
+	p.CastShadow = size.Magnitude > 6
+	p.Parent = parent
+	return p
+end
+
+local function mkWedge(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cf: CFrame,
+	color: Color3,
+	mat: Enum.Material?,
+	collide: boolean?
+): WedgePart
+	local w = Instance.new("WedgePart")
+	w.Name = name
+	w.Size = size
+	w.CFrame = cf
+	w.Color = color
+	w.Material = mat or Enum.Material.SmoothPlastic
+	w.TopSurface = Enum.SurfaceType.Smooth
+	w.BottomSurface = Enum.SurfaceType.Smooth
+	w.Anchored = true
+	w.CanCollide = collide ~= false
+	w.CanQuery = collide ~= false
+	w.CanTouch = false
+	w.Parent = parent
+	return w
+end
+
+local function placeRSAsset(parent: Instance, name: string, cf: CFrame, scale: number, collide: boolean?): boolean
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local tpl = assets and assets:FindFirstChild(name)
+	if not tpl or not tpl:IsA("Model") then
+		return false
+	end
+	local cl = tpl:Clone()
+	for _, d in cl:GetDescendants() do
+		if d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = collide ~= false
+		end
+	end
+	cl:ScaleTo(scale)
+	cl:PivotTo(cf)
+	cl.Parent = parent
+	return true
+end
+
+-- Sculpts a true multi-octave noise Terrain island (`WriteVoxels` at 4-stud res): flat harbor/arena zone,
+-- open boat entry cove along -Z, smooth terraced beaches, gentle back/flank hills, underwater reef slopes to Y=-46,
+-- and immediate surrounding Water so every boss island looks natural and organic!
+function BiomeWorld.SculptIsland(
+	centre: CFrame,
+	innerHalf: Vector2,
+	seaY: number,
+	floorTopY: number,
+	matTop: Enum.Material,
+	matSub: Enum.Material,
+	_ridgeCount: number?,
+	ridgeHeight: number?,
+	seed: number?
+)
+	local sSeed = (seed or 404) * 0.137
+	local seabedY = seaY - 46
+	local cx, cz = centre.Position.X, centre.Position.Z
+	local baseR = math.max(innerHalf.X, innerHalf.Y)
+	local outerR = baseR + 68
+	local maxHillH = math.min(ridgeHeight or 14, 18)
+
+	local minV = Vector3.new(cx - outerR, seabedY - 6, cz - outerR)
+	local maxV = Vector3.new(cx + outerR, floorTopY + maxHillH + 6, cz + outerR)
+	local rgn = Region3.new(minV, maxV):ExpandToGrid(4)
+	local mats, occs = Terrain:ReadVoxels(rgn, 4)
+	local gSize = mats.Size
+	local org = rgn.CFrame.Position - rgn.Size * 0.5
+
+	for ix = 1, gSize.X do
+		local wx = org.X + (ix - 0.5) * 4
+		for iz = 1, gSize.Z do
+			local wz = org.Z + (iz - 0.5) * 4
+			local loc = centre:PointToObjectSpace(Vector3.new(wx, floorTopY, wz))
+			local n1 = math.noise(wx * 0.022, wz * 0.022, sSeed)
+			local n2 = math.noise(wx * 0.055, wz * 0.055, sSeed + 7.1) * 0.4
+			local ang = math.atan2(loc.Z, loc.X)
+			local warp = 1.0 + 0.22 * math.sin(ang * 3 + sSeed) + 0.14 * n1
+
+			-- Normalized rectangular/elliptical distance around combat deck + cove opening at -Z
+			local rx = math.abs(loc.X) / math.max(12, innerHalf.X * warp)
+			local rz = math.abs(loc.Z) / math.max(12, innerHalf.Y * warp)
+			local dBox = math.max(rx, rz)
+			local dRadial = Vector2.new(loc.X / (innerHalf.X + 26), loc.Z / (innerHalf.Y + 26)).Magnitude
+
+			-- Open boat channel at front (-Z) so piers, ramps & docks stay clear above water
+			local isFrontChannel = loc.Z < -innerHalf.Y * 0.55 and math.abs(loc.X) < innerHalf.X * 0.72
+
+			local surfH: number
+			if rx <= 0.96 and rz <= 0.96 then
+				-- Strictly below combat floor platter (solid ground under deck, zero protrusions!)
+				surfH = floorTopY - 2.2
+			elseif rx <= 1.18 and loc.Z > innerHalf.Y * 0.85 and loc.Z <= innerHalf.Y * 1.45 then
+				-- Flat coastal build pad behind deck so buildings never get sand dunes clipping through doorways!
+				surfH = floorTopY - 0.55
+			elseif isFrontChannel then
+				local drop = math.clamp((-loc.Z - innerHalf.Y * 0.55) / 28, 0, 1)
+				surfH = (floorTopY - 2.4) * (1 - drop) + (seabedY + 2) * drop
+			elseif dRadial < 1.15 then
+				-- Gentle perimeter shoreline + subtle low scenic hills on far flanks/back ridge
+				local edgeT = math.clamp((dBox - 0.96) / 0.55, 0, 1)
+				local backBias = math.clamp((loc.Z - innerHalf.Y * 0.9) / (innerHalf.Y * 1.1), 0, 1)
+				local hill = math.max(0, (n1 + n2 + 0.25)) * maxHillH * backBias * math.sin(edgeT * math.pi)
+				surfH = math.min((floorTopY - 1.2) + hill - edgeT * 3.0, floorTopY + maxHillH)
+			else
+				-- Smooth continental shelf descending organically down to ocean floor (-46)
+				local slopeT = math.clamp((dRadial - 1.15) / 0.85, 0, 1)
+				local undul = (n1 * 5.0 + n2 * 3.0) * (1 - slopeT * 0.5)
+				surfH = (floorTopY - 5.4) * (1 - slopeT) + seabedY * slopeT + undul
+			end
+
+			for iy = 1, gSize.Y do
+				local wy = org.Y + (iy - 0.5) * 4
+				local voxOcc = occs[ix][iy][iz]
+				local voxMat = mats[ix][iy][iz]
+				if wy <= surfH + 1.5 then
+					local occ = math.clamp((surfH + 2.0 - wy) / 4.0, 0.25, 1.0)
+					if occ >= voxOcc or voxMat == Enum.Material.Water or voxMat == Enum.Material.Air then
+						occs[ix][iy][iz] = occ
+						if wy <= seabedY + 3.0 then
+							mats[ix][iy][iz] = Enum.Material.Sand
+						elseif wy >= surfH - 3.5 and wy >= seaY - 1.0 then
+							mats[ix][iy][iz] = matTop
+						else
+							mats[ix][iy][iz] = matSub
+						end
+					end
+				elseif wy <= seaY then
+					if voxMat == Enum.Material.Air then
+						mats[ix][iy][iz] = Enum.Material.Water
+						occs[ix][iy][iz] = 1.0
+					end
+				end
+			end
+		end
+	end
+	Terrain:WriteVoxels(rgn, 4, mats, occs)
+	task.wait()
+end
+
+-- Natural underwater reefs, sunken ship/highway wreckage, branching coral & tall swaying kelp around ANY island.
+function BiomeWorld.PopulateSeabed(
+	parent: Instance,
+	centre: CFrame,
+	radius: number,
+	seaY: number,
+	seed: number?
+)
+	local rng = Random.new(seed or 909)
+	local seabedY = seaY - 45
+	local m = Instance.new("Model")
+	m.Name = "UnderwaterTopography"
+
+	for i = 1, 20 do
+		local a = (i / 20) * math.pi * 2 + rng:NextNumber(-0.15, 0.15)
+		local d = radius + rng:NextNumber(8, 52)
+		local pos = Vector3.new(centre.Position.X + math.cos(a) * d, seabedY, centre.Position.Z + math.sin(a) * d)
+		if i % 2 == 0 then
+			Terrain:FillBall(pos + Vector3.new(0, 2, 0), rng:NextNumber(9, 15), if i % 4 == 0 then Enum.Material.Rock else Enum.Material.Slate)
+		end
+
+		-- Towering Golden Giant Kelp cluster (or Blender UnderwaterGoldenKelp)
+		if not placeRSAsset(m, "UnderwaterGoldenKelp", CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng:NextNumber(0.95, 1.35), false) then
+			for k = 1, 4 do
+				local kh = rng:NextNumber(16, 28)
+				local kx = pos.X + rng:NextNumber(-4, 4)
+				local kz = pos.Z + rng:NextNumber(-4, 4)
+				local stalk = mkPart(
+					m,
+					"GoldenKelp",
+					Vector3.new(1.5, kh, 0.3),
+					CFrame.new(kx, seabedY + kh * 0.45, kz) * CFrame.Angles(rng:NextNumber(-0.14, 0.14), rng:NextNumber(0, 6.28), rng:NextNumber(-0.14, 0.14)),
+					if k % 2 == 0 then Color3.fromRGB(204, 158, 42) else Color3.fromRGB(168, 134, 34),
+					Enum.Material.Grass,
+					false
+				)
+				mkPart(m, "KelpBlade", Vector3.new(2.2, 0.18, 1.0), stalk.CFrame * CFrame.new(1.0, kh * 0.25, 0) * CFrame.Angles(0.2, 0.3, -0.3), Color3.fromRGB(218, 174, 48), Enum.Material.Grass, false)
+			end
+		end
+
+		-- Vibrant Brain Coral + Pink Staghorn + Magenta-Teal Shelf Coral Gardens (or Blender UnderwaterCoralCluster)
+		if i % 2 == 1 then
+			if not placeRSAsset(m, "UnderwaterCoralCluster", CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng:NextNumber(1.1, 1.5), false) then
+				local brain = mkPart(m, "BrainCoral", Vector3.new(4.2, 2.8, 4.0), CFrame.new(pos + Vector3.new(-1.2, 1.4, 0)), Color3.fromRGB(58, 176, 156), Enum.Material.Pebble, false)
+				brain.Shape = Enum.PartType.Ball
+				local stagCol = if i % 3 == 0 then Color3.fromRGB(242, 108, 102) else Color3.fromRGB(224, 82, 156)
+				for b = 1, 3 do
+					mkPart(
+						m,
+						"CoralBranch",
+						Vector3.new(1.3, rng:NextNumber(3.0, 5.5), 1.2),
+						CFrame.new(pos.X + b * 1.4 - 2.0, seabedY + 2.8, pos.Z + (b % 2)) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), b * 1.1, rng:NextNumber(-0.4, 0.4)),
+						stagCol,
+						Enum.Material.SmoothPlastic,
+						false
+					)
+				end
+			end
+		end
+	end
+
+	-- Sunken city/highway PBR ruins resting along outer reef floor
+	placeRSAsset(m, "SubmergedTrafficSignalCluster", CFrame.new(centre.Position.X - radius * 0.7, seabedY + 4, centre.Position.Z - radius - 14) * CFrame.Angles(0, 0.4, 0.1), 1.65, true)
+	placeRSAsset(m, "RustedMarineClutter", CFrame.new(centre.Position.X + radius * 0.75, seabedY + 2, centre.Position.Z + radius + 10) * CFrame.Angles(0, -0.7, 0.08), 1.5, true)
+
+	m.Parent = parent
+end
+
+-- Conical layered organic evergreen frost pine (zero boxy squares!) or cloned Blender BiomeFrostPine
+function BiomeWorld.BuildFrostPine(parent: Instance, pos: Vector3, scale: number, seed: number, decorated: boolean?)
+	if placeRSAsset(parent, "BiomeFrostPine", CFrame.new(pos) * CFrame.Angles(0, seed * 1.3, 0), scale * 1.25, true) then
+		return
+	end
+	local pm = Instance.new("Model")
+	pm.Name = "FrostPine"
+	local trunk = mkPart(pm, "PineTrunk", Vector3.new(13 * scale, 2.4 * scale, 2.4 * scale), CFrame.new(pos + Vector3.new(0, 6.5 * scale, 0)) * CFrame.Angles(0, 0, math.pi * 0.5), Color3.fromRGB(90, 58, 38), Enum.Material.Wood, true)
+	trunk.Shape = Enum.PartType.Cylinder
+
+	local bulbs = { Color3.fromRGB(255, 65, 65), Color3.fromRGB(255, 215, 60), Color3.fromRGB(70, 235, 130), Color3.fromRGB(80, 200, 255) }
+	for t = 1, 5 do
+		local rad = (7.2 - t * 1.15) * scale
+		local py = (4.2 + t * 2.9) * scale
+		local segs = 7
+		for s = 1, segs do
+			local ang = (s / segs) * math.pi * 2 + t * 0.45 + seed
+			local w = mkWedge(pm, "NeedleFrond", Vector3.new(rad * 0.78, 3.2 * scale, rad), CFrame.new(pos + Vector3.new(0, py, 0)) * CFrame.Angles(0, ang, 0) * CFrame.new(0, 0, rad * 0.34), Color3.fromRGB(24, 96, 48), Enum.Material.Grass, true)
+			mkWedge(pm, "SnowFrond", Vector3.new(rad * 0.72, 1.3 * scale, rad * 0.92), w.CFrame * CFrame.new(0, 1.05 * scale, 0), Color3.fromRGB(238, 246, 255), Enum.Material.Snow, false)
+			if decorated and (s + t) % 2 == 0 then
+				local b = mkPart(pm, "TreeLightBulb", Vector3.new(0.75 * scale, 0.75 * scale, 0.75 * scale), w.CFrame * CFrame.new(0, -0.5 * scale, rad * 0.45), bulbs[(s + t) % #bulbs + 1], Enum.Material.Neon, false)
+				b.Shape = Enum.PartType.Ball
+			end
+		end
+	end
+	pm.Parent = parent
+end
+
+-- Sharp tapered hexagonal glacier crystal peaks rooted into rock terrain (never flat boxes!)
+function BiomeWorld.BuildGlacierPeak(parent: Instance, pos: Vector3, height: number, width: number, rot: number)
+	if placeRSAsset(parent, "BiomeGlacierMassif", CFrame.new(pos + Vector3.new(0, -6, 0)) * CFrame.Angles(0, rot, 0), height / 34, true) then
+		return
+	end
+	local gm = Instance.new("Model")
+	gm.Name = "GlacierPeak"
+	-- Anchor deep into terrain underneath with dark basalt rock core
+	Terrain:FillBall(pos + Vector3.new(0, 3, 0), width * 0.9, Enum.Material.Rock)
+	Terrain:FillBall(pos + Vector3.new(0, height * 0.32, 0), width * 0.75, Enum.Material.Glacier)
+	-- Tapered crystalline ice spire cluster (wedges flipped outward cleanly to form real sharp glacier peaks!)
+	for s = 1, 6 do
+		local a = (s / 6) * math.pi * 2 + rot
+		local tilt = CFrame.Angles(math.rad(10), 0, 0)
+		local w = mkWedge(
+			gm,
+			"IceCrystalFace",
+			Vector3.new(width * 0.72, height, width * 0.62),
+			CFrame.new(pos + Vector3.new(0, height * 0.42, 0)) * CFrame.Angles(0, a + math.pi, 0) * CFrame.new(0, 0, width * 0.22) * tilt,
+			if s % 2 == 0 then Color3.fromRGB(110, 206, 252) else Color3.fromRGB(82, 182, 236),
+			Enum.Material.Ice,
+			true
+		)
+		w.Transparency = 0.14
+	end
+	gm.Parent = parent
+end
+
+-- Helper: small timber/shingled gable cabin or shack with warm windows & roof (custom per biome theme)
+local function buildGableBuilding(
+	parent: Instance,
+	cf: CFrame,
+	w: number,
+	d: number,
+	wallH: number,
+	wallCol: Color3,
+	wallMat: Enum.Material,
+	roofCol: Color3,
+	winCol: Color3,
+	snowRoof: boolean?
+)
+	local m = Instance.new("Model")
+	m.Name = "CoastalStructure"
+	local t = 1.2
+	mkPart(m, "Base", Vector3.new(w + 2, 3, d + 2), cf * CFrame.new(0, -1.5, 0), Color3.fromRGB(78, 82, 86), Enum.Material.Concrete, true)
+	mkPart(m, "WallB", Vector3.new(w, wallH, t), cf * CFrame.new(0, wallH * 0.5, d * 0.5 - t * 0.5), wallCol, wallMat, true)
+	mkPart(m, "WallF", Vector3.new(w, wallH, t), cf * CFrame.new(0, wallH * 0.5, -d * 0.5 + t * 0.5), wallCol, wallMat, true)
+	mkPart(m, "WallL", Vector3.new(t, wallH, d), cf * CFrame.new(-w * 0.5 + t * 0.5, wallH * 0.5, 0), wallCol, wallMat, true)
+	mkPart(m, "WallR", Vector3.new(t, wallH, d), cf * CFrame.new(w * 0.5 - t * 0.5, wallH * 0.5, 0), wallCol, wallMat, true)
+	-- Peaked Λ gable roof wedges (sloping cleanly DOWNWARD outward from center ridge!)
+	local pitchH = math.max(4, w * 0.26)
+	for _, s in { -1, 1 } do
+		local g = mkWedge(
+			m,
+			"RoofSlope",
+			Vector3.new(d + 2.6, pitchH, w * 0.5 + 1.4),
+			cf * CFrame.new(s * (w * 0.25 + 0.35), wallH + pitchH * 0.5, 0) * CFrame.Angles(0, -s * math.pi * 0.5, 0),
+			roofCol,
+			Enum.Material.WoodPlanks,
+			true
+		)
+		if snowRoof then
+			mkWedge(
+				m,
+				"SnowRoof",
+				Vector3.new(d + 2.8, 1.3, w * 0.5 + 1.6),
+				g.CFrame * CFrame.new(0, 0.9, 0),
+				Color3.fromRGB(238, 246, 255),
+				Enum.Material.Snow,
+				false
+			)
+		end
+	end
+	-- Warm glowing windows along front facade
+	for _, wx in { -w * 0.28, w * 0.28 } do
+		local win = mkPart(m, "WarmWindow", Vector3.new(3.4, 3.2, 0.3), cf * CFrame.new(wx, wallH * 0.55, -d * 0.5 - 0.1), winCol, Enum.Material.Neon, false)
+		local pl = Instance.new("PointLight")
+		pl.Range = 28
+		pl.Brightness = 1.4
+		pl.Color = winCol
+		pl.Parent = win
+	end
+	m.Parent = parent
+end
+
+-- Replaces old flat FrostbiteCove disc & square-box pines with a full Arctic peninsula mountain & harbor map!
+function BiomeWorld.BuildFrostbiteMap(biome: Model, centre: CFrame, seaY: number, topY: number)
+	-- Delete old flat-circle shelf & square-box conifer parts so zero flat legacy silhouette remains
+	local killNames: { [string]: boolean } = {
+		Bough = true, SnowCap = true, TreeSnowBase = true, TreeStar = true,
+		SnowShelf = true, IceShelf = true, GlacierFace = true, IceBase = true,
+		IceCrystal = true, Trunk = true, LightBulb = true, Snowdrift = true,
+		FrostbiteGlacierOverhaul = true, PineTree = true, Tree = true,
+	}
+	for _, ch in biome:GetChildren() do
+		if killNames[ch.Name] then
+			ch:Destroy()
+		end
+	end
+
+	-- 1. Sculpt huge ~240x240 Arctic Snow Peninsula + Deep Ice/Rock Ridges descending cleanly to seabedY
+	local arenaHalf = Vector2.new(46, 46)
+	BiomeWorld.SculptIsland(centre, arenaHalf, seaY, topY, Enum.Material.Snow, Enum.Material.Rock, 16, 24, 2026)
+
+	-- Add crisp walkable central snow floor platter seamlessly merged inside Terrain snow ridges (reliable collision!)
+	local floor = mkPart(
+		biome,
+		"ArcticWalkPlateau",
+		Vector3.new(112, 2.2, 112),
+		centre * CFrame.new(0, -1.1, 0),
+		Color3.fromRGB(228, 240, 250),
+		Enum.Material.Snow,
+		true
+	)
+	floor.Shape = Enum.PartType.Cylinder
+	floor.Size = Vector3.new(2.2, 112, 112)
+	floor.CFrame = centre * CFrame.new(0, -1.1, 0) * CFrame.Angles(0, 0, math.pi * 0.5)
+
+	local decor = Instance.new("Model")
+	decor.Name = "FrostbiteWorldMap"
+
+	-- 2. Towering Glacier Peaks & Crystalline Ice Ridge sweeping East -> Back (+Z) -> West (leaving -Z dock cove open!)
+	for i = 1, 9 do
+		local ang = math.rad(-38 + (i - 1) * 32) -- -38 deg .. +218 deg (never overlaps -Z harbor at -90 deg!)
+		local dist = 62 + (i % 3) * 12
+		local pos = (centre * CFrame.new(math.cos(ang) * dist, -2, math.sin(ang) * dist)).Position
+		local h = 28 + (i % 4) * 9
+		BiomeWorld.BuildGlacierPeak(decor, pos, h, 14 + (i % 3) * 3, ang)
+	end
+
+	-- 3. 12 Organic Fluted Snow-Draped Pines flanking East -> Back -> West + framing Cove entrance nicely!
+	for i = 1, 12 do
+		local a = math.rad(-48 + (i - 1) * 25.0) -- leaves -Z harbor channel (-132 .. -48 deg) open!
+		local r = 50 + (i % 3) * 10
+		local py = topY + (i % 2) * 2
+		local pos = Vector3.new(centre.Position.X + math.cos(a) * r, py, centre.Position.Z + math.sin(a) * r)
+		BiomeWorld.BuildFrostPine(decor, pos, 0.95 + (i % 3) * 0.22, i * 17, i % 2 == 0)
+	end
+
+	-- 4. Snowed-in Arctic Outpost Cabin + Brazier on West Bank + Frozen Boat Wreck on East Bank
+	buildGableBuilding(
+		decor,
+		centre * CFrame.new(-46, 0.5, 4) * CFrame.Angles(0, math.rad(32), 0),
+		18,
+		14,
+		10,
+		Color3.fromRGB(118, 86, 62),
+		Enum.Material.WoodPlanks,
+		Color3.fromRGB(72, 52, 42),
+		Color3.fromRGB(255, 198, 108),
+		true
+	)
+	placeRSAsset(decor, "HalfSunkShrimpBoat", centre * CFrame.new(54, -(topY - seaY) - 1, -18) * CFrame.Angles(0, math.rad(-52), math.rad(14)), 1.35, true)
+	placeRSAsset(decor, "CoastalSurvivorHut", centre * CFrame.new(44, 0, 26) * CFrame.Angles(0, math.rad(-42), 0), 1.05, true)
+
+	-- 5. Organic Underwater Glacial Seafloor Reefs, Coral & Kelp
+	BiomeWorld.PopulateSeabed(decor, centre, 68, seaY, 31415)
+	decor.Parent = biome
+end
+
+-- Replaces old UpdateBoss flat rectangle plates & box walls with full custom Terrain islands & landmark sets!
+function BiomeWorld.BuildCoastalBossMap(lair: Model, id: string, centre: CFrame, half: Vector2, seaY: number)
+	-- Delete uniform plain rectangle walls, boxy slabs & industrial lid clutter
+	for _, d in lair:GetDescendants() do
+		if d.Name:find("LairWall") or d.Name:find("Gantry") or d.Name == "SeabedCaisson" or d.Name == "SeabedPiling" or d.Name == "SeabedBoulder" or d.Name == "UnderwaterKelp" or d.Name == "ReefCoral" or d.Name == "ArenaFloodLamp" then
+			d:Destroy()
+		end
+	end
+	local deckPart = lair:FindFirstChild("Deck")
+	if deckPart and deckPart:IsA("BasePart") then
+		-- Hide rectangular slab edges visually while preserving exact combat floor collision surface inside island Terrain!
+		deckPart.Transparency = 1
+	end
+
+	local floorTopY = centre.Position.Y
+	local topMat = Enum.Material.Sand
+	local subMat = Enum.Material.Rock
+	if id == "PuttPutt" then
+		topMat = Enum.Material.Grass
+	elseif id == "Cartzilla" or id == "BigRed" then
+		topMat = Enum.Material.Concrete
+		subMat = Enum.Material.Slate
+	elseif id == "Keeper" then
+		topMat = Enum.Material.Rock
+		subMat = Enum.Material.Basalt
+	end
+
+	-- 1. Sculpt real organic coastal island + seabed drop down to seaY - 46
+	BiomeWorld.SculptIsland(centre, half, seaY, floorTopY, topMat, subMat, 14, if id == "Keeper" then 22 else 14, string.byte(id, 1) * 97)
+
+	-- Flush organic coastal plaza surface over Terrain interior so boss fights have clean thematic ground
+	local mapModel = Instance.new("Model")
+	mapModel.Name = "CustomBiomeMap_" .. id
+	local plazaCol = if id == "PuttPutt" then Color3.fromRGB(76, 152, 68)
+		elseif id == "Gulp" then Color3.fromRGB(224, 202, 146)
+		elseif id == "Pelly" then Color3.fromRGB(134, 98, 66)
+		elseif id == "Keeper" then Color3.fromRGB(98, 102, 94)
+		else Color3.fromRGB(108, 110, 114)
+	local plazaMat = if id == "Pelly" then Enum.Material.WoodPlanks elseif id == "PuttPutt" then Enum.Material.Grass elseif id == "Gulp" then Enum.Material.Sand elseif id == "Keeper" then Enum.Material.Slate else Enum.Material.Concrete
+	local plazaDisc = mkPart(mapModel, "OrganicPlazaDisc", Vector3.new(1.2, half.X * 1.95, half.Y * 1.95), centre * CFrame.new(0, -0.58, 0) * CFrame.Angles(0, 0, math.pi * 0.5), plazaCol, plazaMat, true)
+	plazaDisc.Shape = Enum.PartType.Cylinder
+
+	-- 2. Custom Multi-Building Biome Map Architecture (unique silhouettes & warm coastal lights)
+	local hx, hz = half.X, half.Y
+	local function addLantern(at: CFrame, col: Color3?)
+		local c = col or Color3.fromRGB(255, 212, 138)
+		mkPart(mapModel, "LanternPost", Vector3.new(0.8, 12, 0.8), at * CFrame.new(0, 6, 0), Color3.fromRGB(58, 52, 46), Enum.Material.Metal, true)
+		local lamp = mkPart(mapModel, "LanternHead", Vector3.new(1.8, 1.8, 1.8), at * CFrame.new(0, 12.2, 0), c, Enum.Material.Neon, false)
+		local pl = Instance.new("PointLight")
+		pl.Range = 54
+		pl.Brightness = 2.2
+		pl.Color = c
+		pl.Parent = lamp
+	end
+
+	for _, corner in {
+		Vector3.new(-hx * 0.85, 0, -hz * 0.78),
+		Vector3.new(hx * 0.85, 0, -hz * 0.78),
+		Vector3.new(-hx * 0.85, 0, hz * 0.78),
+		Vector3.new(hx * 0.85, 0, hz * 0.78),
+	} do
+		addLantern(centre * CFrame.new(corner), if id == "Keeper" then Color3.fromRGB(140, 235, 255) else Color3.fromRGB(255, 216, 148))
+	end
+
+	if id == "Cartzilla" then
+		-- Ruined Strip-Mall SuperMart Back Plaza + Overhang Awning + Storefront + Survivor Outpost
+		buildGableBuilding(mapModel, centre * CFrame.new(-hx * 0.45, 0, hz + 8), 32, 14, 15, Color3.fromRGB(218, 214, 202), Enum.Material.Concrete, Color3.fromRGB(196, 62, 54), Color3.fromRGB(255, 218, 140), false)
+		buildGableBuilding(mapModel, centre * CFrame.new(hx * 0.55, 0, hz + 6) * CFrame.Angles(0, math.rad(-14), 0), 22, 12, 12, Color3.fromRGB(196, 202, 208), Enum.Material.Concrete, Color3.fromRGB(58, 108, 178), Color3.fromRGB(140, 224, 255), false)
+		placeRSAsset(mapModel, "CoastalSurvivorHut", centre * CFrame.new(-hx - 8, 0, -4) * CFrame.Angles(0, math.rad(55), 0), 1.05, true)
+		placeRSAsset(mapModel, "RustedHighwaySign", centre * CFrame.new(hx + 7, -1, -hz * 0.5) * CFrame.Angles(0, math.rad(-32), 0), 1.3, true)
+	elseif id == "BigRed" then
+		-- Coastal Brick Firehouse + Twin Bay Archways + Hose Drying Tower + Wrecked Engine Apron
+		buildGableBuilding(mapModel, centre * CFrame.new(0, 0, hz + 9), 42, 16, 16, Color3.fromRGB(168, 56, 48), Enum.Material.Brick, Color3.fromRGB(64, 68, 76), Color3.fromRGB(255, 196, 110), false)
+		mkPart(mapModel, "FireHoseTower", Vector3.new(10, 34, 10), centre * CFrame.new(-hx * 0.72, 17, hz + 6), Color3.fromRGB(154, 52, 46), Enum.Material.Brick, true)
+		local siren = mkPart(mapModel, "FireBeacon", Vector3.new(3.2, 2.6, 3.2), centre * CFrame.new(-hx * 0.72, 35.3, hz + 6), Color3.fromRGB(255, 70, 50), Enum.Material.Neon, false)
+		siren.Shape = Enum.PartType.Ball
+		placeRSAsset(mapModel, "AlgaeRustedSeawall", centre * CFrame.new(-hx - 8, -(floorTopY - seaY) - 3, 0) * CFrame.Angles(0, math.rad(88), 0), 1.45, true)
+	elseif id == "Keeper" then
+		-- Craggy Coastal Basalt Archipelago + Keeper's Shingled Cottage + Impaled Shrimp Wreck
+		buildGableBuilding(mapModel, centre * CFrame.new(-hx * 0.55, 0, hz + 7) * CFrame.Angles(0, math.rad(20), 0), 22, 14, 11, Color3.fromRGB(224, 218, 204), Enum.Material.Plaster, Color3.fromRGB(122, 62, 52), Color3.fromRGB(120, 236, 255), false)
+		placeRSAsset(mapModel, "HalfSunkShrimpBoat", centre * CFrame.new(hx + 14, -(floorTopY - seaY) - 1, -hz * 0.35) * CFrame.Angles(0, math.rad(-42), math.rad(16)), 1.35, true)
+		placeRSAsset(mapModel, "BrokenCoastalPier", centre * CFrame.new(-hx - 10, -(floorTopY - seaY) - 2, -6) * CFrame.Angles(0, math.rad(95), 0), 1.3, true)
+	elseif id == "Gulp" then
+		-- Tropical Flooded Splash Cove Lagoon + Cabana + Mangroves + Palms + Broken Pier
+		buildGableBuilding(mapModel, centre * CFrame.new(-hx * 0.6, 0, hz + 8) * CFrame.Angles(0, math.rad(18), 0), 20, 12, 10, Color3.fromRGB(238, 204, 146), Enum.Material.WoodPlanks, Color3.fromRGB(34, 168, 214), Color3.fromRGB(255, 226, 150), false)
+		placeRSAsset(mapModel, "CoastalLifeguardTower", centre * CFrame.new(hx * 0.72, 0, -hz * 0.35) * CFrame.Angles(0, math.rad(-38), 0), 1.15, true)
+		placeRSAsset(mapModel, "CoastalMangroveCluster", centre * CFrame.new(-hx - 10, -(floorTopY - seaY) - 2, hz * 0.3), 1.4, true)
+		placeRSAsset(mapModel, "StormCoastalPalm", centre * CFrame.new(hx + 6, 0, hz * 0.55), 1.25, true)
+		placeRSAsset(mapModel, "StormCoastalPalm", centre * CFrame.new(-hx - 4, 0, -hz * 0.5), 1.15, true)
+	elseif id == "PuttPutt" then
+		-- Rolling Gator Golf Island + Clubhouse Shack + Mangrove Bunker + Windmill Ruin
+		buildGableBuilding(mapModel, centre * CFrame.new(hx * 0.58, 0, hz + 8) * CFrame.Angles(0, math.rad(-22), 0), 24, 14, 10, Color3.fromRGB(168, 218, 174), Enum.Material.WoodPlanks, Color3.fromRGB(214, 96, 62), Color3.fromRGB(255, 226, 140), false)
+		if not placeRSAsset(mapModel, "BiomeDestroyedWindmill", centre * CFrame.new(-hx * 0.75, 0, hz * 0.55) * CFrame.Angles(0, math.rad(30), 0), 1.2, true) then
+			buildGableBuilding(mapModel, centre * CFrame.new(-hx * 0.75, 0, hz * 0.65), 12, 12, 16, Color3.fromRGB(218, 206, 186), Enum.Material.WoodPlanks, Color3.fromRGB(168, 72, 54), Color3.fromRGB(255, 220, 140), false)
+		end
+		placeRSAsset(mapModel, "CoastalMangroveCluster", centre * CFrame.new(-hx - 9, -(floorTopY - seaY) - 2, -hz * 0.35), 1.35, true)
+		placeRSAsset(mapModel, "StormCoastalPalm", centre * CFrame.new(hx + 8, 0, hz * 0.2), 1.2, true)
+	else -- Pelly (Shrimp Docks)
+		-- Multi-level Timber Shrimp Wharf + Bait Market + Ice House + Moored Wrecked Trawler
+		buildGableBuilding(mapModel, centre * CFrame.new(-hx * 0.48, 0, hz + 8) * CFrame.Angles(0, math.rad(12), 0), 26, 14, 11, Color3.fromRGB(156, 134, 108), Enum.Material.WoodPlanks, Color3.fromRGB(108, 122, 134), Color3.fromRGB(255, 212, 134), false)
+		buildGableBuilding(mapModel, centre * CFrame.new(hx * 0.56, 0, hz + 6) * CFrame.Angles(0, math.rad(-16), 0), 18, 12, 10, Color3.fromRGB(214, 226, 236), Enum.Material.WoodPlanks, Color3.fromRGB(64, 112, 148), Color3.fromRGB(180, 240, 255), false)
+		placeRSAsset(mapModel, "HalfSunkShrimpBoat", centre * CFrame.new(-hx - 14, -(floorTopY - seaY) - 1, -hz * 0.45) * CFrame.Angles(0, math.rad(40), math.rad(12)), 1.4, true)
+		placeRSAsset(mapModel, "BrokenCoastalPier", centre * CFrame.new(hx + 10, -(floorTopY - seaY) - 2, 0) * CFrame.Angles(0, math.rad(-80), 0), 1.35, true)
+		placeRSAsset(mapModel, "FloodedAirboatWreckDock", centre * CFrame.new(hx + 6, -(floorTopY - seaY) - 1, -hz * 0.7) * CFrame.Angles(0, math.rad(-30), 0), 1.2, true)
+	end
+
+	-- 3. Rich Underwater Reefs, Kelp & Coral surrounding EVERY island seabed!
+	BiomeWorld.PopulateSeabed(mapModel, centre, math.max(hx, hz) + 12, seaY, string.byte(id, 1) * 131)
+	mapModel.Parent = lair
+end
+
+-- Underwater Hero Builders (directly from user's 10 underwater reference images + Nano Banana 3 sheets) ----
+
+local function sculptSeabedPlateau(centerXZ: Vector3, rad: number, plateauY: number, seaY: number, matTop: Enum.Material, matSub: Enum.Material, seed: number)
+	local seabedY = seaY - 46
+	local minV = Vector3.new(centerXZ.X - rad - 12, seabedY - 4, centerXZ.Z - rad - 12)
+	local maxV = Vector3.new(centerXZ.X + rad + 12, plateauY + 8, centerXZ.Z + rad + 12)
+	local rgn = Region3.new(minV, maxV):ExpandToGrid(4)
+	local mats, occs = Terrain:ReadVoxels(rgn, 4)
+	local gSize = mats.Size
+	local org = rgn.CFrame.Position - rgn.Size * 0.5
+	for ix = 1, gSize.X do
+		local wx = org.X + (ix - 0.5) * 4
+		for iz = 1, gSize.Z do
+			local wz = org.Z + (iz - 0.5) * 4
+			local d = Vector2.new(wx - centerXZ.X, wz - centerXZ.Z).Magnitude
+			if d <= rad + 8 then
+				local fall = math.clamp(1.0 - (d / rad) ^ 1.5, 0, 1)
+				local n = math.noise(wx * 0.035, wz * 0.035, seed) * 3.5
+				local surfH = seabedY + (plateauY - seabedY) * fall + n * fall
+				for iy = 1, gSize.Y do
+					local wy = org.Y + (iy - 0.5) * 4
+					if wy <= surfH + 1.0 then
+						local occ = math.clamp((surfH + 1.5 - wy) / 4.0, 0.3, 1.0)
+						if occ >= occs[ix][iy][iz] or mats[ix][iy][iz] == Enum.Material.Water or mats[ix][iy][iz] == Enum.Material.Air then
+							occs[ix][iy][iz] = occ
+							mats[ix][iy][iz] = if wy >= surfH - 3.5 then matTop else matSub
+						end
+					elseif wy <= seaY and mats[ix][iy][iz] == Enum.Material.Air then
+						mats[ix][iy][iz] = Enum.Material.Water
+						occs[ix][iy][iz] = 1.0
+					end
+				end
+			end
+		end
+	end
+	Terrain:WriteVoxels(rgn, 4, mats, occs)
+	task.wait()
+end
+
+local function buildAtlantisDome(parent: Instance, cf: CFrame, domeScale: number)
+	if placeRSAsset(parent, "UnderwaterAtlantisDome", cf, domeScale, true) then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "AtlantisBioDome"
+	local cliff = mkPart(m, "BasaltPedestal", Vector3.new(34, 8, 34) * domeScale, cf * CFrame.new(0, 4 * domeScale, 0), Color3.fromRGB(48, 56, 66), Enum.Material.Basalt, true)
+	cliff.Shape = Enum.PartType.Cylinder
+	cliff.Size = Vector3.new(8 * domeScale, 34 * domeScale, 34 * domeScale)
+	cliff.CFrame = cf * CFrame.new(0, 4 * domeScale, 0) * CFrame.Angles(0, 0, math.pi * 0.5)
+
+	local collar = mkPart(m, "DomeCollar", Vector3.new(2 * domeScale, 28 * domeScale, 28 * domeScale), cf * CFrame.new(0, 8.5 * domeScale, 0) * CFrame.Angles(0, 0, math.pi * 0.5), Color3.fromRGB(68, 92, 108), Enum.Material.Metal, true)
+	collar.Shape = Enum.PartType.Cylinder
+
+	local glass = mkPart(m, "GeodesicDomeGlass", Vector3.new(25 * domeScale, 24 * domeScale, 25 * domeScale), cf * CFrame.new(0, 9.2 * domeScale, 0), Color3.fromRGB(92, 224, 248), Enum.Material.Glass, false)
+	glass.Shape = Enum.PartType.Ball
+	glass.Transparency = 0.55
+
+	local coreLight = Instance.new("PointLight")
+	coreLight.Color = Color3.fromRGB(98, 232, 255)
+	coreLight.Range = 60 * domeScale
+	coreLight.Brightness = 2.6
+	coreLight.Parent = glass
+
+	-- Glowing interior city spires visible inside geodesic glass
+	for _, sp in {
+		{ 0, 0, 11, 3.4 }, { -4.5, 2.5, 8, 2.4 }, { 4.2, -2.8, 7.5, 2.2 }, { -2.8, -4.4, 6.2, 2.0 }, { 3.5, 3.8, 6.5, 2.0 },
+	} do
+		mkPart(m, "InnerCityTower", Vector3.new(sp[4], sp[3], sp[4]) * domeScale, cf * CFrame.new(sp[1] * domeScale, (9 + sp[3] * 0.5) * domeScale, sp[2] * domeScale), Color3.fromRGB(165, 244, 255), Enum.Material.Neon, false)
+	end
+
+	-- Pressurized cyan transit tube stub
+	local tun = mkPart(m, "TransitTube", Vector3.new(16 * domeScale, 4.2 * domeScale, 4.2 * domeScale), cf * CFrame.new(16 * domeScale, 11 * domeScale, 0), Color3.fromRGB(80, 214, 242), Enum.Material.Glass, true)
+	tun.Shape = Enum.PartType.Cylinder
+	tun.Transparency = 0.35
+	m.Parent = parent
+end
+
+local function buildAtlantisRuins(parent: Instance, cf: CFrame, s: number)
+	if placeRSAsset(parent, "UnderwaterAtlantisRuins", cf, s, true) then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "AncientAtlantisRuins"
+	local stone = Color3.fromRGB(122, 138, 128)
+	for ti, w in { 28, 24, 20 } do
+		mkPart(m, "TempleTier", Vector3.new(w * s, 1.8 * s, 20 * s), cf * CFrame.new(0, (ti - 0.5) * 1.8 * s, 0), stone, Enum.Material.Cobblestone, true)
+	end
+	for si = 1, 5 do
+		mkPart(m, "TempleStep", Vector3.new(14 * s, 0.9 * s, 2.0 * s), cf * CFrame.new(0, (si - 0.5) * 0.9 * s, (-11.5 + si * 1.4) * s), stone, Enum.Material.Slate, true)
+	end
+	for _, cx in { -8 * s, -4 * s, 4 * s, 8 * s } do
+		for _, cz in { -5 * s, 4 * s } do
+			local p = mkPart(m, "FlutedPillar", Vector3.new(2.0 * s, 12.5 * s, 2.0 * s), cf * CFrame.new(cx, 11 * s, cz), stone, Enum.Material.Concrete, true)
+			p.Shape = Enum.PartType.Cylinder
+			p.CFrame = cf * CFrame.new(cx, 11 * s, cz) * CFrame.Angles(0, 0, math.pi * 0.5)
+			p.Size = Vector3.new(12.5 * s, 2.0 * s, 2.0 * s)
+		end
+	end
+	mkPart(m, "PedimentLintel", Vector3.new(21 * s, 2.2 * s, 13 * s), cf * CFrame.new(0, 18.2 * s, -0.5 * s), stone, Enum.Material.Cobblestone, true)
+	-- Warm amber glowing pedestal lanterns + crystal quartz clusters (Ref #7)
+	for _, lx in { -9.5 * s, 9.5 * s } do
+		mkPart(m, "LampPedestal", Vector3.new(2.2 * s, 4.0 * s, 2.2 * s), cf * CFrame.new(lx, 2.0 * s, -9.5 * s), stone, Enum.Material.Cobblestone, true)
+		local orb = mkPart(m, "AmberLantern", Vector3.new(1.5 * s, 1.5 * s, 1.5 * s), cf * CFrame.new(lx, 4.6 * s, -9.5 * s), Color3.fromRGB(255, 196, 86), Enum.Material.Neon, false)
+		orb.Shape = Enum.PartType.Ball
+		local l = Instance.new("PointLight")
+		l.Color = Color3.fromRGB(255, 196, 98)
+		l.Range = 46 * s
+		l.Brightness = 2.4
+		l.Parent = orb
+		for ci = 1, 3 do
+			mkPart(m, "CrystalCluster", Vector3.new(1.0 * s, (2.2 + ci) * s, 1.0 * s), cf * CFrame.new(lx * 1.25 + (ci - 2) * 1.2 * s, 1.8 * s, -7 * s) * CFrame.Angles(ci * 0.25, ci * 0.6, (ci - 2) * 0.35), Color3.fromRGB(186, 240, 255), Enum.Material.Ice, false)
+		end
+	end
+	m.Parent = parent
+end
+
+local function buildMonumentalRockArch(parent: Instance, cf: CFrame, s: number)
+	if placeRSAsset(parent, "UnderwaterRockArch", cf, s, true) then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "MonumentalSeaArch"
+	local nSeg = 11
+	for i = 0, nSeg - 1 do
+		local t = i / (nSeg - 1)
+		local a = t * math.pi
+		local px = math.cos(a) * 19 * s
+		local py = math.sin(a) * 18 * s + 2 * s
+		local rad = (5.4 - math.sin(a) * 1.8) * s
+		local b = mkPart(m, "ArchRock", Vector3.new(rad * 1.8, rad * 1.5, rad * 1.4), cf * CFrame.new(px, py, (i % 2 - 0.5) * 1.2 * s) * CFrame.Angles(0, i * 0.2, a), Color3.fromRGB(72, 78, 70), Enum.Material.Rock, true)
+		b.Shape = Enum.PartType.Ball
+		if i == 2 or i == 8 or i == 5 then
+			local shelfCol = if i == 5 then Color3.fromRGB(224, 92, 148) else Color3.fromRGB(240, 148, 72)
+			mkPart(m, "ArchShelfCoral", Vector3.new(3.8 * s, 0.7 * s, 3.2 * s), cf * CFrame.new(px, py, -rad * 0.8), shelfCol, Enum.Material.SmoothPlastic, false)
+		end
+	end
+	m.Parent = parent
+end
+
+local function buildSunkenChurch(parent: Instance, cf: CFrame, s: number)
+	if placeRSAsset(parent, "UnderwaterSunkenChurch", cf, s, true) then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "SunkenChurch"
+	local st = Color3.fromRGB(132, 142, 134)
+	mkPart(m, "Nave", Vector3.new(16 * s, 11 * s, 24 * s), cf * CFrame.new(0, 5.5 * s, 2 * s), st, Enum.Material.Cobblestone, true)
+	mkPart(m, "SteepleBase", Vector3.new(8 * s, 21 * s, 8 * s), cf * CFrame.new(0, 10.5 * s, -9 * s), st, Enum.Material.Cobblestone, true)
+	mkWedge(m, "SpireW1", Vector3.new(8 * s, 12 * s, 4 * s), cf * CFrame.new(0, 27 * s, -7 * s), Color3.fromRGB(74, 82, 78), Enum.Material.Slate, true)
+	mkWedge(m, "SpireW2", Vector3.new(8 * s, 12 * s, 4 * s), cf * CFrame.new(0, 27 * s, -11 * s) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(74, 82, 78), Enum.Material.Slate, true)
+	m.Parent = parent
+end
+
+local function buildSunkenSkyscraper(parent: Instance, cf: CFrame, h: number, w: number)
+	if placeRSAsset(parent, "UnderwaterSunkenTower", cf, h / 32, true) then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "SunkenSkyscraper"
+	mkPart(m, "TowerCore", Vector3.new(w, h, w), cf * CFrame.new(0, h * 0.5, 0), Color3.fromRGB(84, 102, 98), Enum.Material.Concrete, true)
+	mkPart(m, "GlassWindows", Vector3.new(w + 0.4, h * 0.85, w * 0.82), cf * CFrame.new(0, h * 0.48, 0), Color3.fromRGB(48, 96, 104), Enum.Material.Glass, false)
+	mkPart(m, "SetbackTop", Vector3.new(w * 0.65, h * 0.3, w * 0.65), cf * CFrame.new(0, h * 1.12, 0), Color3.fromRGB(92, 108, 104), Enum.Material.Concrete, true)
+	m.Parent = parent
+end
+
+local function buildSeaLion(parent: Instance, cf: CFrame, s: number)
+	if placeRSAsset(parent, "UnderwaterSeaLion", cf, s, false) then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "SeaLion"
+	local coat = Color3.fromRGB(86, 70, 52)
+	local belly = Color3.fromRGB(148, 122, 86)
+	local torso = mkPart(m, "Body", Vector3.new(2.2 * s, 2.0 * s, 5.2 * s), cf, coat, Enum.Material.SmoothPlastic, false)
+	torso.Shape = Enum.PartType.Ball
+	local chest = mkPart(m, "Chest", Vector3.new(1.8 * s, 1.4 * s, 3.2 * s), cf * CFrame.new(0, -0.35 * s, -0.8 * s), belly, Enum.Material.SmoothPlastic, false)
+	chest.Shape = Enum.PartType.Ball
+	local head = mkPart(m, "Head", Vector3.new(1.6 * s, 1.6 * s, 2.2 * s), cf * CFrame.new(0, 0.8 * s, -2.5 * s), coat, Enum.Material.SmoothPlastic, false)
+	head.Shape = Enum.PartType.Ball
+	for _, fx in { -1, 1 } do
+		mkPart(m, "Flipper", Vector3.new(2.8 * s, 0.25 * s, 1.2 * s), cf * CFrame.new(fx * 1.7 * s, -0.4 * s, -0.9 * s) * CFrame.Angles(0, fx * 0.35, -fx * 0.2), coat, Enum.Material.SmoothPlastic, false)
+		mkPart(m, "Eye", Vector3.new(0.28 * s, 0.28 * s, 0.28 * s), cf * CFrame.new(fx * 0.52 * s, 1.1 * s, -3.25 * s), Color3.fromRGB(18, 18, 24), Enum.Material.SmoothPlastic, false)
+	end
+	m.Parent = parent
+end
+
+local builtUnderwater: { [string]: boolean } = {}
+function BiomeWorld.BuildUnderwaterWorld(originXZ: Vector3, seaY: number)
+	local key = string.format("%d,%d", math.floor(originXZ.X), math.floor(originXZ.Z))
+	if builtUnderwater[key] then
+		return
+	end
+	builtUnderwater[key] = true
+
+	local root = workspace:FindFirstChild("UnderwaterBiomes")
+	if not root then
+		root = Instance.new("Folder")
+		root.Name = "UnderwaterBiomes"
+		root.Parent = workspace
+	end
+	local world = Instance.new("Model")
+	world.Name = "UW_" .. key
+	world.Parent = root
+
+	local seabedY = seaY - 46
+
+	-- 1. ATLANTIS BIO-DOME REEF CITY (Ref #6: 3 cliff-terraced glowing geodesic domes + connecting tubes + cliff plateau)
+	local domeHub = originXZ + Places.Offset(285, 620)
+	sculptSeabedPlateau(domeHub, 92, seaY - 24, seaY, Enum.Material.Basalt, Enum.Material.Rock, 606)
+	buildAtlantisDome(world, CFrame.new(domeHub.X, seaY - 25, domeHub.Z) * CFrame.Angles(0, math.rad(25), 0), 1.35)
+	buildAtlantisDome(world, CFrame.new(domeHub.X + 46, seaY - 31, domeHub.Z - 26) * CFrame.Angles(0, math.rad(-40), 0), 1.05)
+	buildAtlantisDome(world, CFrame.new(domeHub.X - 42, seaY - 35, domeHub.Z + 32) * CFrame.Angles(0, math.rad(110), 0), 0.95)
+	mkPart(world, "BioDomeTubeLink", Vector3.new(54, 4.2, 4.2), CFrame.lookAt(Vector3.new(domeHub.X, seaY - 14, domeHub.Z), Vector3.new(domeHub.X + 46, seaY - 21, domeHub.Z - 26)), Color3.fromRGB(76, 212, 240), Enum.Material.Glass, true).Transparency = 0.35
+
+	-- 2. ANCIENT SUNKEN ATLANTIS RUINS SANCTUARY (Ref #7: mossy colonnade temples, grand steps, amber lamps & crystals)
+	local ruinsAt = originXZ + Places.Offset(195, 520)
+	sculptSeabedPlateau(ruinsAt, 86, seaY - 34, seaY, Enum.Material.Rock, Enum.Material.Cobblestone, 707)
+	buildAtlantisRuins(world, CFrame.new(ruinsAt.X, seaY - 35, ruinsAt.Z) * CFrame.Angles(0, math.rad(15), 0), 1.25)
+	buildAtlantisRuins(world, CFrame.new(ruinsAt.X - 36, seaY - 40, ruinsAt.Z + 28) * CFrame.Angles(0, math.rad(-35), 0), 0.85)
+
+	-- 3. MONUMENTAL CORAL-ENCRUSTED SEA ARCHES (Ref #9: dramatic stone seabed arches framing dive channels)
+	for _, spec in { { 245, 360, 1.35, 30 }, { 65, 340, 1.15, -45 }, { 335, 290, 1.05, 80 } } do
+		local archAt = originXZ + Places.Offset(spec[1], spec[2])
+		sculptSeabedPlateau(archAt, 48, seaY - 39, seaY, Enum.Material.Rock, Enum.Material.Sand, spec[1])
+		buildMonumentalRockArch(world, CFrame.new(archAt.X, seabedY, archAt.Z) * CFrame.Angles(0, math.rad(spec[4]), 0), spec[3])
+	end
+
+	-- 4. FLOODED SUNKEN CHURCH & NEIGHBORHOOD TOWN (Ref #8: gothic church steeple + flooded homes & streetlamps)
+	local townAt = originXZ + Places.Offset(25, 420)
+	buildSunkenChurch(world, CFrame.new(townAt.X, seabedY, townAt.Z) * CFrame.Angles(0, math.rad(-20), 0), 1.15)
+	for ti = 1, 4 do
+		local ang = ti * math.pi * 0.45
+		local hx = townAt.X + math.cos(ang) * 38
+		local hz = townAt.Z + math.sin(ang) * 38
+		buildGableBuilding(world, CFrame.new(hx, seabedY, hz) * CFrame.Angles(0, ang + math.pi * 0.5, 0), 18, 14, 10, Color3.fromRGB(168, 178, 168), Enum.Material.WoodPlanks, Color3.fromRGB(92, 98, 94), Color3.fromRGB(150, 224, 210), false)
+	end
+
+	-- 5. DEEP SUNKEN METROPOLIS SKYLINE (Ref #10: stepped high-rises emerging from misty seafloor ridge)
+	local metroAt = originXZ + Places.Offset(145, 760)
+	sculptSeabedPlateau(metroAt, 95, seaY - 40, seaY, Enum.Material.Slate, Enum.Material.Rock, 1010)
+	for mi, sp in {
+		{ 0, 0, 32, 16 }, { -28, 18, 28, 13 }, { 26, -22, 34, 15 }, { -22, -26, 24, 12 }, { 32, 24, 26, 13 }, { 48, -6, 22, 11 },
+	} do
+		buildSunkenSkyscraper(world, CFrame.new(metroAt.X + sp[1], seabedY, metroAt.Z + sp[2]) * CFrame.Angles(0, math.rad(mi * 18), 0), sp[3], sp[4])
+	end
+
+	-- 6..10. NEARBY GOLDEN KELP GROVES, CORAL GARDENS & PLAYFUL SEA LIONS surrounding Crew Starting Ocean!
+	local rng = Random.new(math.floor(originXZ.X * 17 + originXZ.Z * 31))
+	for zi = 1, 14 do
+		local a = (zi / 14) * math.pi * 2
+		local dist = 135 + (zi % 3) * 75
+		local p = originXZ + Vector3.new(math.cos(a) * dist, seabedY, math.sin(a) * dist)
+		if zi % 3 == 0 then
+			buildSeaLion(world, CFrame.new(p + Vector3.new(0, rng:NextNumber(8, 22), 0)) * CFrame.Angles(0, a + 1.4, math.rad(8)), rng:NextNumber(1.1, 1.4))
+		end
+		if not placeRSAsset(world, "UnderwaterGoldenKelp", CFrame.new(p) * CFrame.Angles(0, a, 0), rng:NextNumber(1.0, 1.45), false) then
+			for k = 1, 3 do
+				local kh = rng:NextNumber(18, 28)
+				mkPart(world, "GiantGoldenKelp", Vector3.new(1.5, kh, 0.35), CFrame.new(p + Vector3.new(k * 2.5 - 4, kh * 0.48, (k % 2) * 2)) * CFrame.Angles(0.1, k, -0.1), Color3.fromRGB(208, 162, 42), Enum.Material.Grass, false)
+			end
+		end
+		placeRSAsset(world, "UnderwaterCoralCluster", CFrame.new(p + Vector3.new(8, 0, -6)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng:NextNumber(1.1, 1.5), false)
+	end
+end
+
+return BiomeWorld

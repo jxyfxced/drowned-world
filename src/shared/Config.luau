@@ -469,7 +469,7 @@ local Config = {
 			BigRed = { Item = "TrophyHelmet", Name = "Fire Helmet" },
 			Cartzilla = { Item = "TrophyCart", Name = "Golden Cart" },
 			Keeper = { Item = "TrophyLantern", Name = "Keeper's Lantern" },
-			Santa = { Item = "TrophySantaHat", Name = "Reactor Sack" },
+			Santa = { Item = "TrophySantaHat", Name = "Frost Core" },
 		} :: { [string]: { Item: string, Name: string } },
 		Log = "🏆 Trophy won: %s! Put it on your raft (backpack 🔨).",
 		Plinth = Color3.fromRGB(120, 78, 46),
@@ -1689,7 +1689,7 @@ local Config = {
 			Tint = Color3.fromRGB(255, 240, 205), Saturation = 0.22, Contrast = 0.1, Brightness = 0.03,
 			Bits = Color3.fromRGB(150, 230, 90), BitsRate = 12, BitsGlow = 0.3,
 		},
-		Snow = { -- Frostbite Cove: crisp winter snowstorm & toxic aura around Radiation Santa
+		Snow = { -- Frostbite Cove: crisp winter snowstorm & sapphire frost mist around Frostbite Santa
 			Radius = 290, Inner = 135,
 			Tint = Color3.fromRGB(200, 238, 255), Saturation = -0.06, Contrast = 0.14, Brightness = 0.05,
 			Bits = Color3.fromRGB(242, 252, 255), BitsRate = 48, BitsGlow = 0.45, Snow = true, Bloom = 0.45,
@@ -3159,19 +3159,20 @@ local Config = {
 		Banner = "DEEPWELL FUN DAY · MARCH 14",
 		CoastGuardTier = "Safe", -- the chest under the lifeboat once you lower it
 	},
-	-- Christmas Snow Biome & Radiation Santa Boss (SantaBossService + SantaBoss.client; CineOrigins "OriginSanta")
+	-- Christmas Snow Biome & Frostbite Santa Boss (SantaBossService + SantaBoss.client; CineOrigins "OriginSanta")
 	SANTA_BOSS = {
 		Enabled = true,
 		Place = "SnowBiome",
 		BossId = "Santa",
-		BossName = "Radiation Santa",
+		BossName = "Frostbite Santa",
 		ModelAssetId = 97141087726449,
 		CozyModelAssetId = 128186969275294,
 		Scale = 2.2,
-		BodySize = Vector3.new(11, 14, 9),
-		WeakSize = Vector3.new(7.5, 8, 7),
-		Health = 58,
-		PerPlayer = 18,
+		PbrScale = 1.15, -- CreateMeshPartAsync mesh is already 18.19 studs tall (~20.9 studs at 1.15 vs 40 studs)
+		BodySize = Vector3.new(12, 18, 10),
+		WeakSize = Vector3.new(8.5, 9, 8),
+		Health = 2400,
+		PerPlayer = 600,
 		WakeRange = 98,
 		ArenaRadius = 86,
 		LeaveGrace = 24,
@@ -3185,7 +3186,7 @@ local Config = {
 		Telegraph = 1.3,
 		WeakOpenSeconds = 4.2,
 		AngryShare = 0.35,
-		RadioLog = "🎄 Frostbite Cove: Deepwell's pipe burst on Christmas Eve — Santa took the blast protecting the gifts!",
+		RadioLog = "🎄 Frostbite Cove: A cryo storm froze the cove solid — Frostbite Santa guards the lost gifts!",
 	},
 	-- Easter egg (brother A 2026-12-11; PeekService, Binoculars.client, story.md "Old Gus"): the water tower's
 	-- binoculars give a zoomed view; keep Old Gus (on a roof far off to the EAST of the tower: the binoculars start
@@ -5612,7 +5613,7 @@ local Config = {
 				ClueTitle = "Aid manifest", ClueText = "SENT EAST BY DEEPWELL: 400 pallets\nLEFT FOR SUNNY BAY: 12",
 			},
 			Keeper = {
-				Name = "The Keeper", Landmark = "Lighthouse", PlaceRadius = 20, FromPlace = 6, Props = "Gallery", Look = "Keeper" :: string?,
+				Name = "The Keeper", Landmark = "Lighthouse", PlaceRadius = 22, FromPlace = 38, Props = "Gallery", Look = "Keeper" :: string?,
 				LairHalf = Vector2.new(34, 30), LairRise = 4, DeckColor = Color3.fromRGB(130, 128, 120), DeckMaterial = Enum.Material.Slate,
 				BodySize = Vector3.new(5, 12, 4), BodyOffset = Vector3.new(0, 6, 0), WeakSize = Vector3.new(2.5, 2.5, 2.5), WeakOffset = Vector3.new(0, 8, -1.6),
 				Color = Color3.fromRGB(110, 140, 120), TiredSeconds = 4,
@@ -6245,18 +6246,17 @@ local Config = {
 	-- Underwater look (Underwater.client; brother A 2026-12-10 "too dark inside, improve underwater look, learn from
 	-- popular underwater games"): a teal tint, a lift at night so you can still see, light shafts and drifting specks.
 	UNDERWATER = {
-		Tint = Color3.fromRGB(196, 228, 250), -- cool blue-teal (a greener tint turned the sand and grass neon)
-		Saturation = 0.02,
-		Contrast = 0.12,
-		DayBrightness = 0.02,
-		NightBrightness = 0.22, -- night under the sea is dim, not black
-		NightTint = Color3.fromRGB(150, 205, 235),
-		Shafts = 5, -- sun shafts round you by day
-		Blur = 1, -- was 2 until 2026-12-14 (boss: "underwater can see overwaters bit but not perfect")
-		-- Looking up from below (2026-12-14): the surface is a soft, wavy, tinted window, not a wall and not glass.
-		WaterTransparency = 0.55, NightWaterTransparency = 0.4, -- Terrain.WaterTransparency while the camera is under (above water: LOOK_WATER_TRANSPARENCY)
-		AirDensityK = 0.55, -- Look.client multiplies Atmosphere.Density by this while under, so shapes above the surface show
-		Ripple = 0.03, RippleHz = 0.6, -- a slow, small brightness/contrast wobble of the grade
+		Tint = Color3.fromRGB(174, 228, 248), -- clear tropical coral lagoon turquoise-sapphire
+		Saturation = 0.08,
+		Contrast = 0.14,
+		DayBrightness = 0.04,
+		NightBrightness = 0.24, -- twilight bioluminescence & moonlight visibility
+		NightTint = Color3.fromRGB(132, 198, 232),
+		Shafts = 12, -- dramatic sunlit underwater god-rays
+		Blur = 0.8, -- crisp visibility of distant Atlantis domes, rock arches & reefs
+		WaterTransparency = 0.64, NightWaterTransparency = 0.44, -- vivid sunlit clarity below surface
+		AirDensityK = 0.48, -- distant underwater cliffs & submerged skyline read cleanly
+		Ripple = 0.025, RippleHz = 0.55,
 	},
 	LOOK_WATER_X = { -600, 3200 }, -- X range of the terrain water (rafts sit at X = slot * RAFT_SLOT_SPACING)
 	LOOK_WATER_HALF_Z = 700, -- studs each side of the lane (z = 0)
@@ -7467,7 +7467,7 @@ local Config = {
 		{ Id = "Fin", Group = "Fights", Icon = "🦈", Title = "Pool Champ", Text = "Beat Fin", Stat = "Fin", Goal = 1, Stars = 2 },
 		{ Id = "Neon", Group = "Fights", Icon = "💡", Title = "Light Diver", Text = "Beat Neon", Stat = "Neon", Goal = 1, Stars = 4 },
 		{ Id = "BigYellow", Group = "Fights", Icon = "🚌", Title = "Bus Stop", Text = "Beat Big Yellow", Stat = "BigYellow", Goal = 1, Stars = 3 },
-		{ Id = "Santa", Group = "Fights", Icon = "🎅", Title = "Toy Savior", Text = "Beat Radiation Santa", Stat = "Santa", Goal = 1, Stars = 4 },
+		{ Id = "Santa", Group = "Fights", Icon = "🎅", Title = "Toy Savior", Text = "Beat Frostbite Santa", Stat = "Santa", Goal = 1, Stars = 4 },
 		{ Id = "Fish25", Group = "Finds", Icon = "🐟", Title = "Fisher", Text = "Catch 25 fish", Stat = "Fish", Goal = 25, Stars = 1 },
 		{ Id = "Fish100", Group = "Finds", Icon = "🐋", Title = "Big Fisher", Text = "Catch 100 fish", Stat = "Fish", Goal = 100, Stars = 3 },
 		{ Id = "Mon25", Group = "Fights", Icon = "👾", Title = "Brave", Text = "Beat 25 monsters", Stat = "Monsters", Goal = 25, Stars = 2 },

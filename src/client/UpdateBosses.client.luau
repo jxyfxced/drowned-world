@@ -139,20 +139,31 @@ local SHAPES: { [string]: (Model, number) -> () } = {
 		end
 	end,
 	Cartzilla = function(m, s)
-		-- 4 sturdy cart-frame legs + caster wheels supporting the cart heap cleanly above the deck
+		-- Remade Shopping-Cart Crustacean Colossus: four heavy caster-wheel legs, arched steel ribcage around teal core, CART RETURN jaw visor & twin pincer arms!
 		for _, x in { -1, 1 } do
-			for _, z in { -1, 1 } do
-				piece(m, "Leg", V(1.8, 3.4, 2.0) * s, CFrame.new(x * 4.2 * s, 1.7 * s, z * 4.2 * s), C3(150, 154, 162), Enum.Material.Metal)
-				piece(m, "Wheel", V(1.2, 1.2, 1.2) * s, CFrame.new(x * 4.2 * s, 0.6 * s, z * 4.2 * s), C3(46, 48, 52), Enum.Material.Metal, Enum.PartType.Ball)
+			for _, z in { -1.8, 1.8 } do
+				piece(m, "LegStrut", V(0.95, 4.6, 0.95) * s, CFrame.new(x * 3.4 * s, 3.0 * s, z * s) * CFrame.Angles(z * 0.14, 0, -x * 0.18), C3(168, 174, 182), Enum.Material.Metal)
+				local wh = piece(m, "Wheel", V(0.8, 2.2, 2.2) * s, CFrame.new(x * 3.6 * s, 1.1 * s, z * s), C3(36, 38, 42), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+				wh.CFrame = CFrame.new(x * 3.6 * s, 1.1 * s, z * s) * CFrame.Angles(0, 0, math.pi * 0.5)
 			end
+			-- Articulated shoulder hubs, forearms & snapping crusher pincers
+			piece(m, "ShoulderHub", V(1.6, 2.6, 2.6) * s, CFrame.new(x * 4.6 * s, 11.2 * s, -0.3 * s), C3(132, 138, 148), Enum.Material.Metal, Enum.PartType.Cylinder)
+			piece(m, "ForearmCage", V(1.8, 4.8, 2.0) * s, CFrame.new(x * 5.8 * s, 7.6 * s, -1.2 * s) * CFrame.Angles(0.28, 0, x * 0.12), C3(182, 188, 196), Enum.Material.DiamondPlate)
+			piece(m, "RedGrip", V(0.4, 3.0, 0.4) * s, CFrame.new(x * 6.9 * s, 7.2 * s, -1.6 * s) * CFrame.Angles(0.35, 0, x * 0.2), C3(212, 42, 42), Enum.Material.SmoothPlastic)
+			piece(m, "ClawJaw", V(2.0, 2.4, 3.0) * s, CFrame.new(x * 6.0 * s, 4.2 * s, -2.6 * s) * CFrame.Angles(0.35, 0, 0), C3(144, 148, 156), Enum.Material.CorrodedMetal)
 		end
-		for i = 1, 11 do
-			local a = i * 2.4
-			local r = (i % 4) * 2.2 * s
-			piece(m, "Cart", V(3.4, 2.6, 5) * s, CFrame.new(math.cos(a) * r, (4.0 + math.floor(i / 3) * 2.3) * s, math.sin(a) * r) * CFrame.Angles(0.25 * (i % 3), a, 0.15 * (i % 2)), C3(190, 190, 196), Enum.Material.DiamondPlate)
+		-- Bent wire-ribbed carapace around glowing ocean-teal monster core
+		for i = 1, 5 do
+			local rz = (5.8 + i * 1.4) * s
+			piece(m, "RibCage", V(7.6, 0.45, 5.2) * s, CFrame.new(0, rz, 0.4 * s) * CFrame.Angles(0.08 * i, 0, 0), C3(174, 180, 188), Enum.Material.Metal)
 		end
-		piece(m, "Mouth", V(7, 3, 0.4) * s, CFrame.new(0, 6.8 * s, -5.5 * s), C3(220, 40, 40))
-		piece(m, "Core", V(3.4, 3.4, 3.4) * s, CFrame.new(0, 6.8 * s, 0), HOLLOW, Enum.Material.Neon, Enum.PartType.Ball)
+		piece(m, "BackShell", V(7.0, 8.6, 2.6) * s, CFrame.new(0, 10.6 * s, 2.6 * s) * CFrame.Angles(-0.22, 0, 0), C3(166, 172, 180), Enum.Material.DiamondPlate)
+		piece(m, "PushHandle", V(6.6, 0.55, 0.55) * s, CFrame.new(0, 15.6 * s, 1.8 * s), C3(210, 42, 42), Enum.Material.SmoothPlastic)
+		piece(m, "Mouth", V(6.8, 2.0, 0.9) * s, CFrame.new(0, 13.4 * s, -4.1 * s) * CFrame.Angles(-0.2, 0, 0), C3(198, 42, 42), Enum.Material.Metal)
+		for _, x in { -1, 1 } do
+			piece(m, "Eye", V(1.1, 1.1, 0.6) * s, CFrame.new(x * 1.4 * s, 12.1 * s, -4.4 * s), C3(64, 232, 224), Enum.Material.Neon, Enum.PartType.Ball)
+		end
+		piece(m, "Core", V(4.2, 4.8, 3.6) * s, CFrame.new(0, 8.8 * s, -0.4 * s), C3(48, 224, 214), Enum.Material.Neon, Enum.PartType.Ball)
 	end,
 	Keeper = function(m, s)
 		local coat, skin = C3(52, 70, 90), C3(120, 150, 130)
@@ -166,9 +177,6 @@ local SHAPES: { [string]: (Model, number) -> () } = {
 		piece(m, "Head", V(2, 2.4, 2) * s, CFrame.new(0, 11.8 * s, 0), skin, Enum.Material.SmoothPlastic)
 		piece(m, "Cap", V(2.4, 0.7, 2.4) * s, CFrame.new(0, 13.2 * s, 0), C3(30, 34, 50), Enum.Material.Fabric)
 		piece(m, "Lantern", V(1.2, 1.6, 1.2) * s, CFrame.new(2.8 * s, 4.4 * s, -0.4 * s), HOLLOW, Enum.Material.Neon)
-		for i = 1, 5 do
-			piece(m, "Barnacle", V(0.5, 0.5, 0.5) * s, CFrame.new((i - 3) * 0.7 * s, (6.2 + (i % 3)) * s, -1.25 * s), C3(200, 196, 180), Enum.Material.Slate, Enum.PartType.Ball)
-		end
 	end,
 }
 
@@ -407,9 +415,11 @@ local function trySkin(look: Look, m: Model, now: number)
 		look.skin = skin
 		local hasVisiblePart = false
 		for _, d in skin.model:GetDescendants() do
-			if d:IsA("BasePart") and d.Transparency < 0.95 then
-				hasVisiblePart = true
-				break
+			if d:IsA("BasePart") and d.Transparency < 0.95 and d.Size.Magnitude > 0.5 then
+				if not d:IsA("MeshPart") or d.MeshId ~= "" then
+					hasVisiblePart = true
+					break
+				end
 			end
 		end
 		if hasVisiblePart then

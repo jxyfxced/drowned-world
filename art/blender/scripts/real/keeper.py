@@ -65,16 +65,15 @@ def coat_fn(P, N):
     weave = 0.004 * (np.sin(x * 90) * np.sin(z * 90))
     folds = 0.04 * np.sin(z * 5.0 + 2.5 * noise3(P, 0.6)) * smooth(0.0, 0.6, np.abs(N[:, 0])) \
         + 0.03 * np.sin(x * 9.0 + 2 * noise3(P, 0.9)) * smooth(6.6, 4.8, z)
-    hb, crust = barnacles(P, N, smooth(0.35, 0.6, noise3(P + 2, 0.9, octaves=2)) * smooth(3.0, 5.0, z), scale=9.0, h=0.06)
     btn = smooth(0.12, 0.06, np.hypot(x, (z - 8.2) % 0.9 - 0.45)) * smooth(-0.4, -0.9, N[:, 1]) * smooth(5.2, 6.0, z) * smooth(9.4, 9.0, z)
     boots = smooth(1.0, 0.7, z)
-    h = folds + weave + hb + 0.03 * btn
+    wear = smooth(0.3, 0.75, noise3(P + 2, 1.4, octaves=2)) * smooth(4.5, 1.2, z)
+    h = folds + weave + 0.03 * btn
     col = mix(np.tile(srgb((40, 54, 76)), (len(P), 1)), srgb((28, 36, 50)), np.clip(0.5 + noise3(P, 1.2), 0, 1))
     col = mix(col, srgb((50, 46, 40)), boots)
-    col = mix(col, srgb((70, 100, 70)), smooth(0.3, 0.6, noise3(P + 9, 1.5)) * 0.35)  # green damp / algae stains
+    col = mix(col, srgb((56, 78, 66)), wear * 0.35)  # salt-soaked hems cleanly weathered (no circular spots)
     col = mix(col, srgb((200, 160, 80)), btn)
-    col = mix(col, srgb((200, 194, 176)), crust * 0.95)
-    rough = 0.75 - 0.35 * btn + 0.15 * crust - 0.2 * smooth(4.0, 2.0, z)  # soaked hem shinier
+    rough = 0.75 - 0.35 * btn - 0.22 * smooth(4.0, 2.0, z)  # soaked hem shinier
     return h, col, rough, btn
 
 

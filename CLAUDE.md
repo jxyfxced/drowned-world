@@ -1,5 +1,15 @@
 # Drowned World — read this first
 
+> **🚨 MANDATORY RULE #0 (ALL AI AGENTS — PULL ALL RESOURCES FIRST & RELEARN EVERY TIME):**
+> Before touching code, models, biomes, maps, or thumbnails on **any** task or handover, you MUST re-read and pull every project resource fresh so you never forget prior rules, visual standards, or pipelines:
+> 1. **Repo Rules & Docs:** `CLAUDE.md`, `docs/handover.md`, `docs/tasks.md`, `docs/decisions.md`, `docs/art-style.md`, `docs/map.md`, `docs/story.md`, `docs/lessons.md`, `art/blender/REFERENCE_WORKFLOW.md`.
+> 2. **All Workflows, Templates & Video Transcripts:** Every file in `workflows/` (`README.md`, `WORKFLOW_TEMPLATE.md`, `roblox-feature-bugfix.md`, `roblox-studio-import.md`, `blender-3d-asset.md`, `playtest-video-audit.md`, `playtest-audit-rubric.md`) AND **`workflows/playlist-ai-adaptation-sheet.md` + `.csv`** (23-video playlist rules: CC0 PBR texture hygiene, `Subdivision + Displace`, hurricane pilings `Y <= -8`, underwater seabed layering, Lighting + Atmosphere + Post-FX + Audio, and mobile-clear thumbnail framing).
+> 3. **All User PDFs & Visual References:** Any PDFs in Downloads / repo root (`Photo.pdf`, `zerg hq.pdf`, `master handover.pdf`, `readit12152026.pdf`, `How to Make 3D Story Shorts with Claude Step-by-Step Guide.pdf`), `art/blender/refs/`, `C:\drowned-world\art\blender\pbr_library\`, and `C:\Users\glory\Documents\SunnyBayUploads\`.
+> 4. **Strict `Nano Banana 3 -> Blender PBR -> Roblox` Pipeline (Biomes, Maps, Models & Thumbnails):**
+>    - First generate clear reference sheets in **Nano Banana 3** (`image-generator`).
+>    - Second model/sculpt/displace (`Subdivision + Displace`), apply full 4-map **CC0 Poly Haven PBR textures** (`C:\drowned-world\art\blender\pbr_library\`), verify **0 unweighted rigging vertices**, inspect 3-view renders, and for thumbnails render through **Blender 5.3 Cycles 2K (`2560×1440`)** + Compositor (never skip Blender or upload raw 2D AI images / flat rectangle plates).
+>    - Third upload `.fbx` via Open Cloud / Studio Import 3D, anchor every marine biome/map structure with **full underwater foundations & seabed scenery down to `Y <= -42`** (nothing floating on water!), and visually verify in live Play mode (`screen_capture` + `0` Output errors + `rojo build`).
+
 Roblox multiplayer raft-survival game. A modern world after a great flood; crews of 4
 sail toward the Last City over 500 in-game days. Full plan: `docs/design.md`.
 Who is doing what: `docs/tasks.md`.

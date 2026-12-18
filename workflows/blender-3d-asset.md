@@ -4,6 +4,13 @@ Mandatory checklist for creating or upgrading 3D meshes, props, characters, comp
 
 ---
 
+## 0. Mandatory Nano Banana 3 -> Blender PBR -> Roblox Order
+- [ ] **Pull All Resources First**: Re-read `CLAUDE.md`, `art/blender/REFERENCE_WORKFLOW.md`, `workflows/README.md`, `workflows/playlist-ai-adaptation-sheet.csv`, `docs/art-style.md`, `docs/lessons.md`, and PDFs (`How to Make 3D Story Shorts with Claude Step-by-Step Guide.pdf`, `C:\drowned-world\readit12152026.pdf`).
+- [ ] **Strict Pipeline Order**:
+  1. Generate/read the **Nano Banana 3** concept/reference image first.
+  2. Build sculpted geometry + CC0 4-map PBR materials (`C:\drowned-world\art\blender\pbr_library\`) in **Blender 5.3**. Ensure **`0` unweighted vertices** on skinned FBXs and inspect 3-view PNGs before exporting.
+  3. Upload to Roblox, place/wire in Studio, anchor structures down to the seabed (`Y <= -42`), and verify visually in Studio Play mode.
+
 ## 1. Reference & Scope Check
 - [ ] Identify target object, real-world anatomy/silhouette, target scale in studs (compare with `src/shared/Config.luau`), and triangle budget (~800–3,500 tris for pets/props; up to 11,000 tris for hero landmarks).
 - [ ] Check existing PBR packs in `art/blender/pbr_library/` before downloading/generating new textures.

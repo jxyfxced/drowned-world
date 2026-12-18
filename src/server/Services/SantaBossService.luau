@@ -30,6 +30,7 @@ local GearService = require(Services:WaitForChild("GearService")) :: any
 local ProgressService = require(Services:WaitForChild("ProgressService")) :: any
 local ShotNow = require((Services.Parent :: Instance):WaitForChild("ShotNow")) :: any
 local BossKit = require((Services.Parent :: Instance):WaitForChild("BossKit")) :: any
+local BiomeWorld = require((Services.Parent :: Instance):WaitForChild("BiomeWorld")) :: any
 
 local SantaBossService = {}
 
@@ -44,7 +45,7 @@ local ICE = C3(172, 224, 246)
 local GLACIER = C3(132, 188, 224)
 local WOOD = C3(122, 78, 48)
 local PINE = C3(28, 108, 62)
-local RAD = C3(85, 255, 115)
+local FROST = C3(115, 220, 255)
 local RED = C3(255, 42, 34)
 
 type Arena = {
@@ -715,21 +716,21 @@ local function buildArena(raft: Model): Arena?
 		part(biome, "DockRibbonZ", V(sz * 0.22, sz * 0.9 + 0.16, sz + 0.16), gcf, rib, Enum.Material.Neon).CanCollide = false
 	end
 
-	-- Cracked Deepwell coolant pipe + spilled glowing toxic green gifts (clues to Santa's origin!)
-	local toxicPipe = part(biome, "DeepwellPipe", V(3.2, 3.2, 24), centre * CFrame.new(32, 1.2, 28) * CFrame.Angles(0, math.rad(35), 0), RAD, Enum.Material.Neon, Enum.PartType.Cylinder)
+	-- Arctic cryo salvage pipe + icy crystal deposit & festive winter presents (clean frost biome, zero radiation)
+	local iceVent = part(biome, "CryoVentPipe", V(3.2, 3.2, 24), centre * CFrame.new(32, 1.2, 28) * CFrame.Angles(0, math.rad(35), 0), GLACIER, Enum.Material.Ice, Enum.PartType.Cylinder)
 	local pipeLight = Instance.new("PointLight")
-	pipeLight.Color, pipeLight.Range, pipeLight.Brightness = RAD, 32, 2.4
-	pipeLight.Parent = toxicPipe
-	part(biome, "ToxicPool", V(0.5, 22, 22), centre * CFrame.new(28, 0.25, 24) * CFrame.Angles(0, 0, math.rad(90)), RAD, Enum.Material.Neon, Enum.PartType.Cylinder).Transparency = 0.28
+	pipeLight.Color, pipeLight.Range, pipeLight.Brightness = FROST, 32, 2.2
+	pipeLight.Parent = iceVent
+	part(biome, "FrostPatch", V(0.5, 22, 22), centre * CFrame.new(28, 0.25, 24) * CFrame.Angles(0, 0, math.rad(90)), ICE, Enum.Material.Glacier, Enum.PartType.Cylinder).Transparency = 0.28
 	for j = 1, 4 do
 		local gx, gz = -30 + j * 16, 40 + (j % 2) * 8
-		local gift = part(biome, "ToxicPresent", V(5.5, 5.5, 5.5), centre * CFrame.new(gx, 2.75, gz) * CFrame.Angles(0, j * 0.6, 0), if j % 2 == 0 then C3(210, 42, 42) else C3(42, 168, 78), Enum.Material.SmoothPlastic)
-		part(biome, "GiftGlow", V(5.8, 1.0, 5.8), gift.CFrame, RAD, Enum.Material.Neon)
-		part(biome, "GiftRibbonZ", V(1.1, 5.7, 5.7), gift.CFrame, RAD, Enum.Material.Neon).CanCollide = false
-		part(biome, "GiftBow", V(2.0, 0.9, 2.0), gift.CFrame * CFrame.new(0, 3.1, 0), RAD, Enum.Material.Neon).CanCollide = false
+		local gift = part(biome, "FrostPresent", V(5.5, 5.5, 5.5), centre * CFrame.new(gx, 2.75, gz) * CFrame.Angles(0, j * 0.6, 0), if j % 2 == 0 then C3(210, 42, 42) else C3(38, 128, 198), Enum.Material.SmoothPlastic)
+		part(biome, "GiftRibbonX", V(5.7, 1.0, 5.7), gift.CFrame, C3(245, 225, 130), Enum.Material.SmoothPlastic)
+		part(biome, "GiftRibbonZ", V(1.1, 5.7, 5.7), gift.CFrame, C3(245, 225, 130), Enum.Material.SmoothPlastic).CanCollide = false
+		part(biome, "GiftBow", V(2.0, 0.9, 2.0), gift.CFrame * CFrame.new(0, 3.1, 0), FROST, Enum.Material.Ice).CanCollide = false
 	end
 
-	-- 2. Boss Model ("RadiationSanta")
+	-- 2. Boss Model ("RadiationSanta" internal key kept for compatibility)
 	local boss = Instance.new("Model")
 	boss.Name = "RadiationSanta"
 	boss.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
@@ -748,13 +749,16 @@ local function buildArena(raft: Model): Arena?
 	body.Transparency = 1
 	body.CanCollide = false
 
-	local weak = part(boss, "Weak", C.WeakSize, homeCF * CFrame.new(-3.2, C.BodySize.Y * 0.5 + 1.8, 3.6), RAD, Enum.Material.Neon, Enum.PartType.Ball)
+	local weak = part(boss, "Weak", C.WeakSize, homeCF * CFrame.new(-3.2, C.BodySize.Y * 0.5 + 1.8, 3.6), FROST, Enum.Material.Ice, Enum.PartType.Ball)
 	weak.Transparency = 1
 	weak.CanCollide = false
 	CollectionService:AddTag(weak, "BossWeakSpot")
 
 	boss.PrimaryPart = body
 	boss.Parent = biome
+	-- Replace legacy flat disc/square-box pines with full Frostbite Cove Arctic peninsula terrain map & custom glaciers
+	local seaY = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+	BiomeWorld.BuildFrostbiteMap(biome, centre, seaY, topY)
 	biome.Parent = rootFolder
 	share(biome, raft)
 

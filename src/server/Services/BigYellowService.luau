@@ -53,6 +53,7 @@ local GearService = require(Services:WaitForChild("GearService")) :: any
 local BossVoiceService = require(Services:WaitForChild("BossVoiceService")) :: any
 local MutantService = require(Services:WaitForChild("MutantService")) :: any
 local ShotNow = require((Services.Parent :: Instance):WaitForChild("ShotNow"))
+local BiomeWorld = require((Services.Parent :: Instance):WaitForChild("BiomeWorld")) :: any
 
 local BigYellowService = {}
 
@@ -1002,7 +1003,10 @@ local function buildLot(lair: Model, lot: CFrame, half: Vector2, top: number): M
 	end
 	local asphalt = Color3.fromRGB(70, 70, 74)
 	local white = Color3.fromRGB(236, 232, 214)
-	newPart(m, "Asphalt", Vector3.new(hx * 2, 6, hz * 2), at(0, -3, 0), asphalt, Enum.Material.Asphalt, true)
+	newPart(m, "Asphalt", Vector3.new(hx * 2, 10, hz * 2), at(0, -5, 0), asphalt, Enum.Material.Asphalt, true)
+	-- Organic Terrain landmass & underwater coral/kelp shelves down to seabed (zero floating flat baseplate!)
+	BiomeWorld.SculptIsland(lot, half, SURFACE, lot.Position.Y, Enum.Material.Asphalt, Enum.Material.Concrete, 10, 8, 707)
+	BiomeWorld.PopulateSeabed(m, lot, hx + 10, SURFACE, 708)
 	for s = -1, 1, 2 do
 		newPart(m, "Curb", Vector3.new(hx * 2 + 2, 0.8, 1), at(0, 0.4, s * (hz + 0.5)), Color3.fromRGB(200, 196, 182), Enum.Material.Concrete, true)
 		newPart(m, "Curb", Vector3.new(1, 0.8, hz * 2), at(s * (hx + 0.5), 0.4, 0), Color3.fromRGB(200, 196, 182), Enum.Material.Concrete, true)

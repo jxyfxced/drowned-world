@@ -233,9 +233,9 @@ local function stopSign(folder: Instance, top: CFrame)
 end
 
 local function santaReactor(folder: Instance, top: CFrame)
-	-- Glowing green reactor sack on a mini sled + crooked Santa hat on top (Radiation Santa trophy)
-	local sack = part(folder, Vector3.new(1.7, 1.9, 1.7), top * CFrame.new(0, 1.05, 0.1), Color3.fromRGB(50, 210, 95), Enum.Material.Neon, Enum.PartType.Ball)
-	sack.Name = "ReactorCore"
+	-- Glowing glacier ice-core gift pack + crooked Santa hat on top (Frostbite Santa trophy)
+	local sack = part(folder, Vector3.new(1.7, 1.9, 1.7), top * CFrame.new(0, 1.05, 0.1), Color3.fromRGB(120, 215, 255), Enum.Material.Ice, Enum.PartType.Ball)
+	sack.Name = "FrostCore"
 	part(folder, Vector3.new(1.9, 0.32, 1.9), top * CFrame.new(0, 0.2, 0), Config.BOSS_TROPHY.Gold, Enum.Material.Metal)
 	part(folder, Vector3.new(1.2, 0.4, 1.2), top * CFrame.new(0, 2.0, 0.1), Color3.fromRGB(245, 248, 255), Enum.Material.Fabric, Enum.PartType.Ball)
 	part(folder, Vector3.new(0.95, 1.2, 0.95), top * CFrame.new(0.1, 2.5, 0.15) * CFrame.Angles(0, 0, math.rad(-14)), Color3.fromRGB(215, 36, 36), Enum.Material.Fabric)

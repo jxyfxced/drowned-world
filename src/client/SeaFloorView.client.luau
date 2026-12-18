@@ -379,11 +379,51 @@ local function starfish(p: Instance, at: Vector3, rng: Random)
 end
 
 local function seaweed(p: Instance, at: Vector3, rng: Random)
-	for _ = 1, rng:NextInteger(3, 6) do
-		local h = rng:NextNumber(4, 12)
-		local off = Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2))
-		part(p, Vector3.new(0.5, h, 0.5), CFrame.new(at + off + Vector3.new(0, h / 2, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-10, 10)), 0, math.rad(rng:NextNumber(-10, 10))), Color3.fromRGB(70, 180, 90), Enum.Material.Grass)
+	-- Mix of Emerald Ribbon Seagrass & Towering Amber-Gold Giant Kelp (Refs #4 & #5)
+	local isGoldKelp = rng:NextNumber() < 0.45
+	for i = 1, rng:NextInteger(3, 5) do
+		local h = if isGoldKelp then rng:NextNumber(12, 24) else rng:NextNumber(4, 9)
+		local off = Vector3.new(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5))
+		local col = if isGoldKelp then (if i % 2 == 0 then Color3.fromRGB(204, 158, 42) else Color3.fromRGB(168, 128, 34)) else Color3.fromRGB(58, 172, 86)
+		part(p, Vector3.new(if isGoldKelp then 0.85 else 0.45, h, 0.25), CFrame.new(at + off + Vector3.new(0, h / 2, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-10, 10)), rng:NextNumber(0, 6.28), math.rad(rng:NextNumber(-10, 10))), col, Enum.Material.Grass)
 	end
+end
+
+local function coralGarden(p: Instance, at: Vector3, rng: Random)
+	-- Ridged Brain Coral mound + vibrant Pink Staghorn & Magenta-Teal Shelf Coral (Refs #2 & #3)
+	local brain = part(p, Vector3.new(3.2, 2.2, 3.0), CFrame.new(at + Vector3.new(0, 0.9, 0)), if rng:NextNumber() < 0.5 then Color3.fromRGB(56, 176, 154) else Color3.fromRGB(214, 168, 64), Enum.Material.Pebble, true)
+	brain.Shape = Enum.PartType.Ball
+	local col = if rng:NextNumber() < 0.4 then Color3.fromRGB(242, 104, 114) elseif rng:NextNumber() < 0.7 then Color3.fromRGB(218, 78, 154) else Color3.fromRGB(62, 204, 212)
+	for b = 1, 3 do
+		part(p, Vector3.new(0.85, rng:NextNumber(2.2, 4.4), 0.85), CFrame.new(at + Vector3.new(b * 1.1 - 2.2, 1.8, (b % 2) * 0.8)) * CFrame.Angles(rng:NextNumber(-0.35, 0.35), b, rng:NextNumber(-0.35, 0.35)), col, Enum.Material.SmoothPlastic)
+	end
+end
+
+local function seaLionSwim(p: Instance, at: Vector3, rng: Random)
+	local m = Instance.new("Model")
+	m.Name = "SeaLionSwim"
+	local coat = Color3.fromRGB(86, 70, 52)
+	local belly = Color3.fromRGB(152, 126, 88)
+	local body = part(m, Vector3.new(2.0, 1.8, 4.6), CFrame.new(at), coat, Enum.Material.SmoothPlastic)
+	body.Shape = Enum.PartType.Ball
+	local chest = part(m, Vector3.new(1.5, 1.2, 2.6), CFrame.new(at + Vector3.new(0, -0.3, -0.7)), belly, Enum.Material.SmoothPlastic)
+	chest.Shape = Enum.PartType.Ball
+	local head = part(m, Vector3.new(1.4, 1.4, 1.9), CFrame.new(at + Vector3.new(0, 0.7, -2.1)), coat, Enum.Material.SmoothPlastic)
+	head.Shape = Enum.PartType.Ball
+	local flL = part(m, Vector3.new(2.4, 0.22, 1.0), CFrame.new(at + Vector3.new(-1.4, -0.35, -0.7)), coat)
+	local flR = part(m, Vector3.new(2.4, 0.22, 1.0), CFrame.new(at + Vector3.new(1.4, -0.35, -0.7)), coat)
+	m.Parent = p
+	table.insert(movers, {
+		model = m,
+		kind = "SeaLion",
+		centre = at,
+		r = rng:NextNumber(8, 16),
+		speed = rng:NextNumber(0.35, 0.55),
+		phase = rng:NextNumber(0, 6.28),
+		parts = { body, chest, head, flL, flR },
+		offsets = { CFrame.new(), CFrame.new(0, -0.3, -0.7), CFrame.new(0, 0.7, -2.1), CFrame.new(-1.4, -0.35, -0.7), CFrame.new(1.4, -0.35, -0.7) },
+		roles = { "Body", "Chest", "Head", "FlipperL", "FlipperR" },
+	})
 end
 
 -- What each place leaves on the street round it (brother A: "based on area in city").
@@ -411,6 +451,10 @@ local function lifeAt(p: Instance, kind: string, at: Vector3, rng: Random)
 		starfish(p, at, rng)
 	elseif kind == "Seaweed" then
 		seaweed(p, at, rng)
+	elseif kind == "Coral" then
+		coralGarden(p, at, rng)
+	elseif kind == "SeaLion" then
+		seaLionSwim(p, Vector3.new(at.X, SURFACE - rng:NextNumber(12, 24), at.Z), rng)
 	end
 end
 
@@ -525,39 +569,46 @@ local function placeThings(origin: Vector3, rng: Random, lite: boolean, radius: 
 		end
 		task.wait()
 	end
-	-- Some life everywhere round the raft too.
-	local ambientCount = if lite then 7 else 14
+	-- Vibrant Golden Kelp, Brain/Staghorn Coral, Seagrass & Playful Sea Lions streaming cleanly around camera/player!
+	local ambientCount = if lite then 12 else 22
+	local kinds = { "School", "Coral", "Coral", "Seaweed", "Seaweed", "SeaLion", "Crab", "Jelly", "Starfish" }
 	for _ = 1, ambientCount do
 		if partsBuilt >= partBudget then
 			break
 		end
-		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(30, radius)
+		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(26, radius)
 		local at = Vector3.new(origin.X + math.cos(a) * d, FLOOR, origin.Z + math.sin(a) * d)
-		lifeAt(folder, ({ "School", "School", "Crab", "Jelly", "Starfish", "Seaweed" })[rng:NextInteger(1, 6)], at, rng)
+		lifeAt(folder, kinds[rng:NextInteger(1, #kinds)], at, rng)
 	end
 end
 
 local builtFor: string? = nil
+local builtPos: Vector3? = nil
 local function rebuild()
 	local raft = myRaft()
-	local x, z = raft and raft:GetAttribute("OriginX"), raft and raft:GetAttribute("OriginZ")
-	if typeof(x) ~= "number" or typeof(z) ~= "number" then
+	local rx, rz = raft and raft:GetAttribute("OriginX"), raft and raft:GetAttribute("OriginZ")
+	if typeof(rx) ~= "number" or typeof(rz) ~= "number" then
 		return
 	end
+	local cam = workspace.CurrentCamera
+	local focusPos = if cam then Vector3.new(cam.CFrame.Position.X, 0, cam.CFrame.Position.Z) else Vector3.new(rx, 0, rz)
+	local snapX = math.floor(focusPos.X / 120 + 0.5) * 120
+	local snapZ = math.floor(focusPos.Z / 120 + 0.5) * 120
 	local lite = isMobileOrLite()
-	local key = `{x},{z},{if lite then 1 else 0}`
-	if key == builtFor then
+	local key = `{snapX},{snapZ},{if lite then 1 else 0}`
+	if key == builtFor or (builtPos and (focusPos - builtPos).Magnitude < 135) then
 		return
 	end
 	builtFor = key
+	builtPos = Vector3.new(snapX, 0, snapZ)
 	partsBuilt = 0
 	partBudget = if lite then MOBILE_PART_BUDGET else DESKTOP_PART_BUDGET
 	local radius = math.floor(C.ViewRadius * (if lite then MOBILE_SHARE else 1))
 	FishSchools.Clear()
 	view:ClearAllChildren()
 	table.clear(movers)
-	local origin = Vector3.new(x, 0, z)
-	local rng = Random.new(math.floor(x * 31 + z))
+	local origin = Vector3.new(snapX, 0, snapZ)
+	local rng = Random.new(math.floor(math.abs(snapX) * 31 + math.abs(snapZ) + 17))
 	measureFloor(origin)
 	paintRoads(origin, rng, lite, radius)
 	placeThings(origin, rng, lite, radius)
@@ -628,6 +679,26 @@ RunService.Heartbeat:Connect(function(dt)
 				p.CFrame = base * m.offsets[i] * (if i > 1 then CFrame.Angles(math.sin(t * 2 + i) * 0.2, 0, 0) else CFrame.new())
 			end
 			m.parts[1].Size = Vector3.new(2.6 + s * 0.3, 1.6 - s * 0.2, 2.6 + s * 0.3)
+		elseif m.kind == "SeaLion" then
+			local ox = math.cos(a) * m.r
+			local oz = math.sin(a) * m.r
+			local oy = math.sin(a * 2.0) * 2.5
+			local nx = math.cos(a + 0.08) * m.r
+			local nz = math.sin(a + 0.08) * m.r
+			local ny = math.sin((a + 0.08) * 2.0) * 2.5
+			base = CFrame.lookAt(m.centre + Vector3.new(ox, oy, oz), m.centre + Vector3.new(nx, ny, nz))
+			local flap = math.sin(t * 4.2 + m.phase) * 0.35
+			local roles = m.roles or {}
+			for i, p in m.parts do
+				local role = roles[i]
+				if role == "FlipperL" then
+					p.CFrame = base * m.offsets[i] * CFrame.Angles(0, 0.35, -0.2 + flap)
+				elseif role == "FlipperR" then
+					p.CFrame = base * m.offsets[i] * CFrame.Angles(0, -0.35, 0.2 - flap)
+				else
+					p.CFrame = base * m.offsets[i]
+				end
+			end
 		end
 	end
 end)

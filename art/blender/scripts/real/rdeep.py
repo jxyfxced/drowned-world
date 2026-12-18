@@ -140,6 +140,14 @@ def finish(NAME, OUT, REPO, parts, BONES, deep_vox=0.016, lo_vox=0.06, tex=1024,
     auto = [lo for lo, b in los if b is None]
     body = join(auto, NAME) if len(auto) > 1 else auto[0]
     skin_auto(body, arm, exclude=("Root",))
+    # Guarantee 0 unweighted vertices on disconnected hard-surface / compound parts (e.g. Cartzilla carts/goo)
+    deform_bones = [b for b in arm.data.bones if b.name != "Root" and b.use_deform]
+    if deform_bones:
+        fallback_bone = next((b.name for b in deform_bones if b.name in ("Body", "Hips", "Spine")), deform_bones[0].name)
+        fg = body.vertex_groups.get(fallback_bone) or body.vertex_groups.new(name=fallback_bone)
+        for v in body.data.vertices:
+            if not v.groups or sum(g.weight for g in v.groups) < 0.01:
+                fg.add([v.index], 1.0, "REPLACE")
     rest = []
     for lo, b in los:
         if b is not None:

@@ -1419,16 +1419,16 @@ Sets.Add("OriginSpecX", function(c: any)
 	snd(c, m[4] + 1.0, "Glass", 1)
 end)
 
--- Radiation Santa (Frostbite Cove Snow Biome, story.md + SantaBossService) -----------------------------------------------
+-- Frostbite Santa (Frostbite Cove Snow Biome, story.md + SantaBossService) -----------------------------------------------
 -- 1 Santa tiptoes into a warm Christmas Eve living room with a sack of presents toward the lit tree & fireplace
--- 2 Deepwell pipe bursts beneath the floor, flooding the room & presents with neon green radiation; camera shakes
--- 3 Santa swells into towering Radiation Santa with frost beard, goggles & glowing nuclear reactor sack; window shatters
+-- 2 Cryo steam line bursts beneath the floor, filling the room & presents with freezing glacier mist; camera shakes
+-- 3 Santa swells into towering Frostbite Santa with ice gauntlet, goggles & glowing sapphire frost pack; window shatters
 -- 4 Reveal atop the icy Frostbite Cove ridge in swirling snow
 Sets.Add("OriginSanta", function(c: any)
 	begin(c)
 	local m = c.marks
 	local cc = mood(c, C3(255, 224, 192), 0.04, 0.12, 0.08)
-	local RAD = C3(90, 255, 120)
+	local FROST = C3(115, 225, 255)
 	local ICE = C3(185, 238, 255)
 	local Assets = ReplicatedStorage:FindFirstChild("Assets")
 
@@ -1552,20 +1552,20 @@ Sets.Add("OriginSanta", function(c: any)
 	end)
 	snd(c, 0.2, "Creak", 0.45, 1.1)
 
-	-- Shot 2 (m[2]): Deepwell pipe ruptures, toxic green radiation spills over rug, gifts & Santa!
+	-- Shot 2 (m[2]): Cryo line ruptures, freezing sapphire mist sweeps across the rug, gifts & Santa!
 	K.after(c, m[2], function()
-		fireLight.Color = RAD
-		pipe.Color = RAD
-		pipe.Material = Enum.Material.Neon
+		fireLight.Color = FROST
+		pipe.Color = FROST
+		pipe.Material = Enum.Material.Ice
 		local spill = disc(c, 2.0, 2.2, 0.18, -4.6)
-		spill.Color = RAD
-		glow(spill, RAD, 26, 4.2)
+		spill.Color = ICE
+		glow(spill, FROST, 26, 3.8)
 		K.tween(spill, m[3] - m[2] + 0.5, { Size = V(0.35, 16, 16) })
-		local fume = specks(spill, RAD, 55, 5, true)
+		local fume = specks(spill, ICE, 55, 5, true)
 		fume.Size = NumberSequence.new(0.7, 0)
 		for _, gp in gifts do
-			gp.Color = RAD
-			gp.Material = Enum.Material.Neon
+			gp.Color = ICE
+			gp.Material = Enum.Material.Ice
 		end
 		if cozy then
 			local shake0 = os.clock()
@@ -1580,22 +1580,22 @@ Sets.Add("OriginSanta", function(c: any)
 			end)
 		end
 	end)
-	shift(c, m[2] + 0.2, cc, 1.4, C3(175, 255, 195), 0.08, 0.28)
+	shift(c, m[2] + 0.2, cc, 1.4, C3(185, 235, 255), 0.08, 0.28)
 	snd(c, m[2] + 0.05, "Rumble", 0.9)
 	snd(c, m[2] + 0.35, "Splash", 0.85, 0.8)
 	snd(c, m[2] + 0.7, "Zap", 0.7, 0.9)
 
-	-- Shot 3 (m[3]): Toxic explosion mutates CozySanta into towering RadiationSanta & shatters the frosty window!
+	-- Shot 3 (m[3]): Cryo burst transforms CozySanta into towering Frostbite Santa & shatters the frosty window!
 	K.after(c, m[3], function()
 		if cozy and cozy.Parent then
 			cozy:Destroy()
 		end
 		winPane:Destroy()
 		local mut = spawnAsset("RadiationSanta", 97141087726449, at(c, 3.5, 4.4, -4.8, 130), 6.0, function(mod)
-			local g = P(c, V(1.5, 1.5, 1.5), 3.5, 4.8, -4.8, RAD, Enum.Material.Neon, nil, Enum.PartType.Ball)
+			local g = P(c, V(1.5, 1.5, 1.5), 3.5, 4.8, -4.8, FROST, Enum.Material.Ice, nil, Enum.PartType.Ball)
 			g.Transparency = 1
-			glow(g, RAD, 32, 5.5)
-			specks(g, RAD, 70, 7, true)
+			glow(g, FROST, 32, 5.0)
+			specks(g, ICE, 70, 7, true)
 		end)
 		if mut then
 			local riseT0 = os.clock()
@@ -1613,7 +1613,7 @@ Sets.Add("OriginSanta", function(c: any)
 			end)
 		end
 	end)
-	flash(c, m[3] + 0.05, cc, RAD)
+	flash(c, m[3] + 0.05, cc, FROST)
 	snd(c, m[3] + 0.1, "Glass", 0.95)
 	snd(c, m[3] + 0.3, "BossRoar", 1.0, 0.85)
 	snd(c, m[3] + 0.6, "Zap", 0.75, 0.65)
@@ -1642,9 +1642,9 @@ Sets.Add("OriginSanta", function(c: any)
 			local sky = P(c, V(60, 1, 60), -90, 24, 0, Color3.new(1, 1, 1))
 			sky.Transparency = 1
 			snow.Parent = sky
-			local aura = P(c, V(1, 1, 1), -90, 8, 2, RAD, Enum.Material.Neon)
+			local aura = P(c, V(1, 1, 1), -90, 8, 2, FROST, Enum.Material.Ice)
 			aura.Transparency = 1
-			glow(aura, RAD, 26, 3.5)
+			glow(aura, FROST, 26, 3.5)
 		end
 	end)
 	snd(c, m[4] + 0.35, "BossRoar", 0.9, 0.8)

@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local RaftSpots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RaftSpots"))
+local BiomeWorld = require((script.Parent.Parent :: Instance):WaitForChild("BiomeWorld")) :: any
 
 local SeaService = {}
 
@@ -208,6 +209,26 @@ function SeaService.Start()
 		end
 		Workspace:SetAttribute("SeaBuildSeconds", math.floor(os.clock() - buildStart))
 		Workspace:SetAttribute("LookWaterReady", true)
+		-- 2b. Wide 10-biome underwater world (Atlantis Bio-Domes, Ruins, Sea Arches, Kelp/Coral Reefs, Sunken Church/Towers, Sea Lions)
+		local function buildForRaft(raft: Instance)
+			local function tryBuild()
+				local tx = raft:GetAttribute("TownX") or raft:GetAttribute("OriginX")
+				local tz = raft:GetAttribute("TownZ") or raft:GetAttribute("OriginZ")
+				if typeof(tx) == "number" and typeof(tz) == "number" then
+					task.spawn(BiomeWorld.BuildUnderwaterWorld, Vector3.new(tx, 0, tz), surface)
+				end
+			end
+			tryBuild()
+			raft:GetAttributeChangedSignal("OriginX"):Connect(tryBuild)
+			raft:GetAttributeChangedSignal("TownX"):Connect(tryBuild)
+		end
+		local raftsFolder = Workspace:FindFirstChild("Rafts")
+		if raftsFolder then
+			for _, r in raftsFolder:GetChildren() do
+				buildForRaft(r)
+			end
+			raftsFolder.ChildAdded:Connect(buildForRaft)
+		end
 		-- 3. Water parts in the map, the Dock and the places (now and later).
 		convertUnder(Workspace:FindFirstChild("Map"))
 		convertUnder(Workspace:FindFirstChild("Lobby"))

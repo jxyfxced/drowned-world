@@ -91,7 +91,7 @@ end
 -- The top floor of his block, scaled up to a massive weathered coastal apartment rooftop (mud/algae line + timber/iron trim).
 local function block(b: B, deckY: number)
 	local w, d, z0 = 74, 46, 10
-	local bottom = -deckY - 18
+	local bottom = -deckY - 46
 	local h = -bottom
 	local mid = bottom + h / 2
 	part(b, "RoofSlab", Vector3.new(w, 1.2, d), CFrame.new(0, -0.6, z0), ROOF, Enum.Material.Concrete, true)
@@ -160,7 +160,7 @@ local function deck(b: B, deckY: number)
 	end
 	for _, x in { -30, -10, 10, 30 } do
 		for _, z in { zc - d / 2 + 1.2, zc + 1.2 } do
-			cyl(b, "Piling", 1.7, deckY + 14, CFrame.new(x, -(deckY + 14) / 2, z), PLANK_DARK, Enum.Material.Wood)
+			cyl(b, "Piling", 1.9, deckY + 46, CFrame.new(x, -(deckY + 46) / 2, z), PLANK_DARK, Enum.Material.Wood)
 		end
 	end
 	for _, x in { -14, 14 } do -- ribbed rusted marine steel pontoon drums floating under the pier
@@ -246,8 +246,21 @@ local function deck(b: B, deckY: number)
 			put(b, wh, "VanWheel", Vector3.new(1.3, 3.0, 3.0), vanCF * CFrame.new(sx, -2.6, sz), Color3.fromRGB(30, 32, 36), Enum.Material.Rubber, false)
 		end
 	end
-	-- Sunken concrete rubble resting on the seafloor beneath the front ramps
-	part(b, "SunkenRubble", Vector3.new(11, 3.8, 9), CFrame.new(0, -deckY - 16, zc - d / 2 - 14) * CFrame.Angles(0, math.rad(22), math.rad(8)), Color3.fromRGB(118, 120, 110), Enum.Material.Concrete, true)
+	-- Organic underwater Terrain rubble bank & reef knolls descending to seabed beneath Sal's flooded apartments
+	part(b, "SunkenRubble", Vector3.new(13, 4.5, 11), CFrame.new(0, -deckY - 42, zc - d / 2 - 14) * CFrame.Angles(0, math.rad(22), math.rad(8)), Color3.fromRGB(118, 120, 110), Enum.Material.Concrete, true)
+	local worldOrigin = b.origin.Position
+	local floorAbsY = worldOrigin.Y - deckY - 44
+	workspace.Terrain:FillCylinder(CFrame.new(worldOrigin.X, floorAbsY + 14, worldOrigin.Z - 4), 28, 56, Enum.Material.Slate)
+	for i = 1, 14 do
+		local a = (i / 14) * math.pi * 2
+		local rx, rz = math.cos(a) * 48, math.sin(a) * 46 - 6
+		if i % 2 == 0 then
+			workspace.Terrain:FillBall(Vector3.new(worldOrigin.X + rx, floorAbsY + 4, worldOrigin.Z + rz), 11, Enum.Material.Rock)
+		end
+		for k = 1, 2 do
+			part(b, "UnderwaterKelp", Vector3.new(1.3, 15 + (i % 4) * 3, 0.25), CFrame.new(rx + k * 2, -deckY - 36, rz) * CFrame.Angles(0.08 * k, a, 0.08), Color3.fromRGB(34, 128, 76), Enum.Material.Grass, false)
+		end
+	end
 end
 
 -- His old water tank on steel legs at the back, with the Hollow glow at its seams and a hose to his reel.

@@ -68,9 +68,19 @@ local function bosses(): { { kind: string, at: Vector3 } }
 		end
 	end
 	local updates = workspace:FindFirstChild("UpdateBosses")
-	for _, m in if updates and B.Update then updates:GetChildren() else {} do
-		if m:IsA("Model") and m:GetAttribute("State") ~= "Won" then
-			table.insert(out, { kind = "Update", at = m:GetPivot().Position })
+	for _, raftFolder in if updates then updates:GetChildren() else {} do
+		for _, lair in raftFolder:GetChildren() do
+			if lair:IsA("Model") then
+				local bossM = lair:FindFirstChildWhichIsA("Model")
+				local st = if bossM then bossM:GetAttribute("State") else lair:GetAttribute("State")
+				if st ~= "Won" then
+					local id = (bossM and bossM:GetAttribute("BossId")) or lair:GetAttribute("BossId") or lair.Name
+					local k = if typeof(id) == "string" and B[id] then id elseif B.Update then "Update" else nil
+					if k then
+						table.insert(out, { kind = k, at = lair:GetPivot().Position })
+					end
+				end
+			end
 		end
 	end
 	return out

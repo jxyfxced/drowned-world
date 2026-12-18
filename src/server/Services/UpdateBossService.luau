@@ -46,6 +46,7 @@ local HitMarkerService = require(Services:WaitForChild("HitMarkerService")) :: a
 local GearService = require(Services:WaitForChild("GearService")) :: any
 local ShotNow = require((Services.Parent :: Instance):WaitForChild("ShotNow"))
 local BossKit = require((Services.Parent :: Instance):WaitForChild("BossKit"))
+local BiomeWorld = require((Services.Parent :: Instance):WaitForChild("BiomeWorld")) :: any
 
 local UpdateBossService = {}
 
@@ -58,6 +59,7 @@ local GROUND_CLEARANCE = UpdateBosses.GROUND_CLEARANCE
 
 local FLOOR_PART_NAMES: { [string]: boolean } = {
 	Deck = true,
+	OrganicPlazaDisc = true,
 	Green = true,
 	Pool = true,
 	PoolCoping = true,
@@ -858,13 +860,32 @@ local PROPS: { [string]: (Model, CFrame, Vector2) -> () } = {
 		end
 		part(m, "TowerDeck", Vector3.new(10.5, 1.0, 10.5), c * CFrame.new(tx, 26, tz), Color3.fromRGB(142, 104, 68), Enum.Material.WoodPlanks).CanCollide = true
 		part(m, "TowerCanopy", Vector3.new(11.5, 0.8, 11.5), c * CFrame.new(tx, 32, tz), Color3.fromRGB(218, 72, 62), Enum.Material.Fabric)
-		for i = 0, 6 do
-			part(m, "Slide", Vector3.new(5.2, 1.2, 9.5), c * CFrame.new(tx - 8 - i * 5.2, 23 - i * 3.5, tz - 6 - i * 3.2) * CFrame.Angles(math.rad(-22), math.rad(-25), 0), Color3.fromRGB(40, 148, 236), Enum.Material.Metal).CanCollide = true
+		-- Continuous curved fiberglass waterpark slide plunging smoothly into the pool + concrete/rusted piers down to seabed
+		local slideColor = Color3.fromRGB(28, 172, 245)
+		local trimColor = Color3.fromRGB(246, 204, 48)
+		local rustColor = Color3.fromRGB(108, 72, 54)
+		for i = 0, 12 do
+			local t0, t1 = i / 13, (i + 1) / 13
+			local a0, a1 = t0 * math.rad(140) - math.rad(15), t1 * math.rad(140) - math.rad(15)
+			local r = 13.5
+			local p0 = Vector3.new(tx - 16 + math.cos(a0) * r, 22 * (1 - t0) ^ 1.2 + 1.5, tz - 12 + math.sin(a0) * r)
+			local p1 = Vector3.new(tx - 16 + math.cos(a1) * r, 22 * (1 - t1) ^ 1.2 + 1.5, tz - 12 + math.sin(a1) * r)
+			local segCF = CFrame.lookAt((p0 + p1) * 0.5, p1)
+			local segLen = (p1 - p0).Magnitude + 1.1
+			part(m, "SlideFloor", Vector3.new(5.6, 0.7, segLen), c * segCF, slideColor, Enum.Material.SmoothPlastic).CanCollide = true
+			for _, side in { -2.9, 2.9 } do
+				part(m, "SlideWall", Vector3.new(0.45, 2.0, segLen), c * (segCF * CFrame.new(side, 0.9, 0)), trimColor, Enum.Material.SmoothPlastic).CanCollide = true
+			end
+			if i % 3 == 0 then
+				local colH = math.max(p0.Y + 46, 48)
+				part(m, "SlideSupportPier", Vector3.new(1.5, colH, 1.5), c * CFrame.new(p0.X, p0.Y - colH * 0.5 - 0.3, p0.Z), rustColor, Enum.Material.CorrodedMetal).CanCollide = true
+			end
 		end
-		-- Glowing slime pools & Harbor-framed warning sign
+		part(m, "SlideDeck", Vector3.new(6.8, 1.2, 6.8), c * CFrame.new(tx - 16 + math.cos(math.rad(-15)) * 13.5, 22.5, tz - 12 + math.sin(math.rad(-15)) * 13.5), Color3.fromRGB(140, 146, 152), Enum.Material.Concrete).CanCollide = true
+		-- Wet deck tide puddles (clean ocean splash look) & Harbor-framed warning sign
 		for i = 1, 3 do
-			local sl = part(m, "SlimeScar", Vector3.new(0.15, 7 + i * 2, 7 + i * 2), c * CFrame.new(-10 + i * 9, 0.1, -h.Y * 0.3) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(108, 238, 124), Enum.Material.Neon, Enum.PartType.Cylinder)
-			sl.Transparency = 0.35
+			local pud = part(m, "SplashPuddle", Vector3.new(0.15, 7 + i * 2, 7 + i * 2), c * CFrame.new(-10 + i * 9, 0.1, -h.Y * 0.3) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(64, 178, 218), Enum.Material.Glass, Enum.PartType.Cylinder)
+			pud.Transparency = 0.32
 		end
 		lairSign(m, c * CFrame.new(-h.X + 9, 4.8, -h.Y + 4), 11, 3.6, Color3.fromRGB(36, 68, 92), Color3.fromRGB(246, 238, 212), "TIDAL WAVE POOL · CLOSED")
 	end,
@@ -1023,27 +1044,11 @@ local function build(raft: Model, id: string, c: any): Boss?
 		ramp.CanCollide = true
 	end
 	-- Dedicated boss lair walls (taller enclosed walls + twin front entrance gates; roofed for indoor/industrial lairs)
-	local wallColor = Color3.fromRGB(96, 78, 60)
-	local wallH = if c.Roof then 22 else 11
-	part(lair, "LairWallBack", Vector3.new(half.X * 2, wallH, 2.4), centre * CFrame.new(0, wallH / 2, half.Y - 1.2), wallColor, Enum.Material.Concrete).CanCollide = true
-	for _, sx in { -1, 1 } do
-		part(lair, "LairWallSide", Vector3.new(2.4, wallH, half.Y * 2), centre * CFrame.new(sx * (half.X - 1.2), wallH / 2, 0), wallColor, Enum.Material.Concrete).CanCollide = true
-		local wingW = math.max(12, half.X * 0.36)
-		part(lair, "LairWallFront", Vector3.new(wingW, wallH, 2.2), centre * CFrame.new(sx * (half.X - wingW * 0.5), wallH / 2, -half.Y + 1.1), wallColor, Enum.Material.Concrete).CanCollide = true
-	end
-	local midGapW = math.max(10, half.X * 0.45)
-	part(lair, "LairWallFrontCenter", Vector3.new(midGapW, wallH, 2.2), centre * CFrame.new(0, wallH / 2, -half.Y + 1.1), wallColor, Enum.Material.Concrete).CanCollide = true
-	if c.Roof or id == "Cartzilla" or id == "Keeper" or id == "BigRed" then
-		-- Partial steel/concrete roof with open skylight bays so indoor bosses have a real enclosed lair
-		for _, sz in { -half.Y * 0.55, half.Y * 0.55 } do
-			part(lair, "LairRoofPanel", Vector3.new(half.X * 2, 1.8, half.Y * 0.65), centre * CFrame.new(0, wallH + 0.9, sz), Color3.fromRGB(64, 70, 78), Enum.Material.Metal).CanCollide = true
-		end
-		part(lair, "LairRoofBeam", Vector3.new(half.X * 2, 1.6, 4.0), centre * CFrame.new(0, wallH + 0.8, 0), Color3.fromRGB(52, 56, 64), Enum.Material.Metal).CanCollide = true
-	end
 	local fn = PROPS[c.Props]
 	if fn then
 		fn(lair, centre, half)
 	end
+	BiomeWorld.BuildCoastalBossMap(lair, id, centre, half, SURFACE)
 
 	-- Classify walkable floor surfaces vs tall collidable obstacles so bosses stay strictly on top of the floor
 	-- and never spawn inside or wedge against walls, towers, trucks, huts, or crates.

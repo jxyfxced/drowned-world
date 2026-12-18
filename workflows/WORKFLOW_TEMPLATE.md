@@ -10,7 +10,8 @@ Copy this structure into any project's prompt, plan, or runbook to reduce thrash
   - [ ] `<Behavior / visual / output check 1>`
   - [ ] `<Build / test / runtime pass check 2>`
 - **Hard Constraints:**
-  - Read repo instructions (`CLAUDE.md`, `README.md`, `docs/lessons.md`) before touching files.
+  - **Pull ALL resources fresh every task (`CLAUDE.md` Rule #0):** read `CLAUDE.md`, `art/blender/REFERENCE_WORKFLOW.md`, `docs/lessons.md`, `workflows/*`, `playlist-ai-adaptation-sheet.*`, and any active PDFs / image refs before touching files.
+  - **Pipeline for biomes, maps, models & thumbnails:** **Nano Banana 3 reference -> Blender 5.3 CC0 PBR + Displace (0 unweighted vertices; Cycles 2K for thumbnails) -> Roblox Studio (`open_cloud_invoke` / Import 3D)** with underwater foundations down to `Y <= -42`.
   - Never fabricate file paths, symbol names, or passing checks not directly seen in tool output.
   - Ship complete vertical slices ("done > perfect"): verify <30s time-to-fun onboarding, social/crew clarity, and funnel drop-offs (`AnalyticsFunnelService`) before adding extra scope (see [`playlist-ai-adaptation-sheet.md`](playlist-ai-adaptation-sheet.md)).
 

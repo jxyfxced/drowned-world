@@ -18,6 +18,7 @@ Follow the matching template before diving into edits so you spend fewer tokens 
 
 ## Core Principles Across All Workflows
 
+0. **Mandatory Resource Pull & Relearn Every Task**: Always pull `CLAUDE.md`, `art/blender/REFERENCE_WORKFLOW.md`, `workflows/*.md`, `workflows/playlist-ai-adaptation-sheet.*` (video/transcript adaptations), active PDFs, `C:\drowned-world\art\blender\pbr_library\`, and image references fresh before starting any task. Never ship flat rectangle plates, floating marine decks without underwater scenery (`Y <= -42`), or AI-only thumbnails/models without **Nano Banana 3 -> Blender 5.3 PBR/Displace (or Cycles 2K) -> Roblox**.
 1. **Locate before reading**: Use search (`Select-String` / `rg`) to find exact symbol lines, then read only the needed ~100-line slice.
 2. **Batch independent calls**: Run independent searches, reads, or non-overlapping edits in parallel.
 3. **Verify after the final edit**: Run compile/build/runtime checks *after* the last edit and report only directly observed results.
