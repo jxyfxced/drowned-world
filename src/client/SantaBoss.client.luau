@@ -40,13 +40,28 @@ looksFolder.Parent = workspace
 
 local template: Model? = nil
 task.spawn(function()
-	local assetId = (C and C.ModelAssetId) or 84746502698799
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local preloaded = assets and assets:FindFirstChild("RadiationSanta")
+	if preloaded and preloaded:IsA("Model") then
+		local m = preloaded:Clone()
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+			end
+		end
+		m:SetAttribute("IsPbrMesh", true)
+		template = m
+		return
+	end
+	local assetId = (C and C.ModelAssetId) or 137507447932633
 	local okLoad, loaded = pcall(function()
-		return game:GetService("InsertService"):LoadAsset(assetId)
+		return InsertService:LoadAsset(assetId)
 	end)
 	if okLoad and loaded then
-		local m = loaded:FindFirstChildWhichIsA("Model") or loaded
-		if m:IsA("Model") then
+		local found = loaded:FindFirstChildWhichIsA("Model") or loaded
+		if found:IsA("Model") then
+			local m = found:Clone()
 			m.Name = "RadiationSanta"
 			for _, d in m:GetDescendants() do
 				if d:IsA("BasePart") then
@@ -56,46 +71,15 @@ task.spawn(function()
 			end
 			m:SetAttribute("IsPbrMesh", true)
 			template = m
+			loaded:Destroy()
 			return
-		end
-	end
-	local okPbr, mp = pcall(function()
-		return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri("rbxassetid://" .. tostring(assetId)), { CollisionFidelity = Enum.CollisionFidelity.Box })
-	end)
-	if okPbr and mp then
-		local m = Instance.new("Model")
-		m.Name = "RadiationSanta"
-		mp.Name = "RadiationSanta"
-		mp.Anchored = true
-		mp.CanCollide = false
-		mp.Size = Vector3.new(13.04, 18.19, 9.30)
-		mp.Material = Enum.Material.SmoothPlastic
-		mp.Parent = m
-		m.PrimaryPart = mp
-		m:SetAttribute("IsPbrMesh", true)
-		template = m
-		return
-	end
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local m = assets and assets:FindFirstChild("RadiationSanta")
-	if m and m:IsA("Model") then
-		template = m
-		return
-	end
-	local ok, loaded = pcall(function()
-		return InsertService:LoadAsset(C.ModelAssetId)
-	end)
-	if ok and loaded then
-		local found = loaded:FindFirstChildWhichIsA("Model", true)
-		if found then
-			found.Parent = nil
-			template = found
 		end
 		loaded:Destroy()
 	end
 end)
 
-type PartRec = { inst: BasePart, rel: CFrame, role: string }
+type PartRec = { inst: BasePart, rel: CFrame, pivot: Vector3, role: string }
+type BoneRec = { inst: Bone, rot: CFrame, rotInv: CFrame, role: string }
 
 type SantaLook = {
 	boss: Model,
@@ -104,8 +88,11 @@ type SantaLook = {
 	isPbr: boolean,
 	hasHeadPart: boolean,
 	parts: { [string]: PartRec },
+	bones: { BoneRec },
+	rArmPivot: Vector3?,
 	eyes: { BasePart },
 	eyeRels: { CFrame },
+	eyeY: number,
 	crystals: { Part },
 	sackGlow: PointLight?,
 	flash: Highlight?,
@@ -207,7 +194,31 @@ local function cloneSkin(rec: SantaLook)
 			if role == "head" then
 				hasHead = true
 			end
-			rec.parts[p.Name] = { inst = p, rel = footBase:ToObjectSpace(p.CFrame), role = role }
+			local rel = footBase:ToObjectSpace(p.CFrame)
+			local ps = p.Size
+			local piv = rel.Position
+			if role == "rArm" then
+				piv = rel.Position + Vector3.new(-ps.X * 0.22, ps.Y * 0.36, 0)
+				rec.rArmPivot = piv
+			elseif role == "lArm" then
+				piv = rel.Position + Vector3.new(ps.X * 0.22, ps.Y * 0.36, 0)
+			elseif role == "weapon" then
+				piv = rel.Position + Vector3.new(0, -ps.Y * 0.32, 0)
+			elseif role == "head" then
+				piv = rel.Position + Vector3.new(0, -ps.Y * 0.36, 0)
+			elseif role == "cape" then
+				piv = rel.Position + Vector3.new(0, ps.Y * 0.4, -ps.Z * 0.25)
+			elseif role == "lLeg" or role == "rLeg" then
+				piv = rel.Position + Vector3.new(0, ps.Y * 0.42, 0)
+			end
+			rec.parts[p.Name] = { inst = p, rel = rel, pivot = piv, role = role }
+		elseif p:IsA("Bone") then
+			local ln = string.lower(p.Name)
+			local brole = if string.find(ln, "spine") or string.find(ln, "chest") or string.find(ln, "torso") then "spine" else roleOfPart(p.Name)
+			if brole ~= "body" then
+				local r = footBase:ToObjectSpace(p.WorldCFrame).Rotation
+				table.insert(rec.bones, { inst = p, rot = r, rotInv = r:Inverse(), role = brole })
+			end
 		end
 	end
 	rec.hasHeadPart = hasHead
@@ -247,6 +258,7 @@ local function cloneSkin(rec: SantaLook)
 	local eyeY = if eyeHost then eyeHost.rel.Position.Y + eyeHost.inst.Size.Y * 0.1 else sz.Y * 0.83
 	local eyeZ = if eyeHost then eyeHost.rel.Position.Z - eyeHost.inst.Size.Z * 0.44 else -sz.Z * 0.32
 	local eyeX = if eyeHost then eyeHost.inst.Size.X * 0.18 else 0.75
+	rec.eyeY = eyeY
 	for _, sx in { -1, 1 } do
 		local eye = Instance.new("Part")
 		eye.Name = "SantaEye"
@@ -358,6 +370,9 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, _boss: any, 
 			boomFx(pos + Vector3.new(0, 6, 0), Color3.fromRGB(255, 240, 160), 34)
 		end
 	elseif kind == "Push" and typeof(a) == "Vector3" then
+		if player:GetAttribute("InCutscene") ~= nil or not Config.PLAYER_KNOCKBACK then
+			return
+		end
 		local ch = player.Character
 		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
 		if hrp and hrp:IsA("BasePart") then
@@ -371,7 +386,7 @@ end)
 -- Melee hit input (V, tap/click, MobileHud Swing) -------------------------------------------------------------------
 
 local function tryHit()
-	if player:GetAttribute("InLobby") == true then
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil or player:GetAttribute("Downed") ~= nil then
 		return
 	end
 	remote:FireServer("Hit")
@@ -397,8 +412,11 @@ local function scanBosses()
 				isPbr = false,
 				hasHeadPart = false,
 				parts = {},
+				bones = {},
+				rArmPivot = nil,
 				eyes = {},
 				eyeRels = {},
+				eyeY = 12,
 				crystals = {},
 				sackGlow = nil,
 				flash = nil,
@@ -536,7 +554,7 @@ RunService.RenderStepped:Connect(function(rawDt: number)
 		if state ~= "Won" and relP.Magnitude < 180 and move ~= "Spin" then
 			wantYaw = math.clamp(math.atan2(-relP.X, -relP.Z), -math.rad(55), math.rad(55))
 			local flatD = math.max(1, math.sqrt(relP.X * relP.X + relP.Z * relP.Z))
-			wantPitch = math.clamp(math.atan2(relP.Y - 12, flatD), -math.rad(22), math.rad(22))
+			wantPitch = math.clamp(math.atan2(relP.Y - rec.eyeY, flatD), -math.rad(22), math.rad(22))
 		end
 		rec.lookYaw = damp(rec.lookYaw, wantYaw, 8, dt)
 		rec.lookPitch = damp(rec.lookPitch, wantPitch, 8, dt)
@@ -650,53 +668,86 @@ RunService.RenderStepped:Connect(function(rawDt: number)
 			gCape += Vector3.new(22 * hk, 0, 0)
 		end
 
-		rec.leanX = damp(rec.leanX, gLeanX, rate, dt)
-		rec.leanZ = damp(rec.leanZ, gLeanZ, rate, dt)
+		local function clampV3(v: Vector3, lo: Vector3, hi: Vector3): Vector3
+			return Vector3.new(math.clamp(v.X, lo.X, hi.X), math.clamp(v.Y, lo.Y, hi.Y), math.clamp(v.Z, lo.Z, hi.Z))
+		end
+
+		rec.leanX = math.clamp(damp(rec.leanX, gLeanX, rate, dt), -0.52, 0.42)
+		rec.leanZ = math.clamp(damp(rec.leanZ, gLeanZ, rate, dt), -0.35, 0.35)
 		if move == "Spin" then
 			rec.twistY = gTwistY
 		else
-			rec.twistY = damp(rec.twistY, gTwistY, rate, dt)
+			local curY = ((rec.twistY + math.pi) % (math.pi * 2)) - math.pi
+			local diffY = ((gTwistY - curY + math.pi) % (math.pi * 2)) - math.pi
+			rec.twistY = curY + diffY * (1 - math.exp(-rate * dt))
 		end
 		rec.bobY = damp(rec.bobY, gBobY, rate, dt)
-		rec.rArm = dampV3(rec.rArm, gRArm, rate, dt)
-		rec.lArm = dampV3(rec.lArm, gLArm, rate, dt)
-		rec.weapon = dampV3(rec.weapon, gWeapon, rate, dt)
-		rec.cape = dampV3(rec.cape, gCape, rate * 0.75, dt)
-		rec.lLegX = damp(rec.lLegX, gLLeg, rate, dt)
-		rec.rLegX = damp(rec.rLegX, gRLeg, rate, dt)
+		rec.rArm = clampV3(dampV3(rec.rArm, gRArm, rate, dt), Vector3.new(-105, -45, -75), Vector3.new(115, 45, 55))
+		rec.lArm = clampV3(dampV3(rec.lArm, gLArm, rate, dt), Vector3.new(-105, -45, -55), Vector3.new(120, 45, 75))
+		rec.weapon = clampV3(dampV3(rec.weapon, gWeapon, rate, dt), Vector3.new(-55, -35, -45), Vector3.new(55, 35, 45))
+		rec.cape = clampV3(dampV3(rec.cape, gCape, rate * 0.75, dt), Vector3.new(-35, -40, -25), Vector3.new(55, 40, 25))
+		rec.lLegX = math.clamp(damp(rec.lLegX, gLLeg, rate, dt), -60, 60)
+		rec.rLegX = math.clamp(damp(rec.rLegX, gRLeg, rate, dt), -60, 60)
 
 		local rArmRot = CFrame.Angles(math.rad(rec.rArm.X), math.rad(rec.rArm.Y), math.rad(rec.rArm.Z))
 		local lArmRot = CFrame.Angles(math.rad(rec.lArm.X), math.rad(rec.lArm.Y), math.rad(rec.lArm.Z))
-		local weaponRot = rArmRot * CFrame.Angles(math.rad(rec.weapon.X), math.rad(rec.weapon.Y), math.rad(rec.weapon.Z))
+		local weaponLocalRot = CFrame.Angles(math.rad(rec.weapon.X), math.rad(rec.weapon.Y), math.rad(rec.weapon.Z))
 		local capeRot = CFrame.Angles(math.rad(rec.cape.X), math.rad(rec.cape.Y), math.rad(rec.cape.Z))
 		local headRot = CFrame.Angles(rec.lookPitch, rec.lookYaw, -rec.lookYaw * 0.18)
 
 		local rootCF = at * CFrame.new(0, rec.bobY, 0) * CFrame.Angles(rec.leanX, rec.twistY, rec.leanZ)
+		local rShoulderCF = if rec.rArmPivot then CFrame.new(rec.rArmPivot) * rArmRot * CFrame.new(-rec.rArmPivot) else CFrame.identity
+		local headPartRec: PartRec? = nil
 		local listP, listCF = {}, {}
 		for _, item in rec.parts do
-			local cf = rootCF * item.rel
+			local localCF = item.rel
 			if item.role == "rArm" then
-				cf = rootCF * item.rel * rArmRot
+				localCF = CFrame.new(item.pivot) * rArmRot * CFrame.new(item.rel.Position - item.pivot) * item.rel.Rotation
 			elseif item.role == "weapon" then
-				cf = rootCF * item.rel * weaponRot
+				local weapCF = CFrame.new(item.pivot) * weaponLocalRot * CFrame.new(item.rel.Position - item.pivot) * item.rel.Rotation
+				localCF = if rec.rArmPivot then rShoulderCF * weapCF else weapCF
 			elseif item.role == "lArm" then
-				cf = rootCF * item.rel * lArmRot
+				localCF = CFrame.new(item.pivot) * lArmRot * CFrame.new(item.rel.Position - item.pivot) * item.rel.Rotation
 			elseif item.role == "head" then
-				cf = rootCF * item.rel * headRot
+				headPartRec = item
+				localCF = CFrame.new(item.pivot) * headRot * CFrame.new(item.rel.Position - item.pivot) * item.rel.Rotation
 			elseif item.role == "cape" then
-				cf = rootCF * item.rel * capeRot
+				localCF = CFrame.new(item.pivot) * capeRot * CFrame.new(item.rel.Position - item.pivot) * item.rel.Rotation
 			elseif item.role == "lLeg" then
-				cf = rootCF * item.rel * CFrame.Angles(math.rad(rec.lLegX), 0, 0)
+				localCF = CFrame.new(item.pivot) * CFrame.Angles(math.rad(rec.lLegX), 0, 0) * CFrame.new(item.rel.Position - item.pivot) * item.rel.Rotation
 			elseif item.role == "rLeg" then
-				cf = rootCF * item.rel * CFrame.Angles(math.rad(rec.rLegX), 0, 0)
+				localCF = CFrame.new(item.pivot) * CFrame.Angles(math.rad(rec.rLegX), 0, 0) * CFrame.new(item.rel.Position - item.pivot) * item.rel.Rotation
 			end
 			table.insert(listP, item.inst)
-			table.insert(listCF, cf)
+			table.insert(listCF, rootCF * localCF)
+		end
+		-- Also articulate skinned Bone rigs (e.g. single-mesh FBX) so every skeletal limb & eye socket tracks cleanly
+		for _, br in rec.bones do
+			local euler = CFrame.identity
+			if br.role == "rArm" or br.role == "weapon" then
+				euler = rArmRot
+			elseif br.role == "lArm" then
+				euler = lArmRot
+			elseif br.role == "head" then
+				euler = headRot
+			elseif br.role == "cape" then
+				euler = capeRot
+			elseif br.role == "lLeg" then
+				euler = CFrame.Angles(math.rad(rec.lLegX), 0, 0)
+			elseif br.role == "rLeg" then
+				euler = CFrame.Angles(math.rad(rec.rLegX), 0, 0)
+			elseif br.role == "spine" then
+				euler = CFrame.Angles(rec.leanX * 0.45, rec.lookYaw * 0.2, rec.leanZ * 0.45)
+			end
+			br.inst.Transform = br.rotInv * euler * br.rot
 		end
 		for i, eye in rec.eyes do
-			local eyeBase = if rec.hasHeadPart then rootCF * headRot else rootCF
+			local eyeShift = CFrame.new(math.sin(rec.lookYaw) * 0.12, math.sin(rec.lookPitch) * 0.08, 0)
+			local eyeBase = if headPartRec
+				then rootCF * CFrame.new(headPartRec.pivot) * headRot * CFrame.new(-headPartRec.pivot)
+				else rootCF
 			table.insert(listP, eye)
-			table.insert(listCF, eyeBase * rec.eyeRels[i])
+			table.insert(listCF, eyeBase * rec.eyeRels[i] * eyeShift)
 		end
 		workspace:BulkMoveTo(listP, listCF)
 	end
@@ -725,15 +776,25 @@ RunService.RenderStepped:Connect(function(rawDt: number)
 
 		local cState = tostring(crab:GetAttribute("State") or "Chase")
 		local spd = tonumber(crab:GetAttribute("Speed")) or 0
+		local stateAt = (crab:GetAttribute("StateAt") :: number?) or 0
+		local emergeLift = 0
+		if cState == "Emerge" then
+			local eAlpha = math.clamp((workspace:GetServerTimeNow() - stateAt) / 0.65, 0, 1)
+			local ease = 1 - (1 - eAlpha) ^ 3
+			emergeLift = -3.2 * (1 - ease)
+		end
 		local rel = at:PointToObjectSpace(playerPos)
 		local yawDeg = if rel.Magnitude < 90 then math.deg(math.atan2(-rel.X, -rel.Z)) else nil
+		local flatD = math.max(1, math.sqrt(rel.X * rel.X + rel.Z * rel.Z))
+		local pitchDeg = if rel.Magnitude < 90 then math.deg(math.atan2(rel.Y - 1.5, flatD)) else nil
 		local rigState = if cState == "Emerge" then "Evolve" else cState
-		JointRig.Pose(rec.rig, at * CFrame.new(0, 1.1, 0), rigState, t, dt, {
+		JointRig.Pose(rec.rig, at * CFrame.new(0, 1.1 + emergeLift, 0), rigState, t, dt, {
 			speed = spd,
 			hitAt = crab:GetAttribute("HitAt") :: number? or rec.hitAt,
 			attackAt = crab:GetAttribute("AttackAt") :: number?,
-			stateAt = crab:GetAttribute("StateAt") :: number?,
+			stateAt = stateAt,
 			lookYaw = yawDeg,
+			lookPitch = pitchDeg,
 		})
 		workspace:BulkMoveTo(rec.rig.parts, rec.rig.cframes)
 	end
