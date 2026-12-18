@@ -1079,10 +1079,10 @@ local function build(raft: Model, id: string, c: any): Boss?
 	lair.Name = id
 	lair:SetAttribute("RaftName", raft.Name)
 	lair:SetAttribute("BossFightRaft", raft.Name)
-	local deck = part(lair, "Deck", Vector3.new(half.X * 2, 4.5, half.Y * 2), centre * CFrame.new(0, -2.25, 0), c.DeckColor, c.DeckMaterial)
+	local deckDiam = math.min(half.X, half.Y) * 1.55
+	local deck = part(lair, "Deck", Vector3.new(4.5, deckDiam, deckDiam), centre * CFrame.new(0, -2.25, 0) * CFrame.Angles(0, 0, math.rad(90)), c.DeckColor, c.DeckMaterial, Enum.PartType.Cylinder)
 	deck.CanCollide = true
-	-- Weathered coastal perimeter coping, waterline algae band, corner lantern posts & wide water-entry ramps
-	part(lair, "LairAlgae", Vector3.new(half.X * 2 + 1.2, 2.6, half.Y * 2 + 1.2), centre * CFrame.new(0, -3.2, 0), Color3.fromRGB(58, 76, 52), Enum.Material.Grass)
+	-- Circular interior floor sits cleanly inside the sculpted Terrain island (no overhanging rectangular forcefield underwater!)
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
 			part(lair, "CornerPost", Vector3.new(1.5, 9, 1.5), centre * CFrame.new(sx * (half.X - 1.2), 4.5, sz * (half.Y - 1.2)), Color3.fromRGB(82, 56, 36), Enum.Material.Wood).CanCollide = true

@@ -661,34 +661,34 @@ function BiomeWorld.BuildCoastalBossMap(lair: Model, id: string, centre: CFrame,
 		mkPart(mapModel, "FireHoseTower", Vector3.new(10, 34, 10), centre * CFrame.new(-hx * 0.72, 17, hz + 6), Color3.fromRGB(154, 52, 46), Enum.Material.Brick, true)
 		local siren = mkPart(mapModel, "FireBeacon", Vector3.new(3.2, 2.6, 3.2), centre * CFrame.new(-hx * 0.72, 35.3, hz + 6), Color3.fromRGB(255, 70, 50), Enum.Material.Neon, false)
 		siren.Shape = Enum.PartType.Ball
-		placeRSAsset(mapModel, "AlgaeRustedSeawall", centre * CFrame.new(-hx - 8, -(floorTopY - seaY) - 3, 0) * CFrame.Angles(0, math.rad(88), 0), 1.45, true)
+		placeRSAsset(mapModel, "AlgaeRustedSeawall", centre * CFrame.new(-hx * 0.86, -(floorTopY - seaY) - 2.5, 0) * CFrame.Angles(0, math.rad(88), 0), 1.45, true)
 	elseif id == "Keeper" then
 		-- Craggy Coastal Basalt Archipelago + Keeper's Shingled Cottage + Impaled Shrimp Wreck
 		buildGableBuilding(mapModel, centre * CFrame.new(-hx * 0.55, 0, hz + 7) * CFrame.Angles(0, math.rad(20), 0), 22, 14, 11, Color3.fromRGB(224, 218, 204), Enum.Material.Plaster, Color3.fromRGB(122, 62, 52), Color3.fromRGB(120, 236, 255), false)
-		placeRSAsset(mapModel, "HalfSunkShrimpBoat", centre * CFrame.new(hx + 14, -(floorTopY - seaY) - 1, -hz * 0.35) * CFrame.Angles(0, math.rad(-42), math.rad(16)), 1.35, true)
-		placeRSAsset(mapModel, "BrokenCoastalPier", centre * CFrame.new(-hx - 10, -(floorTopY - seaY) - 2, -6) * CFrame.Angles(0, math.rad(95), 0), 1.3, true)
+		placeRSAsset(mapModel, "HalfSunkShrimpBoat", centre * CFrame.new(hx * 0.88, -(floorTopY - seaY) - 1, -hz * 0.35) * CFrame.Angles(0, math.rad(-42), math.rad(16)), 1.35, true)
+		placeRSAsset(mapModel, "BrokenCoastalPier", centre * CFrame.new(-hx * 0.88, -(floorTopY - seaY) - 2, -6) * CFrame.Angles(0, math.rad(95), 0), 1.3, true)
 	elseif id == "Gulp" then
 		-- Tropical Flooded Splash Cove Lagoon + Cabana + Mangroves + Palms + Broken Pier
 		buildGableBuilding(mapModel, centre * CFrame.new(-hx * 0.6, 0, hz + 8) * CFrame.Angles(0, math.rad(18), 0), 20, 12, 10, Color3.fromRGB(238, 204, 146), Enum.Material.WoodPlanks, Color3.fromRGB(34, 168, 214), Color3.fromRGB(255, 226, 150), false)
 		placeRSAsset(mapModel, "CoastalLifeguardTower", centre * CFrame.new(hx * 0.72, 0, -hz * 0.35) * CFrame.Angles(0, math.rad(-38), 0), 1.15, true)
-		placeRSAsset(mapModel, "CoastalMangroveCluster", centre * CFrame.new(-hx - 10, -(floorTopY - seaY) - 2, hz * 0.3), 1.4, true)
-		placeRSAsset(mapModel, "StormCoastalPalm", centre * CFrame.new(hx + 6, 0, hz * 0.55), 1.25, true)
-		placeRSAsset(mapModel, "StormCoastalPalm", centre * CFrame.new(-hx - 4, 0, -hz * 0.5), 1.15, true)
+		placeRSAsset(mapModel, "CoastalMangroveCluster", centre * CFrame.new(-hx * 0.85, -(floorTopY - seaY) - 2, hz * 0.3), 1.4, true)
+		placeRSAsset(mapModel, "StormCoastalPalm", centre * CFrame.new(hx * 0.84, 0, hz * 0.55), 1.25, true)
+		placeRSAsset(mapModel, "StormCoastalPalm", centre * CFrame.new(-hx * 0.82, 0, -hz * 0.5), 1.15, true)
 	elseif id == "PuttPutt" then
 		-- Rolling Gator Golf Island + Clubhouse Shack + Mangrove Bunker + Windmill Ruin
 		buildGableBuilding(mapModel, centre * CFrame.new(hx * 0.58, 0, hz + 8) * CFrame.Angles(0, math.rad(-22), 0), 24, 14, 10, Color3.fromRGB(168, 218, 174), Enum.Material.WoodPlanks, Color3.fromRGB(214, 96, 62), Color3.fromRGB(255, 226, 140), false)
 		if not placeRSAsset(mapModel, "BiomeDestroyedWindmill", centre * CFrame.new(-hx * 0.75, 0, hz * 0.55) * CFrame.Angles(0, math.rad(30), 0), 1.2, true) then
 			buildGableBuilding(mapModel, centre * CFrame.new(-hx * 0.75, 0, hz * 0.65), 12, 12, 16, Color3.fromRGB(218, 206, 186), Enum.Material.WoodPlanks, Color3.fromRGB(168, 72, 54), Color3.fromRGB(255, 220, 140), false)
 		end
-		placeRSAsset(mapModel, "CoastalMangroveCluster", centre * CFrame.new(-hx - 9, -(floorTopY - seaY) - 2, -hz * 0.35), 1.35, true)
-		placeRSAsset(mapModel, "StormCoastalPalm", centre * CFrame.new(hx + 8, 0, hz * 0.2), 1.2, true)
+		placeRSAsset(mapModel, "CoastalMangroveCluster", centre * CFrame.new(-hx * 0.84, -(floorTopY - seaY) - 2, -hz * 0.35), 1.35, true)
+		placeRSAsset(mapModel, "StormCoastalPalm", centre * CFrame.new(hx * 0.82, 0, hz * 0.2), 1.2, true)
 	else -- Pelly (Shrimp Docks)
 		-- Multi-level Timber Shrimp Wharf + Bait Market + Ice House + Moored Wrecked Trawler
 		buildGableBuilding(mapModel, centre * CFrame.new(-hx * 0.48, 0, hz + 8) * CFrame.Angles(0, math.rad(12), 0), 26, 14, 11, Color3.fromRGB(156, 134, 108), Enum.Material.WoodPlanks, Color3.fromRGB(108, 122, 134), Color3.fromRGB(255, 212, 134), false)
 		buildGableBuilding(mapModel, centre * CFrame.new(hx * 0.56, 0, hz + 6) * CFrame.Angles(0, math.rad(-16), 0), 18, 12, 10, Color3.fromRGB(214, 226, 236), Enum.Material.WoodPlanks, Color3.fromRGB(64, 112, 148), Color3.fromRGB(180, 240, 255), false)
-		placeRSAsset(mapModel, "HalfSunkShrimpBoat", centre * CFrame.new(-hx - 14, -(floorTopY - seaY) - 1, -hz * 0.45) * CFrame.Angles(0, math.rad(40), math.rad(12)), 1.4, true)
-		placeRSAsset(mapModel, "BrokenCoastalPier", centre * CFrame.new(hx + 10, -(floorTopY - seaY) - 2, 0) * CFrame.Angles(0, math.rad(-80), 0), 1.35, true)
-		placeRSAsset(mapModel, "FloodedAirboatWreckDock", centre * CFrame.new(hx + 6, -(floorTopY - seaY) - 1, -hz * 0.7) * CFrame.Angles(0, math.rad(-30), 0), 1.2, true)
+		placeRSAsset(mapModel, "HalfSunkShrimpBoat", centre * CFrame.new(-hx * 0.88, -(floorTopY - seaY) - 1, -hz * 0.45) * CFrame.Angles(0, math.rad(40), math.rad(12)), 1.4, true)
+		placeRSAsset(mapModel, "BrokenCoastalPier", centre * CFrame.new(hx * 0.86, -(floorTopY - seaY) - 2, 0) * CFrame.Angles(0, math.rad(-80), 0), 1.35, true)
+		placeRSAsset(mapModel, "FloodedAirboatWreckDock", centre * CFrame.new(hx * 0.82, -(floorTopY - seaY) - 1, -hz * 0.7) * CFrame.Angles(0, math.rad(-30), 0), 1.2, true)
 	end
 
 	-- 3. Enclosed Sculpted Cave/Grotto Vault + Rich Underwater Reefs, Kelp & Coral surrounding EVERY island seabed!
@@ -956,43 +956,53 @@ function BiomeWorld.BuildUnderwaterWorld(originXZ: Vector3, seaY: number)
 		buildMonumentalRockArch(world, CFrame.new(archAt.X, seabedY, archAt.Z) * CFrame.Angles(0, math.rad(spec[4]), 0), spec[3])
 	end
 
-	-- 4. FLOODED SUNKEN CHURCH & NEIGHBORHOOD TOWN (Ref #8: gothic church steeple + flooded homes & varied rusty cars!)
+	-- 4. FLOODED SUNKEN CHURCH & WRECKED COASTAL TOWN (dense tilted flooded houses, broken roofs, sunken boats & cars!)
 	local townAt = originXZ + Places.Offset(25, 420)
-	buildSunkenChurch(world, CFrame.new(townAt.X, seabedY, townAt.Z) * CFrame.Angles(0, math.rad(-20), 0), 1.15)
-	for ti = 1, 4 do
-		local ang = ti * math.pi * 0.45
-		local hx = townAt.X + math.cos(ang) * 38
-		local hz = townAt.Z + math.sin(ang) * 38
-		buildGableBuilding(world, CFrame.new(hx, seabedY, hz) * CFrame.Angles(0, ang + math.pi * 0.5, 0), 18, 14, 10, Color3.fromRGB(168, 178, 168), Enum.Material.WoodPlanks, Color3.fromRGB(92, 98, 94), Color3.fromRGB(150, 224, 210), false)
-		buildRustyCarWreck(world, CFrame.new(townAt.X + math.cos(ang + 0.35) * 24, seabedY, townAt.Z + math.sin(ang + 0.35) * 24) * CFrame.Angles(0, ang * 1.3, 0), (ti % 4) + 1, 0.8 + (ti % 3) * 0.22, ti * 13)
+	buildSunkenChurch(world, CFrame.new(townAt.X, seabedY, townAt.Z) * CFrame.Angles(0, math.rad(-20), 0), 1.25)
+	for ti = 1, 10 do
+		local ang = ti * (math.pi * 2 / 10)
+		local rad = 36 + (ti % 3) * 24
+		local hx = townAt.X + math.cos(ang) * rad
+		local hz = townAt.Z + math.sin(ang) * rad
+		local wreckTilt = CFrame.Angles(math.rad((ti % 5 - 2) * 3.5), ang + math.pi * 0.5, math.rad((ti % 4 - 1.5) * 4.5))
+		buildGableBuilding(world, CFrame.new(hx, seabedY - 1.5, hz) * wreckTilt, 18 + (ti % 3) * 4, 13 + (ti % 2) * 3, 10 + (ti % 3) * 2, Color3.fromRGB(154, 168, 158), Enum.Material.WoodPlanks, Color3.fromRGB(82, 92, 86), Color3.fromRGB(140, 224, 210), false)
+		buildRustyCarWreck(world, CFrame.new(townAt.X + math.cos(ang + 0.25) * (rad - 14), seabedY, townAt.Z + math.sin(ang + 0.25) * (rad - 14)) * CFrame.Angles(0, ang * 1.3, 0), (ti % 4) + 1, 0.85 + (ti % 3) * 0.2, ti * 13)
+		if ti % 3 == 0 then
+			placeRSAsset(world, "HalfSunkShrimpBoat", CFrame.new(hx + 16, seabedY + 2, hz - 12) * CFrame.Angles(math.rad(14), ang, math.rad(-18)), 1.2, true)
+		end
 	end
 
-	-- 5. DEEP SUNKEN METROPOLIS SKYLINE (Ref #10: stepped high-rises + rusty street vehicles emerging from misty seafloor ridge)
+	-- 5. DEEP SUNKEN METROPOLIS SKYLINE (tilted high-rises + skybridges + wrecked street vehicles)
 	local metroAt = originXZ + Places.Offset(145, 760)
-	sculptSeabedPlateau(metroAt, 95, seaY - 40, seaY, Enum.Material.Slate, Enum.Material.Rock, 1010)
+	sculptSeabedPlateau(metroAt, 115, seaY - 40, seaY, Enum.Material.Slate, Enum.Material.Rock, 1010)
 	for mi, sp in {
-		{ 0, 0, 32, 16 }, { -28, 18, 28, 13 }, { 26, -22, 34, 15 }, { -22, -26, 24, 12 }, { 32, 24, 26, 13 }, { 48, -6, 22, 11 },
+		{ 0, 0, 38, 18 }, { -34, 22, 30, 14 }, { 30, -26, 36, 16 }, { -26, -30, 26, 13 }, { 36, 28, 28, 14 }, { 54, -8, 24, 12 }, { -52, 6, 28, 14 }, { 8, 48, 32, 15 },
 	} do
-		buildSunkenSkyscraper(world, CFrame.new(metroAt.X + sp[1], seabedY, metroAt.Z + sp[2]) * CFrame.Angles(0, math.rad(mi * 18), 0), sp[3], sp[4])
+		local towerTilt = CFrame.Angles(math.rad((mi % 3 - 1) * 3.5), math.rad(mi * 18), math.rad(((mi + 1) % 3 - 1) * 3.0))
+		buildSunkenSkyscraper(world, CFrame.new(metroAt.X + sp[1], seabedY, metroAt.Z + sp[2]) * towerTilt, sp[3], sp[4])
 		buildRustyCarWreck(world, CFrame.new(metroAt.X + sp[1] * 0.6 + 10, seabedY + 1, metroAt.Z + sp[2] * 0.6 - 8) * CFrame.Angles(0, mi * 0.9, 0), ((mi + 1) % 4) + 1, 0.85 + (mi % 4) * 0.16, mi * 29)
 	end
 
-	-- 6..10. NEARBY GOLDEN KELP GROVES, CORAL GARDENS & PLAYFUL SEA LIONS surrounding Crew Starting Ocean!
+	-- 6..10. DENSE GOLDEN KELP GROVES, CORAL GARDENS, WRECKED CARS & SEA LIONS across the seabed!
 	local rng = Random.new(math.floor(originXZ.X * 17 + originXZ.Z * 31))
-	for zi = 1, 14 do
-		local a = (zi / 14) * math.pi * 2
-		local dist = 135 + (zi % 3) * 75
+	for zi = 1, 28 do
+		local a = (zi / 28) * math.pi * 2
+		local dist = 95 + (zi % 5) * 85
 		local p = originXZ + Vector3.new(math.cos(a) * dist, seabedY, math.sin(a) * dist)
-		if zi % 3 == 0 then
-			buildSeaLion(world, CFrame.new(p + Vector3.new(0, rng:NextNumber(8, 22), 0)) * CFrame.Angles(0, a + 1.4, math.rad(8)), rng:NextNumber(1.1, 1.4))
+		-- Animated sea lions are spawned by SeaFloorView; skip static mid-water statues here so nothing floats frozen in place.
+		if zi % 4 == 0 then
+			buildGableBuilding(world, CFrame.new(p + Vector3.new(12, -1.5, -10)) * CFrame.Angles(math.rad(5), a, math.rad(-6)), 16, 12, 9, Color3.fromRGB(142, 156, 148), Enum.Material.WoodPlanks, Color3.fromRGB(78, 86, 82), Color3.fromRGB(130, 215, 200), false)
 		end
-		if not placeRSAsset(world, "UnderwaterGoldenKelp", CFrame.new(p) * CFrame.Angles(0, a, 0), rng:NextNumber(1.0, 1.45), false) then
-			for k = 1, 3 do
-				local kh = rng:NextNumber(18, 28)
-				mkPart(world, "GiantGoldenKelp", Vector3.new(1.5, kh, 0.35), CFrame.new(p + Vector3.new(k * 2.5 - 4, kh * 0.48, (k % 2) * 2)) * CFrame.Angles(0.1, k, -0.1), Color3.fromRGB(208, 162, 42), Enum.Material.Grass, false)
+		if zi % 2 == 0 then
+			buildRustyCarWreck(world, CFrame.new(p + Vector3.new(-10, 0, 8)) * CFrame.Angles(0, a * 1.7, 0), (zi % 4) + 1, rng:NextNumber(0.85, 1.15), zi * 19)
+		end
+		if not placeRSAsset(world, "UnderwaterGoldenKelp", CFrame.new(p) * CFrame.Angles(0, a, 0), rng:NextNumber(1.1, 1.55), false) then
+			for k = 1, 4 do
+				local kh = rng:NextNumber(18, 30)
+				mkPart(world, "GiantGoldenKelp", Vector3.new(1.6, kh, 0.4), CFrame.new(p + Vector3.new(k * 2.5 - 5, kh * 0.48, (k % 2) * 2)) * CFrame.Angles(0.1, k, -0.1), Color3.fromRGB(208, 162, 42), Enum.Material.Grass, false)
 			end
 		end
-		placeRSAsset(world, "UnderwaterCoralCluster", CFrame.new(p + Vector3.new(8, 0, -6)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng:NextNumber(1.1, 1.5), false)
+		placeRSAsset(world, "UnderwaterCoralCluster", CFrame.new(p + Vector3.new(8, 0, -6)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng:NextNumber(1.15, 1.6), false)
 	end
 end
 
