@@ -1591,7 +1591,7 @@ Sets.Add("OriginSanta", function(c: any)
 			cozy:Destroy()
 		end
 		winPane:Destroy()
-		local mut = spawnAsset("RadiationSanta", 97141087726449, at(c, 3.5, 4.4, -4.8, 130), 6.0, function(mod)
+		local mut = spawnAsset("RadiationSanta", 84746502698799, at(c, 3.5, 4.4, -4.8, 130), 6.0, function(mod)
 			local g = P(c, V(1.5, 1.5, 1.5), 3.5, 4.8, -4.8, FROST, Enum.Material.Ice, nil, Enum.PartType.Ball)
 			g.Transparency = 1
 			glow(g, FROST, 32, 5.0)
@@ -1629,7 +1629,7 @@ Sets.Add("OriginSanta", function(c: any)
 			P(c, V(1.6, 5, 1.6), -90 + off.X, 2.5, off.Z, C3(92, 62, 42), Enum.Material.Wood)
 			P(c, V(8, 7, 8), -90 + off.X, 7, off.Z, C3(220, 242, 248), Enum.Material.Snow)
 		end
-		local boss = spawnAsset("RadiationSanta", 97141087726449, at(c, -90, 10.2, 0, 20), 12.5)
+		local boss = spawnAsset("RadiationSanta", 84746502698799, at(c, -90, 10.2, 0, 20), 12.5)
 		if boss then
 			local snow = Instance.new("ParticleEmitter")
 			snow.Color = ColorSequence.new(Color3.new(1, 1, 1))

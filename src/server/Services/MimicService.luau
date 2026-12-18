@@ -339,6 +339,26 @@ local function reveal(m: Mimic)
 	HitMarkerService.AddWeakGlow(body, CFrame.new(0, topY + 0.55, 0.3), 1.1, m.model, false)
 	m.bar = makeBar(body)
 	updateBar(m)
+	-- Clean water wake & reveal splash for swimming water mimics
+	if not m.guard then
+		local wake = Instance.new("ParticleEmitter")
+		wake.Name = "WaterWake"
+		WaterLook.Spray(wake)
+		wake.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0.08) })
+		wake.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		wake.Lifetime = NumberRange.new(0.35, 0.6)
+		wake.Speed = NumberRange.new(5, 11)
+		wake.SpreadAngle = Vector2.new(65, 65)
+		wake.Acceleration = Vector3.new(0, -28, 0)
+		wake.EmissionDirection = Enum.NormalId.Top
+		wake.Rate = 10
+		local inWater = body.Position.Y <= Config.RAFT_DECK_Y + 0.2 + BODY_SIZE.Y / 2 - 0.1
+		wake.Enabled = inWater
+		wake.Parent = body
+		if inWater then
+			wake:Emit(20)
+		end
+	end
 	-- Its first attack comes a moment after it shows itself, so players can react.
 	m.nextAttack = os.clock() + Config.MIMIC_ATTACK_COOLDOWN
 end
@@ -355,7 +375,9 @@ local function despawn(m: Mimic)
 		m.loot = nil
 	end
 	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") then
+		if part:IsA("ParticleEmitter") then
+			part.Enabled = false
+		elseif part:IsA("BasePart") then
 			TweenService:Create(part, TweenInfo.new(1.2), {
 				CFrame = part.CFrame - Vector3.new(0, 8, 0),
 				Transparency = 1,
@@ -488,6 +510,10 @@ local function moveToward(m: Mimic, target: Vector3, speed: number, stopAt: numb
 	local cf = CFrame.lookAt(newPos, look) * strikePose(m)
 	m.poseOff = cf.Position - newPos
 	m.model:PivotTo(cf)
+	local wake = body:FindFirstChild("WaterWake")
+	if wake and wake:IsA("ParticleEmitter") then
+		wake.Enabled = m.revealed and y <= Config.RAFT_DECK_Y + 0.2 + BODY_SIZE.Y / 2 - 0.1
+	end
 end
 
 -- The light (shared Light.luau): the campfire's big circle ("SafeRadius") and a small circle round every torch.
@@ -907,6 +933,8 @@ local function raiderBoat(raft: Model, count: number)
 	hull.Material = Enum.Material.WoodPlanks
 	hull.Anchored = true
 	hull.CanCollide = false
+	hull.CanTouch = false
+	hull.CanQuery = false
 	hull.CFrame = CFrame.lookAt(from, edge)
 	hull.Parent = m
 
@@ -921,6 +949,8 @@ local function raiderBoat(raft: Model, count: number)
 		end
 		p.Anchored = false
 		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
 		p.Massless = true
 		p.CFrame = hull.CFrame * off
 		p.Parent = m
@@ -975,7 +1005,7 @@ local function raiderBoat(raft: Model, count: number)
 	splash.SpreadAngle = Vector2.new(50, 50)
 	splash.Acceleration = Vector3.new(0, -40, 0)
 	splash.EmissionDirection = Enum.NormalId.Top
-	splash.Rate = 0
+	splash.Rate = 12
 	splash.Parent = hull
 	for _, part in m:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -991,13 +1021,38 @@ local function raiderBoat(raft: Model, count: number)
 		if not m.Parent or not raft.Parent then
 			return
 		end
+		splash.Rate = 0
 		splash:Emit(60) -- raiders leap ashore
 		for _, p in passengers do
 			p:Destroy()
 		end
+		local tangent = Vector3.new(-dir.Z, 0, dir.X)
+		local overlapParams = OverlapParams.new()
+		overlapParams.FilterType = Enum.RaycastFilterType.Exclude
+		local excl: { Instance } = { folder, m }
+		for _, pl in Players:GetPlayers() do
+			if pl.Character then
+				table.insert(excl, pl.Character)
+			end
+		end
+		overlapParams.FilterDescendantsInstances = excl
 		for i = 1, count do
-			local spawnPos = edge - dir * 1.5 + Vector3.new(math.random(-2, 2), 0, math.random(-2, 2))
-			local spawned = spawnAt(raft, spawnPos, true)
+			local cand = edge + tangent * ((i - (count + 1) / 2) * 3.5) + dir * 1.5
+			for _ = 1, 4 do
+				local checkPos = Vector3.new(cand.X, bodyY(cand), cand.Z)
+				local blocked = false
+				for _, hitPart in workspace:GetPartBoundsInBox(CFrame.new(checkPos), BODY_SIZE * 0.85, overlapParams) do
+					if hitPart.CanCollide then
+						blocked = true
+						break
+					end
+				end
+				if not blocked then
+					break
+				end
+				cand += dir * 3
+			end
+			local spawned = spawnAt(raft, cand, true)
 			if spawned then
 				local rec = mimics[spawned]
 				if rec then

@@ -206,7 +206,9 @@ local function build()
 		local tilt = CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), 0, math.rad(rng:NextNumber(-6, 6)))
 		local yaw = math.atan2(-faceE, faceN) -- arm reaches toward (faceE, faceN), over the road
 		local root = g(e, SEA, n) * CFrame.Angles(0, yaw, 0) * tilt
-		part(m, "LampPole", Vector3.new(0.8, 18, 0.8), root * CFrame.new(0, 3, 0), POLE, Enum.Material.Metal, true)
+		local seabedDrop = (Config.LOOK_WATER_DEPTH or 40) + 10
+		local poleH = 12 + seabedDrop
+		part(m, "LampPole", Vector3.new(0.8, poleH, 0.8), root * CFrame.new(0, 12 - poleH / 2, 0), POLE, Enum.Material.Metal, true)
 		part(m, "LampArm", Vector3.new(0.4, 0.4, 4.4), root * CFrame.new(0, 11.6, -2), POLE, Enum.Material.Metal, false)
 		table.insert(heads, part(m, "LampHead", Vector3.new(1.4, 0.6, 2), root * CFrame.new(0, 11.1, -4), LAMP_OFF, Enum.Material.SmoothPlastic, false))
 		nLamps += 1
@@ -449,7 +451,20 @@ local function build()
 	-- ORGANIC FLOODED COASTAL TOWN (Sunny Bay Harbor quality: textured architecture + real 3D PBR meshes)
 	-- ====================================================================================================
 	local TOWN = (Config :: any).COASTAL_TOWN
-	local FLOOR_Y = SEA - (TOWN and TOWN.SeafloorDepth or 18)
+	local FLOOR_Y = SEA - (Config.LOOK_WATER_DEPTH or 40)
+	local terrainParams = RaycastParams.new()
+	terrainParams.FilterType = Enum.RaycastFilterType.Include
+	terrainParams.FilterDescendantsInstances = { workspace.Terrain }
+	terrainParams.IgnoreWater = true
+
+	local function raycastSolidTerrain(e: number, n: number): RaycastResult?
+		local wp = g(e, SEA + 140, n).Position
+		local hit = workspace:Raycast(wp, Vector3.new(0, -240, 0), terrainParams)
+		if hit and hit.Material ~= Enum.Material.Water then
+			return hit
+		end
+		return nil
+	end
 	local ALGAE = Color3.fromRGB(58, 76, 52)
 	local KELP = Color3.fromRGB(46, 98, 56)
 	local RUST = Color3.fromRGB(128, 72, 46)
@@ -505,7 +520,9 @@ local function build()
 	local function sunkenProp(m: Model, e: number, n: number, kind: string)
 		local yaw = rng:NextNumber(0, math.pi * 2)
 		local tilt = CFrame.Angles(math.rad(rng:NextNumber(-14, 14)), yaw, math.rad(rng:NextNumber(-14, 14)))
-		local cf = g(e, FLOOR_Y, n) * tilt
+		local hit = raycastSolidTerrain(e, n)
+		local propY = if hit then hit.Position.Y else FLOOR_Y
+		local cf = g(e, propY, n) * tilt
 		if kind == "Car" then
 			local carCols = { Color3.fromRGB(126, 58, 54), Color3.fromRGB(58, 86, 114), Color3.fromRGB(142, 126, 78), Color3.fromRGB(84, 96, 86) }
 			local col = carCols[rng:NextInteger(1, #carCols)]
@@ -532,7 +549,7 @@ local function build()
 		-- Swaying seafloor kelp beside the sunken ruin
 		for k = 1, 2 do
 			local kh = rng:NextNumber(5.5, 11.5)
-			part(m, "Kelp", Vector3.new(0.85, kh, 0.3), g(e + rng:NextNumber(-5, 5), FLOOR_Y + kh / 2, n + rng:NextNumber(-5, 5)) * CFrame.Angles(math.rad(rng:NextNumber(-10, 10)), rng:NextNumber(0, math.pi), 0), KELP, Enum.Material.Grass, false)
+			part(m, "Kelp", Vector3.new(0.85, kh, 0.3), g(e + rng:NextNumber(-5, 5), propY + kh / 2, n + rng:NextNumber(-5, 5)) * CFrame.Angles(math.rad(rng:NextNumber(-10, 10)), rng:NextNumber(0, math.pi), 0), KELP, Enum.Material.Grass, false)
 		end
 		nJunk += 1
 	end
@@ -577,9 +594,11 @@ local function build()
 						part(m, "OverpassLine", Vector3.new(1.0, 0.14, stepLen * 0.62), deckCF * CFrame.new(0, 0.96, 0), LINE_YELLOW, Enum.Material.Concrete, false)
 						for _, side in { -1, 1 } do
 							part(m, "Barrier", Vector3.new(1.1, 2.6, stepLen + 0.5), deckCF * CFrame.new(side * (bw / 2 - 0.55), 2.0, 0), CONCRETE, Enum.Material.Concrete, true)
-							-- Wide-spaced cylindrical piers leaving open sailing channel underneath
-							local pierCF = segCF * CFrame.new(side * (bw / 2 - 3.2), overH / 2 - 9, -stepLen / 2) * CFrame.Angles(0, 0, math.rad(90))
-							part(m, "Pier", Vector3.new(overH + 18, 3.8, 3.8), pierCF, CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Cylinder)
+							-- Wide-spaced cylindrical piers extending solidly to the -46 seabed, leaving open sailing channel underneath
+							local seabedDrop = (Config.LOOK_WATER_DEPTH or 40) + 10
+							local pierH = overH + seabedDrop
+							local pierCF = segCF * CFrame.new(side * (bw / 2 - 3.2), overH / 2 - seabedDrop / 2, -stepLen / 2) * CFrame.Angles(0, 0, math.rad(90))
+							part(m, "Pier", Vector3.new(pierH, 3.8, 3.8), pierCF, CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Cylinder)
 							part(m, "PierAlgae", Vector3.new(4.2, 4.0, 4.0), segCF * CFrame.new(side * (bw / 2 - 3.2), 0.2, -stepLen / 2) * CFrame.Angles(0, 0, math.rad(90)), ALGAE, Enum.Material.Grass, false, Enum.PartType.Cylinder)
 						end
 					end
@@ -631,7 +650,9 @@ local function build()
 				local sp = p0 + perp * (bw / 2 + 4)
 				local m = blockAt(sp.X, sp.Y)
 				local root = g(sp.X, SEA, sp.Y) * CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), segYaw, math.rad(rng:NextNumber(-6, 6)))
-				part(m, "SignPole", Vector3.new(0.8, 17, 0.8), root * CFrame.new(0, 2.5, 0), TIMBER, Enum.Material.Wood, false)
+				local seabedDrop = (Config.LOOK_WATER_DEPTH or 40) + 10
+				local signPoleH = 11 + seabedDrop
+				part(m, "SignPole", Vector3.new(0.8, signPoleH, 0.8), root * CFrame.new(0, 11 - signPoleH / 2, 0), TIMBER, Enum.Material.Wood, false)
 				part(m, "SignFrame", Vector3.new(11.6, 2.4, 0.45), root * CFrame.new(0, 9.6, 0), TIMBER, Enum.Material.Wood, false)
 				local b1 = part(m, "SignBlade", Vector3.new(10.8, 1.8, 0.52), root * CFrame.new(0, 9.6, 0), SIGN_GREEN, Enum.Material.WoodPlanks, false)
 				label(b1, blvd.Name)
@@ -683,9 +704,9 @@ local function build()
 		local wallThick = 1.5
 		local doorW, doorH = 9.5, 10.0
 
-		-- Deeply submerged lower walls & foundation extending ALL the way down to the seafloor (SEA - 36)
+		-- Deeply submerged lower walls & foundation extending ALL the way down to the -46 seabed
 		-- so houses are genuinely flooded for 1+ year, never floating on top of the water!
-		local subDepth = 36
+		local subDepth = (Config.LOOK_WATER_DEPTH or 40) + 8
 		local subBody = coastalWall(m, "SubmergedLowerStory", Vector3.new(W0 + 0.8, subDepth, D0 + 0.8), cf * CFrame.new(0, -subDepth / 2 + 1.0, 0), wallCol:Lerp(ALGAE, 0.42), wallMat, wallVariant)
 		local _ = subBody
 		part(m, "FoundationFoot", Vector3.new(W0 + 3.2, 4.0, D0 + 3.2), cf * CFrame.new(0, -subDepth + 1.0, 0), CONCRETE:Lerp(ALGAE, 0.45), Enum.Material.Concrete, true)
@@ -831,8 +852,8 @@ local function build()
 			end
 			placeRealMesh(m, if idx % 2 == 0 then "Dish" else "Tank", cf * CFrame.new(-W0 * 0.26, roofBaseY + 4.4, D0 * 0.2), 1.0, false)
 		end
-		-- Splintered storm-wood & fallen roof scrap resting near the porch / waterline
-		part(m, "SplinterPlank", Vector3.new(7.5, 0.35, 1.4), cf * CFrame.new(W0 * 0.38, floorY + 0.25, -D0 / 2 - 6.0) * CFrame.Angles(0, math.rad(-28), math.rad(5)), TIMBER, Enum.Material.WoodPlanks, false)
+		-- Splintered storm-wood & fallen roof scrap resting on the front porch
+		part(m, "SplinterPlank", Vector3.new(7.5, 0.35, 1.4), cf * CFrame.new(W0 * 0.22, floorY + 0.05, -D0 / 2 - 5.5) * CFrame.Angles(0, math.rad(-28), math.rad(5)), TIMBER, Enum.Material.WoodPlanks, false)
 
 		-- Sunny Bay Harbor-style textured wooden fascia sign with timber border, iron corner bolts & warm lantern
 		local signW = math.min(W0 - 6, 28)
@@ -896,20 +917,6 @@ local function build()
 	if assetsFolder then
 		local dressSeed = G.Seed + 907 + math.floor(town.X) * 7 + math.floor(town.Z) * 13
 		local dressRng = Random.new(dressSeed)
-
-		local terrainParams = RaycastParams.new()
-		terrainParams.FilterType = Enum.RaycastFilterType.Include
-		terrainParams.FilterDescendantsInstances = { workspace.Terrain }
-		terrainParams.IgnoreWater = true
-
-		local function raycastSolidTerrain(e: number, n: number): RaycastResult?
-			local wp = g(e, SEA + 140, n).Position
-			local hit = workspace:Raycast(wp, Vector3.new(0, -240, 0), terrainParams)
-			if hit and hit.Material ~= Enum.Material.Water then
-				return hit
-			end
-			return nil
-		end
 
 		-- Collect raft start spots (strict >= 115 stud keep-out) and coastal house footprints
 		local raftStarts: { Vector2 } = { toLocal(Vector3.new(ox, 0, oz)) }
@@ -1315,10 +1322,10 @@ local function build()
 					continue
 				end
 				local hit = raycastSolidTerrain(pt.X, pt.Y)
-				local targetY = SEA - 1.2
-				if hit and hit.Position.Y >= SEA - 9 and hit.Position.Y <= SEA + 1.2 then
-					targetY = math.min(hit.Position.Y - 0.4, SEA - 0.8)
+				if not hit or hit.Position.Y < SEA - 9 or hit.Position.Y > SEA + 1.2 then
+					continue
 				end
+				local targetY = math.min(hit.Position.Y - 0.4, SEA - 0.8)
 				local yaw = dressRng:NextNumber(0, math.pi * 2)
 				local scale = dressRng:NextNumber(1.15, 1.45)
 				if placeAssetModel(shrimpTpl, pt.X, pt.Y, targetY, yaw, scale, true, nil) then

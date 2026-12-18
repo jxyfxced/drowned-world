@@ -1,8 +1,8 @@
 --!strict
--- Radiation Santa visual model, glow, crystals, attack VFX & hit controls (SantaBossService).
--- Clones ReplicatedStorage.Assets.RadiationSanta (or loads fallback Config.SANTA_BOSS.ModelAssetId), attaches pulsing
--- neon toxic crystals + reactor mist + aura over the server's invisible Body & Weak hitboxes, animates segments per
--- Move, draws flying toxic gift bombs, and hooks melee hits (V / click / HudBus "Swing").
+-- Frostbite Santa visual model, cryo glow, attack VFX, Snow Crab henchmen & hit controls (SantaBossService).
+-- Clones ReplicatedStorage.Assets.RadiationSanta (or loads fallback Config.SANTA_BOSS.ModelAssetId), ensures pure
+-- Frostbite cryo/ice visuals (zero radiation/slime), animates multi-axis limb/weapon/cape motion on walk/turn/windup/
+-- slam/charge/summon, tracks the player dynamically with head/eyes, renders JointRig Snow Crabs, and hooks melee hits.
 
 local InsertService = game:GetService("InsertService")
 local Players = game:GetService("Players")
@@ -16,6 +16,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 local HudBus = require(script.Parent:WaitForChild("HudBus"))
 local ItemPop = require(script.Parent:WaitForChild("ItemPop")) :: any
+local JointRig = require(script.Parent:WaitForChild("JointRig"))
 
 local C = (Config :: any).SANTA_BOSS
 if not C or not C.Enabled then
@@ -76,20 +77,74 @@ task.spawn(function()
 	end
 end)
 
+type PartRec = { inst: BasePart, rel: CFrame, role: string }
+
 type SantaLook = {
 	boss: Model,
 	skin: Model?,
 	skinTry: number,
-	parts: { [string]: { inst: BasePart, rel: CFrame } },
+	isPbr: boolean,
+	hasHeadPart: boolean,
+	parts: { [string]: PartRec },
+	eyes: { BasePart },
+	eyeRels: { CFrame },
 	crystals: { Part },
 	sackGlow: PointLight?,
 	flash: Highlight?,
 	lastHp: number?,
 	hitAt: number,
-	hammer: BasePart?,
+	lastAt: CFrame?,
+	walkPhase: number,
+	speedS: number,
+	turnS: number,
+	lookYaw: number,
+	lookPitch: number,
+	leanX: number,
+	leanZ: number,
+	twistY: number,
+	bobY: number,
+	rArm: Vector3,
+	lArm: Vector3,
+	weapon: Vector3,
+	cape: Vector3,
+	lLegX: number,
+	rLegX: number,
+}
+
+type CrabLook = {
+	model: Model,
+	rig: JointRig.Rig,
+	lastHp: number?,
+	hitAt: number,
+	tinted: boolean,
 }
 
 local looks: { [Model]: SantaLook } = {}
+local crabLooks: { [Model]: CrabLook } = {}
+
+local function roleOfPart(name: string): string
+	local n = string.lower(name)
+	if string.find(n, "right_arm") or string.find(n, "r_arm") or string.find(n, "rightarm") then
+		return "rArm"
+	elseif string.find(n, "left_arm") or string.find(n, "l_arm") or string.find(n, "leftarm") then
+		return "lArm"
+	elseif string.find(n, "hammer") or string.find(n, "weapon") or string.find(n, "candy") then
+		return "weapon"
+	elseif string.find(n, "head") or string.find(n, "hat") or string.find(n, "beard") or string.find(n, "face") then
+		return "head"
+	elseif string.find(n, "cape") or string.find(n, "cloak") or string.find(n, "coat") or string.find(n, "scarf") or string.find(n, "sack") then
+		return "cape"
+	elseif string.find(n, "left_leg") or string.find(n, "l_leg") or string.find(n, "leftleg") then
+		return "lLeg"
+	elseif string.find(n, "right_leg") or string.find(n, "r_leg") or string.find(n, "rightleg") then
+		return "rLeg"
+	end
+	return "body"
+end
+
+local function isGreenish(col: Color3): boolean
+	return col.G > col.R * 1.22 and col.G > col.B * 1.12
+end
 
 local function cloneSkin(rec: SantaLook)
 	if rec.skin or os.clock() < rec.skinTry or not template then
@@ -98,40 +153,94 @@ local function cloneSkin(rec: SantaLook)
 	rec.skinTry = os.clock() + 1
 	local clone = template:Clone()
 	clone.Name = "SantaSkin"
-	local scale = if template:GetAttribute("IsPbrMesh") then (C.PbrScale or 1.15) else (C.Scale or 2.2)
+	local isPbr = template:GetAttribute("IsPbrMesh") == true
+	rec.isPbr = isPbr
+	local scale = if isPbr then (C.PbrScale or 1.15) else (C.Scale or 2.2)
 	clone:ScaleTo(scale)
 	local pcf = clone:GetPivot()
 	local _, sz = clone:GetBoundingBox()
-	-- Record each segmented mesh part relative to bottom center of model
+	-- Record each segmented mesh part relative to bottom center of model & sanitize any green/radiation visuals
 	local minY = math.huge
-	for _, p in clone:GetDescendants() do
-		if p:IsA("BasePart") then
-			p.Anchored = true
-			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
-			p.CastShadow = true
-			local bottom = p.Position.Y - p.Size.Y * 0.5
+	for _, d in clone:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			d.CastShadow = true
+			if isGreenish(d.Color) then
+				d.Color = FROST
+			end
+			local bottom = d.Position.Y - d.Size.Y * 0.5
 			if bottom < minY then
 				minY = bottom
 			end
+		elseif d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
+			if isGreenish(d.Color) then
+				d.Color = FROST
+			end
+		elseif d:IsA("ParticleEmitter") then
+			d.Color = ColorSequence.new(Color3.fromRGB(220, 248, 255), FROST)
 		end
 	end
 	local footBase = CFrame.new(pcf.Position.X, minY, pcf.Position.Z) * pcf.Rotation
+	local hasHead = false
 	for _, p in clone:GetDescendants() do
 		if p:IsA("BasePart") then
-			rec.parts[p.Name] = { inst = p, rel = footBase:ToObjectSpace(p.CFrame) }
+			local role = roleOfPart(p.Name)
+			if role == "head" then
+				hasHead = true
+			end
+			rec.parts[p.Name] = { inst = p, rel = footBase:ToObjectSpace(p.CFrame), role = role }
 		end
 	end
+	rec.hasHeadPart = hasHead
 
-	-- Subtle cold mist light on reactor_sack_geom (no blocky neon crystals)
+	-- Pure Frostbite cryo mist & cold glow on reactor_sack_geom (or primary part)
 	local sack = rec.parts.reactor_sack_geom
-	if sack then
+	local mistHost = if sack then sack.inst else clone.PrimaryPart
+	if mistHost then
 		local glow = Instance.new("PointLight")
 		glow.Color = Color3.fromRGB(145, 225, 255)
-		glow.Range = 20
-		glow.Brightness = 1.4
+		glow.Range = 22
+		glow.Brightness = 1.6
 		glow.Shadows = false
-		glow.Parent = sack.inst
+		glow.Parent = mistHost
 		rec.sackGlow = glow
+
+		local mist = Instance.new("ParticleEmitter")
+		mist.Name = "CryoMist"
+		mist.Color = ColorSequence.new(Color3.fromRGB(225, 248, 255), FROST)
+		mist.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 3.4) })
+		mist.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+		mist.Lifetime = NumberRange.new(0.7, 1.3)
+		mist.Rate = 14
+		mist.Speed = NumberRange.new(1.5, 4)
+		mist.SpreadAngle = Vector2.new(180, 180)
+		mist.Parent = mistHost
+	end
+
+	-- Glowing cryo eyes (follow head part when segmented, or upper-front on PBR)
+	local eyeHost: PartRec? = nil
+	for _, item in rec.parts do
+		if item.role == "head" then
+			eyeHost = item
+			break
+		end
+	end
+	local eyeY = if eyeHost then eyeHost.rel.Position.Y + eyeHost.inst.Size.Y * 0.1 else sz.Y * 0.83
+	local eyeZ = if eyeHost then eyeHost.rel.Position.Z - eyeHost.inst.Size.Z * 0.44 else -sz.Z * 0.32
+	local eyeX = if eyeHost then eyeHost.inst.Size.X * 0.18 else 0.75
+	for _, sx in { -1, 1 } do
+		local eye = Instance.new("Part")
+		eye.Name = "SantaEye"
+		eye.Shape = Enum.PartType.Ball
+		eye.Material = Enum.Material.Neon
+		eye.Color = FROST
+		eye.Size = Vector3.new(0.55, 0.55, 0.55)
+		eye.Anchored = true
+		eye.CanCollide, eye.CanQuery, eye.CanTouch, eye.CastShadow = false, false, false, false
+		eye.Parent = clone
+		table.insert(rec.eyes, eye)
+		table.insert(rec.eyeRels, CFrame.new(sx * eyeX, eyeY, eyeZ))
 	end
 
 	local hl = Instance.new("Highlight")
@@ -210,9 +319,17 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, _boss: any, 
 		elseif a == "GiftThrow" and typeof(extra) == "table" and pos then
 			Audio.Play("BossRoar", pos, 0.6)
 			throwGifts(pos + Vector3.new(0, 7, 0), extra :: { Vector3 })
-		elseif a == "ToxicPop" and pos then
-			Audio.Play("Splash", pos, 0.9)
-			boomFx(pos, FROST, 20)
+		elseif a == "FrostPop" or a == "ToxicPop" then
+			if pos then
+				Audio.Play("Splash", pos, 0.9)
+				boomFx(pos, FROST, 20)
+			end
+		elseif a == "CrabEmerge" and pos then
+			Audio.Play("Splash", pos, 0.7)
+			boomFx(pos, Color3.fromRGB(215, 245, 255), 14)
+		elseif a == "CrabPop" and pos then
+			Audio.Play("Splash", pos, 0.65)
+			boomFx(pos, FROST, 12)
 		elseif a == "Roar" then
 			Audio.Play("BossRoar", pos, 0.95)
 		elseif a == "Blizzard" and pos then
@@ -259,13 +376,50 @@ local function scanBosses()
 				boss = boss,
 				skin = nil,
 				skinTry = 0,
+				isPbr = false,
+				hasHeadPart = false,
 				parts = {},
+				eyes = {},
+				eyeRels = {},
 				crystals = {},
 				sackGlow = nil,
 				flash = nil,
 				lastHp = boss:GetAttribute("Health") :: number?,
 				hitAt = -10,
+				lastAt = nil,
+				walkPhase = 0,
+				speedS = 0,
+				turnS = 0,
+				lookYaw = 0,
+				lookPitch = 0,
+				leanX = 0,
+				leanZ = 0,
+				twistY = 0,
+				bobY = 0,
+				rArm = Vector3.zero,
+				lArm = Vector3.zero,
+				weapon = Vector3.zero,
+				cape = Vector3.zero,
+				lLegX = 0,
+				rLegX = 0,
 			}
+		end
+		for _, child in biome:GetChildren() do
+			if child.Name == "SnowCrab" and child:IsA("Model") and not crabLooks[child] then
+				local rig = JointRig.Build("Crab", 1.35, nil, false)
+				if rig then
+					rig.model.Name = "SnowCrabRig"
+					rig.model.Parent = looksFolder
+					JointRig.SetEyes(rig, FROST, 0.22)
+					crabLooks[child] = {
+						model = child,
+						rig = rig,
+						lastHp = child:GetAttribute("Health") :: number?,
+						hitAt = -10,
+						tinted = false,
+					}
+				end
+			end
 		end
 	end
 	for boss, rec in looks do
@@ -276,13 +430,31 @@ local function scanBosses()
 			looks[boss] = nil
 		end
 	end
+	for crab, rec in crabLooks do
+		if not crab.Parent then
+			rec.rig.model:Destroy()
+			crabLooks[crab] = nil
+		end
+	end
 end
 
-RunService.RenderStepped:Connect(function()
+local function damp(cur: number, goal: number, rate: number, dt: number): number
+	return cur + (goal - cur) * (1 - math.exp(-rate * dt))
+end
+
+local function dampV3(cur: Vector3, goal: Vector3, rate: number, dt: number): Vector3
+	return cur:Lerp(goal, 1 - math.exp(-rate * dt))
+end
+
+RunService.RenderStepped:Connect(function(rawDt: number)
 	scanBosses()
+	local dt = math.clamp(rawDt, 0.001, 0.1)
 	local t = os.clock()
 	local cam = workspace.CurrentCamera
 	local camPos = if cam then cam.CFrame.Position else Vector3.zero
+	local ch = player.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local playerPos = if hrp and hrp:IsA("BasePart") then hrp.Position else camPos
 
 	for boss, rec in looks do
 		cloneSkin(rec)
@@ -295,6 +467,7 @@ RunService.RenderStepped:Connect(function()
 		local near = typeof(at) == "CFrame" and (at.Position - camPos).Magnitude <= 520
 		skin.Parent = if near and not hideOrigin then looksFolder else nil
 		if not near or hideOrigin or typeof(at) ~= "CFrame" then
+			rec.lastAt = nil
 			continue
 		end
 
@@ -304,9 +477,11 @@ RunService.RenderStepped:Connect(function()
 		end
 		rec.lastHp = hp
 
+		local hitAge = t - rec.hitAt
 		if rec.flash then
-			rec.flash.Enabled = (t - rec.hitAt) < 0.14
+			rec.flash.Enabled = hitAge < 0.14
 		end
+		local hk = if hitAge >= 0 and hitAge < 0.32 then math.sin((1 - hitAge / 0.32) * math.pi) else 0
 
 		local state = tostring(boss:GetAttribute("State") or "Idle")
 		local move = tostring(boss:GetAttribute("Move") or "Idle")
@@ -321,43 +496,227 @@ RunService.RenderStepped:Connect(function()
 			cr.Color = if weakOpen then Color3.fromRGB(175, 240, 255) elseif angry then ANGRY else FROST
 		end
 
-		-- Procedural per-segment pose
-		local leanX, twistY, breathY = 0, 0, math.sin(t * 2.4) * 0.16
-		local rArmRot, lArmRot = CFrame.identity, CFrame.identity
-		if state == "Won" then
-			leanX = -0.35
-			breathY = -1.8 + math.sin(t * 1.5) * 0.08
-		elseif move == "SlamTell" then
-			leanX = 0.18
-			rArmRot = CFrame.Angles(math.rad(68), 0, 0)
-		elseif move == "Slam" then
-			leanX = -0.32
-			rArmRot = CFrame.Angles(math.rad(-75), 0, 0)
-		elseif move == "SpinTell" then
-			rArmRot = CFrame.Angles(0, 0, math.rad(-45))
-			lArmRot = CFrame.Angles(0, 0, math.rad(45))
-		elseif move == "Spin" then
-			twistY = t * 14
-			rArmRot = CFrame.Angles(math.rad(-25), 0, math.rad(-60))
-		elseif move == "Weak" then
-			leanX = -0.45 -- bends forward so glowing Reactor Sack points right at attackers!
-			breathY = -0.4 + math.sin(t * 7) * 0.15
-		elseif move == "GiftTell" then
-			lArmRot = CFrame.Angles(math.rad(48), 0, 0)
+		-- Compute movement speed & turn rate from At delta
+		local instSpeed, instTurn = 0, 0
+		if rec.lastAt then
+			local dp = at.Position - rec.lastAt.Position
+			instSpeed = Vector3.new(dp.X, 0, dp.Z).Magnitude / dt
+			local _, yNow, _ = at:ToEulerAnglesYXZ()
+			local _, yPrev, _ = rec.lastAt:ToEulerAnglesYXZ()
+			local dy = ((yNow - yPrev + math.pi) % (2 * math.pi)) - math.pi
+			instTurn = dy / dt
+		end
+		rec.lastAt = at
+		rec.speedS = damp(rec.speedS, math.min(instSpeed, 48), 10, dt)
+		rec.turnS = damp(rec.turnS, math.clamp(instTurn, -6, 6), 10, dt)
+		local moveFrac = math.clamp(rec.speedS / 16, 0, 1.5)
+		rec.walkPhase = (rec.walkPhase + dt * (2.2 + rec.speedS * 0.42)) % (math.pi * 2)
+
+		-- Dynamic head/eye tracking toward player
+		local relP = at:PointToObjectSpace(playerPos)
+		local wantYaw, wantPitch = 0, 0
+		if state ~= "Won" and relP.Magnitude < 180 and move ~= "Spin" then
+			wantYaw = math.clamp(math.atan2(-relP.X, -relP.Z), -math.rad(55), math.rad(55))
+			local flatD = math.max(1, math.sqrt(relP.X * relP.X + relP.Z * relP.Z))
+			wantPitch = math.clamp(math.atan2(relP.Y - 12, flatD), -math.rad(22), math.rad(22))
+		end
+		rec.lookYaw = damp(rec.lookYaw, wantYaw, 8, dt)
+		rec.lookPitch = damp(rec.lookPitch, wantPitch, 8, dt)
+
+		local eyeCol = if weakOpen then Color3.fromRGB(190, 248, 255) elseif angry then ANGRY else FROST
+		for _, eye in rec.eyes do
+			eye.Color = eyeCol
+			eye.Transparency = if state == "Won" then 1 else 0
 		end
 
-		local rootCF = at * CFrame.new(0, breathY, 0) * CFrame.Angles(leanX, twistY, 0)
+		-- Multi-axis procedural goals (walk, turn, windup, slam, charge, summon, spin, weak, hit)
+		local ph = rec.walkPhase
+		local walkSway = math.sin(ph) * moveFrac
+		local walkBounce = math.abs(math.sin(ph)) * moveFrac
+		local turnBank = math.clamp(rec.turnS * 0.08, -0.24, 0.24)
+
+		local gLeanX = -0.05 * moveFrac + math.sin(t * 2.1) * 0.025
+		local gLeanZ = turnBank + walkSway * 0.055
+		local gTwistY = walkSway * 0.08 + (if not rec.hasHeadPart then rec.lookYaw * 0.22 else 0)
+		local gBobY = math.sin(t * 2.4) * 0.16 + walkBounce * 0.55
+
+		local gRArm = Vector3.new(-walkSway * 26, walkSway * 8, -4 - walkBounce * 5)
+		local gLArm = Vector3.new(walkSway * 26, -walkSway * 8, 4 + walkBounce * 5)
+		local gWeapon = Vector3.new(-walkSway * 12, 0, -walkSway * 8)
+		local gCape = Vector3.new(10 * moveFrac + walkBounce * 8, -rec.turnS * 12 + walkSway * 9, math.sin(t * 2.7) * 4)
+		local gLLeg = -walkSway * 30
+		local gRLeg = walkSway * 30
+		local rate = 12
+
+		if state == "Won" then
+			gLeanX = -0.42
+			gBobY = -1.9 + math.sin(t * 1.5) * 0.08
+			gRArm = Vector3.new(-28, -10, -18)
+			gLArm = Vector3.new(-28, 10, 18)
+			gWeapon = Vector3.new(-20, 0, -15)
+			gCape = Vector3.new(18, 0, 0)
+		elseif move == "SlamTell" then
+			gLeanX = 0.24
+			gTwistY = -0.25
+			gRArm = Vector3.new(78 + math.sin(t * 32) * 5, 14, -18)
+			gLArm = Vector3.new(-18, -12, 22)
+			gWeapon = Vector3.new(24, 0, -10)
+			gCape = Vector3.new(26, 12, math.sin(t * 24) * 5)
+		elseif move == "Slam" then
+			rate = 24
+			gLeanX = -0.38
+			gTwistY = 0.22
+			gRArm = Vector3.new(-82, -12, 10)
+			gWeapon = Vector3.new(-32, 0, 12)
+			gCape = Vector3.new(-22, -10, 0)
+		elseif move == "ChargeTell" then
+			gLeanX = -0.26
+			gBobY = -0.35
+			gRArm = Vector3.new(-32, 8, -22)
+			gLArm = Vector3.new(35, -10, 18)
+			gWeapon = Vector3.new(-18, 0, -12)
+			gCape = Vector3.new(22, 0, math.sin(t * 28) * 6)
+		elseif move == "Charge" then
+			rate = 18
+			gLeanX = -0.32
+			gBobY = walkBounce * 0.75
+			gRArm = Vector3.new(-42, 0, -24)
+			gLArm = Vector3.new(45 + walkSway * 22, 0, 16)
+			gWeapon = Vector3.new(-26, 0, -14)
+			gCape = Vector3.new(38, walkSway * 14, 0)
+		elseif move == "SummonTell" then
+			gLeanX = 0.22
+			gRArm = Vector3.new(115 + math.sin(t * 28) * 4, 0, -20)
+			gLArm = Vector3.new(115 + math.sin(t * 28 + 1) * 4, 0, 20)
+			gWeapon = Vector3.new(18, 0, 0)
+			gCape = Vector3.new(24, 0, math.sin(t * 22) * 6)
+		elseif move == "Summon" then
+			rate = 20
+			gLeanX = -0.28
+			gRArm = Vector3.new(-45, 0, -15)
+			gLArm = Vector3.new(-45, 0, 15)
+			gCape = Vector3.new(-16, 0, 0)
+		elseif move == "SpinTell" then
+			gRArm = Vector3.new(12, 0, -52)
+			gLArm = Vector3.new(12, 0, 52)
+			gCape = Vector3.new(18, 0, 0)
+		elseif move == "Spin" then
+			rate = 20
+			gTwistY = (t * 14) % (math.pi * 2)
+			gRArm = Vector3.new(-25, 0, -68)
+			gLArm = Vector3.new(-25, 0, 68)
+			gWeapon = Vector3.new(-15, 0, -20)
+			gCape = Vector3.new(42, -28, 12)
+		elseif move == "Weak" then
+			gLeanX = -0.45
+			gBobY = -0.4 + math.sin(t * 7) * 0.15
+			gRArm = Vector3.new(-22, 0, -10)
+			gLArm = Vector3.new(-22, 0, 10)
+			gWeapon = Vector3.new(-18, 0, 0)
+			gCape = Vector3.new(-12, 0, 0)
+		elseif move == "GiftTell" then
+			gTwistY = -0.18
+			gLArm = Vector3.new(58, -14, 18)
+			gCape = Vector3.new(14, 8, 0)
+		elseif move == "GiftBoom" then
+			rate = 20
+			gTwistY = 0.22
+			gLArm = Vector3.new(-48, 18, 10)
+		end
+
+		if hk > 0 then
+			gLeanX += 0.18 * hk
+			gLeanZ += math.sin(t * 36) * 0.12 * hk
+			gRArm += Vector3.new(16 * hk, 0, -18 * hk)
+			gLArm += Vector3.new(16 * hk, 0, 18 * hk)
+			gCape += Vector3.new(22 * hk, 0, 0)
+		end
+
+		rec.leanX = damp(rec.leanX, gLeanX, rate, dt)
+		rec.leanZ = damp(rec.leanZ, gLeanZ, rate, dt)
+		if move == "Spin" then
+			rec.twistY = gTwistY
+		else
+			rec.twistY = damp(rec.twistY, gTwistY, rate, dt)
+		end
+		rec.bobY = damp(rec.bobY, gBobY, rate, dt)
+		rec.rArm = dampV3(rec.rArm, gRArm, rate, dt)
+		rec.lArm = dampV3(rec.lArm, gLArm, rate, dt)
+		rec.weapon = dampV3(rec.weapon, gWeapon, rate, dt)
+		rec.cape = dampV3(rec.cape, gCape, rate * 0.75, dt)
+		rec.lLegX = damp(rec.lLegX, gLLeg, rate, dt)
+		rec.rLegX = damp(rec.rLegX, gRLeg, rate, dt)
+
+		local rArmRot = CFrame.Angles(math.rad(rec.rArm.X), math.rad(rec.rArm.Y), math.rad(rec.rArm.Z))
+		local lArmRot = CFrame.Angles(math.rad(rec.lArm.X), math.rad(rec.lArm.Y), math.rad(rec.lArm.Z))
+		local weaponRot = rArmRot * CFrame.Angles(math.rad(rec.weapon.X), math.rad(rec.weapon.Y), math.rad(rec.weapon.Z))
+		local capeRot = CFrame.Angles(math.rad(rec.cape.X), math.rad(rec.cape.Y), math.rad(rec.cape.Z))
+		local headRot = CFrame.Angles(rec.lookPitch, rec.lookYaw, -rec.lookYaw * 0.18)
+
+		local rootCF = at * CFrame.new(0, rec.bobY, 0) * CFrame.Angles(rec.leanX, rec.twistY, rec.leanZ)
 		local listP, listCF = {}, {}
-		for name, item in rec.parts do
+		for _, item in rec.parts do
 			local cf = rootCF * item.rel
-			if name == "right_arm_geom" or name == "candy_hammer_geom" then
+			if item.role == "rArm" then
 				cf = rootCF * item.rel * rArmRot
-			elseif name == "left_arm_geom" then
+			elseif item.role == "weapon" then
+				cf = rootCF * item.rel * weaponRot
+			elseif item.role == "lArm" then
 				cf = rootCF * item.rel * lArmRot
+			elseif item.role == "head" then
+				cf = rootCF * item.rel * headRot
+			elseif item.role == "cape" then
+				cf = rootCF * item.rel * capeRot
+			elseif item.role == "lLeg" then
+				cf = rootCF * item.rel * CFrame.Angles(math.rad(rec.lLegX), 0, 0)
+			elseif item.role == "rLeg" then
+				cf = rootCF * item.rel * CFrame.Angles(math.rad(rec.rLegX), 0, 0)
 			end
 			table.insert(listP, item.inst)
 			table.insert(listCF, cf)
 		end
+		for i, eye in rec.eyes do
+			local eyeBase = if rec.hasHeadPart then rootCF * headRot else rootCF
+			table.insert(listP, eye)
+			table.insert(listCF, eyeBase * rec.eyeRels[i])
+		end
 		workspace:BulkMoveTo(listP, listCF)
+	end
+
+	-- Snow Crab henchmen via JointRig
+	for crab, rec in crabLooks do
+		local at = crab:GetAttribute("At")
+		local near = typeof(at) == "CFrame" and (at.Position - camPos).Magnitude <= 320
+		rec.rig.model.Parent = if near then looksFolder else nil
+		if not near or typeof(at) ~= "CFrame" then
+			continue
+		end
+		if not rec.tinted then
+			rec.tinted = true
+			for _, j in rec.rig.joints do
+				if j.mesh then
+					j.mesh.VertexColor = Vector3.new(0.75, 0.95, 1.18)
+				end
+			end
+		end
+		local hp = crab:GetAttribute("Health") :: number?
+		if typeof(hp) == "number" and typeof(rec.lastHp) == "number" and hp < rec.lastHp then
+			rec.hitAt = t
+		end
+		rec.lastHp = hp
+
+		local cState = tostring(crab:GetAttribute("State") or "Chase")
+		local spd = tonumber(crab:GetAttribute("Speed")) or 0
+		local rel = at:PointToObjectSpace(playerPos)
+		local yawDeg = if rel.Magnitude < 90 then math.deg(math.atan2(-rel.X, -rel.Z)) else nil
+		local rigState = if cState == "Emerge" then "Evolve" else cState
+		JointRig.Pose(rec.rig, at * CFrame.new(0, 1.1, 0), rigState, t, dt, {
+			speed = spd,
+			hitAt = crab:GetAttribute("HitAt") :: number? or rec.hitAt,
+			attackAt = crab:GetAttribute("AttackAt") :: number?,
+			stateAt = crab:GetAttribute("StateAt") :: number?,
+			lookYaw = yawDeg,
+		})
+		workspace:BulkMoveTo(rec.rig.parts, rec.rig.cframes)
 	end
 end)

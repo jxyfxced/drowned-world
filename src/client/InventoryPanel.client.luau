@@ -64,11 +64,18 @@ title.TextColor3 = UiTheme.SOFT
 title.Text = "Inventory (G)"
 title.Parent = panel
 
-local list = Instance.new("Frame")
+local list = Instance.new("ScrollingFrame")
 list.Name = "List"
 list.Position = UDim2.fromOffset(16, 54)
 list.Size = UDim2.new(1, -32, 1, -62)
 list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.CanvasSize = UDim2.fromOffset(0, 0)
+list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+list.ScrollBarThickness = 0
+list.ScrollBarImageColor3 = UiTheme.SOFT
+list.ScrollingEnabled = false
+list.ClipsDescendants = true
 list.Parent = panel
 
 local empty = Instance.new("TextLabel")
@@ -238,6 +245,7 @@ local DROP_ICON = if DROP_LOOSE then "⬇" else "🗑"
 throw.Text = DROP_ICON
 local picked: string? = nil
 local armed = false
+local dropArmToken = 0
 use.Activated:Connect(function()
 	local k = if picked then ItemInfo.UseKind(picked) else nil
 	if k == "throw" then
@@ -300,15 +308,23 @@ throw.Activated:Connect(function()
 	end
 	if not armed and not DROP_LOOSE then -- first tap arms it, second tap throws the stack away (a drop needs no second tap)
 		armed = true
+		dropArmToken += 1
+		local mine = dropArmToken
 		throw.Text = "?"
 		throw.BackgroundColor3 = Color3.fromRGB(170, 50, 50)
 		task.delay(2, function()
-			armed = false
-			throw.Text = DROP_ICON
-			throw.BackgroundColor3 = Color3.fromRGB(90, 40, 40)
+			if dropArmToken == mine and armed then
+				armed = false
+				throw.Text = DROP_ICON
+				throw.BackgroundColor3 = Color3.fromRGB(90, 40, 40)
+			end
 		end)
 		return
 	end
+	armed = false
+	dropArmToken += 1
+	throw.Text = DROP_ICON
+	throw.BackgroundColor3 = Color3.fromRGB(90, 40, 40)
 	bagRequest:FireServer("Drop", picked)
 	pcall(function()
 		(require(script.Parent:WaitForChild("Audio")) :: any).Play("UiDelete")
@@ -319,10 +335,10 @@ end)
 local rows: { GuiObject } = {}
 local function refresh()
 	local used = player:GetAttribute("BagUsed")
-	local slots = player:GetAttribute("BagSlots")
-	title.Text = if typeof(used) == "number" and typeof(slots) == "number"
-		then `{used} of {slots} slots used`
-		else ""
+	local bagSlotsAttr = player:GetAttribute("BagSlots")
+	local usedCount = if typeof(used) == "number" then used else 0
+	local slots = if typeof(bagSlotsAttr) == "number" then bagSlotsAttr else Config.BAG_SLOTS
+	title.Text = `{usedCount} of {slots} slots used`
 	local items = {}
 	for attribute, value in player:GetAttributes() do
 		local name = attribute:sub(6)
@@ -343,10 +359,13 @@ local function refresh()
 		row:Destroy()
 	end
 	table.clear(rows)
-	local slots = if typeof(player:GetAttribute("BagSlots")) == "number" then player:GetAttribute("BagSlots") :: number else 0
-	local total = math.clamp(math.max(slots, #items), COLS * 2, COLS * MAX_ROWS)
-	local rowsUsed = math.ceil(total / COLS)
-	panel.Size = UDim2.fromOffset(GRID_W + 40, 70 + rowsUsed * (CELL + GAP) + 52) -- fits the squares
+	local total = math.max(slots, #items, COLS * 2)
+	local totalRows = math.ceil(total / COLS)
+	local visibleRows = math.clamp(totalRows, 2, MAX_ROWS)
+	list.Size = UDim2.new(0, GRID_W, 0, visibleRows * (CELL + GAP))
+	list.ScrollingEnabled = totalRows > MAX_ROWS
+	list.ScrollBarThickness = if list.ScrollingEnabled then 4 else 0
+	panel.Size = UDim2.fromOffset(GRID_W + 40, 70 + visibleRows * (CELL + GAP) + 52) -- fits the squares
 	local stillThere = false
 	for i = 1, total do
 		local item = items[i]
@@ -396,6 +415,7 @@ local function refresh()
 			name.TextScaled = true
 			name.Text = ItemInfo.Short(item.name) -- the word only: the picture is right above it
 			name.TextWrapped = false -- one line, shrunk to fit (a wrapped name was cut: "Spanish", "Big Sal's")
+			name.TextTruncate = Enum.TextTruncate.AtEnd
 			name.ZIndex = 3
 			name.Parent = cell
 			UiTheme.Text(name)
@@ -454,6 +474,10 @@ local function refresh()
 	end
 	if not stillThere then
 		picked = nil
+	end
+	if not armed then
+		throw.Text = DROP_ICON
+		throw.BackgroundColor3 = Color3.fromRGB(90, 40, 40)
 	end
 	if picked then
 		local pack = packs[picked]
@@ -537,6 +561,8 @@ refresh()
 
 local function toggle()
 	gui.Enabled = not gui.Enabled
+	armed = false
+	dropArmToken += 1
 	if gui.Enabled then
 		refresh()
 	end

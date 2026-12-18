@@ -168,11 +168,13 @@ local function buildAvailableMap(): { [string]: Entry }
 		end
 	end
 	table.sort(itemAttrs)
-	-- Only show placeable raft/station build pieces on the hotbar; keep materials (Plank, Scrap, etc.) and boats (JetSki) in the bag.
+	-- Only show placeable raft/station build pieces on the hotbar; keep materials (Plank, Scrap, etc.) and boats (JetSki, Dinghy, Airboat, SalvageSub) in the bag.
 	local buildCats = (Config :: any).BUILD_CATEGORIES or {}
+	local boats = (Config :: any).BOATS or {}
+	local craftKind = (Config :: any).CRAFT_KIND or {}
 	for _, itemName in itemAttrs do
 		local stack = PIECE_BY_ITEM[itemName]
-		if stack and buildCats[stack.Piece] ~= "Boats" then
+		if stack and not boats[itemName] and craftKind[itemName] ~= "Boats" and buildCats[stack.Piece] ~= "Boats" then
 			local id = `Piece:{stack.Piece}`
 			map[id] = {
 				Id = id,
@@ -269,10 +271,10 @@ type RenderedSlot = {
 }
 local rendered: { RenderedSlot } = {}
 
-local function slotSizePx(): number
+local function slotSizePx(slotCount: number): number
 	local cam = workspace.CurrentCamera
 	local vw = if cam then cam.ViewportSize.X else 1280
-	local count = math.max(1, #rendered)
+	local count = math.max(1, slotCount)
 	local maxW = vw - 24
 	local fit = math.floor((maxW - (count - 1) * GAP) / count)
 	return math.clamp(fit, 42, BASE_SLOT)
@@ -330,15 +332,15 @@ local function rebuildBar()
 	end
 	customOrder = nextOrder
 
-	local slotPx = math.clamp(
-		math.floor(((if workspace.CurrentCamera then workspace.CurrentCamera.ViewportSize.X else 1280) - 24 - (#customOrder - 1) * GAP) / math.max(1, #customOrder)),
-		42,
-		BASE_SLOT
-	)
+	local slotPx = slotSizePx(#customOrder)
 	bar.Size = UDim2.fromOffset(#customOrder * slotPx + math.max(0, #customOrder - 1) * GAP, slotPx + 10)
 
 	local keyCursor = 0
 	local current = HudBus.GetState("Tool")
+	if typeof(current) == "string" and not avail[current] then
+		current = if avail.Hook then "Hook" else nil
+		HudBus.SetState("Tool", current)
+	end
 	for idx, id in customOrder do
 		local entry = avail[id]
 		local keyCode: Enum.KeyCode? = nil
@@ -375,15 +377,16 @@ local function rebuildBar()
 		label.Name = "Word"
 		label.BackgroundTransparency = 1
 		label.AnchorPoint = Vector2.new(0, 1)
-		label.Position = UDim2.new(0, 0, 1, -2)
 		label.Size = UDim2.new(1, -4, 0, 15)
 		label.Position = UDim2.new(0, 2, 1, -2)
 		label.Text = entry.Label
+		label.TextTruncate = Enum.TextTruncate.AtEnd
 		label.Parent = button
 		UiTheme.Word(label, 14)
 		label.TextScaled = true
 		local cap = Instance.new("UITextSizeConstraint")
 		cap.MaxTextSize = 14
+		cap.MinTextSize = 8
 		cap.Parent = label
 
 		if keyCode then
@@ -396,8 +399,10 @@ local function rebuildBar()
 			countLbl.BackgroundTransparency = 1
 			countLbl.AnchorPoint = Vector2.new(1, 0)
 			countLbl.Position = UDim2.new(1, -4, 0, 2)
-			countLbl.Size = UDim2.fromOffset(32, 14)
+			countLbl.Size = UDim2.fromOffset(0, 14)
+			countLbl.AutomaticSize = Enum.AutomaticSize.X
 			countLbl.TextXAlignment = Enum.TextXAlignment.Right
+			countLbl.ZIndex = 3
 			if entry.CountAttr == "SackCount" then
 				local n = player:GetAttribute("SackCount")
 				countLbl.Text = `{if typeof(n) == "number" then n else 0}/{(player:GetAttribute("SackMax") :: number?) or Config.SACK_SIZE}`
@@ -406,7 +411,7 @@ local function rebuildBar()
 				countLbl.Text = `×{if typeof(n) == "number" then n else 0}`
 			end
 			countLbl.Parent = button
-			UiTheme.Text(countLbl, 13)
+			UiTheme.Text(countLbl, if slotPx < 50 then 11 else 13)
 			countLbl.TextColor3 = GOLD
 		end
 
@@ -537,29 +542,54 @@ player.AttributeChanged:Connect(function(attribute)
 		updateVisibility()
 		return
 	end
-	if attribute == "Weapon" or attribute == "HandFood" or attribute == "HandFoodCount" or attribute == "SackCount" or attribute == "SackMax" then
+	if attribute == "HandFoodCount" then
+		if HudBus.GetState("Tool") == "Food" and ((player:GetAttribute("HandFoodCount") :: number?) or 0) < 1 then
+			HudBus.SetState("Tool", "Hook")
+		end
+		scheduleRebuild()
+		return
+	end
+	if attribute == "Weapon" or attribute == "HandFood" or attribute == "SackCount" or attribute == "SackMax" then
 		scheduleRebuild()
 		return
 	end
 	if attribute:sub(1, 5) == "Item_" then
+		local itemName = attribute:sub(6)
+		local count = (player:GetAttribute(attribute) :: number?) or 0
 		local tool = HudBus.GetState("Tool")
-		if typeof(tool) == "string" then
-			if tool == "Item:" .. attribute:sub(6) and ((player:GetAttribute(attribute) :: number?) or 0) < 1 then
+		if typeof(tool) == "string" and count < 1 then
+			if (tool == "Rod" and itemName == "FishingRod") or (tool == "Axe" and itemName == "Axe") then
+				HudBus.SetState("Tool", "Hook")
+			elseif tool == "Gun" and #ownedGuns() == 0 then
+				HudBus.SetState("Tool", "Hook")
+			elseif tool == "Item:" .. itemName then
 				HudBus.SetState("Tool", "Hook")
 			elseif tool:sub(1, 6) == "Piece:" then
-				local st = PIECE_BY_ITEM[attribute:sub(6)]
-				if st and tool == `Piece:{st.Piece}` and ((player:GetAttribute(attribute) :: number?) or 0) < 1 then
+				local st = PIECE_BY_ITEM[itemName]
+				if st and tool == `Piece:{st.Piece}` then
 					HudBus.SetState("Tool", "Hook")
 				end
 			end
+		end
+		if tool == "Gun" and HudBus.GetState("Gun") == itemName and count < 1 and #ownedGuns() > 0 then
+			HudBus.SetState("Gun", pickGun())
 		end
 		scheduleRebuild()
 	end
 end)
 
-if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(scheduleRebuild)
+local camViewportConn: RBXScriptConnection? = nil
+local function watchCamera()
+	if camViewportConn then
+		camViewportConn:Disconnect()
+		camViewportConn = nil
+	end
+	if workspace.CurrentCamera then
+		camViewportConn = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(scheduleRebuild)
+	end
 end
+watchCamera()
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 
 -- Start with Net selected (or Hand); hidden while in Lobby
 HudBus.SetState("Tool", "Hook")

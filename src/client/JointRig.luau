@@ -41,7 +41,7 @@ local CB = Config.BOSS_RIGS
 
 type Joint = {
 	part: BasePart,
-	mesh: SpecialMesh,
+	mesh: SpecialMesh?,
 	role: string, -- body | head | jaw | leg | arm | claw | crablegs | tail | stalk | lure | fin | rim | hatch | dome
 	side: number, -- -1 left, 1 right, 0 middle
 	front: boolean, -- a front leg (Quad)
@@ -318,13 +318,15 @@ function JointRig.Build(key: string, scale: number, stretch: Vector3?, boss: boo
 		p.Massless = true
 		p.Size = piece.Size * st * scale
 		p.Transparency = if skinOnly0 then 1 else 0
+		local mesh: SpecialMesh? = nil
 		if not skinOnly0 then
-			local mesh = Instance.new("SpecialMesh")
-			mesh.MeshType = Enum.MeshType.FileMesh
-			mesh.MeshId = piece.Mesh
-			mesh.TextureId = piece.Tex
-			mesh.Scale = st * scale -- wanted size / piece Size (the mesh's own size is the piece Size)
-			mesh.Parent = p
+			local m = Instance.new("SpecialMesh")
+			m.MeshType = Enum.MeshType.FileMesh
+			m.MeshId = piece.Mesh
+			m.TextureId = piece.Tex
+			m.Scale = st * scale -- wanted size / piece Size (the mesh's own size is the piece Size)
+			m.Parent = p
+			mesh = m
 		end
 		p.Parent = model
 		local phase = 0
@@ -570,6 +572,7 @@ local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, h
 		local look = p.lookYaw
 		if look and abs(look) < 120 then -- you are close: it watches you (and tilts its head now and then)
 			g.hy = clamp(look, -55, 55)
+			g.hr = -clamp(look * 0.12, -8, 8)
 			g.hp = 6 + sin(ts * 0.4) * 3
 		else
 			g.hy = sin(ts * 0.55) * 22 + sin(ts * 1.3) * 8
@@ -582,6 +585,10 @@ local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, h
 		f.hp += sin(t * 18) * 3
 		f.hr += sin(ts * 1.1) * 6 -- (the server already sways the whole body side to side while it sniffs)
 	elseif alert then
+		if p.lookYaw then
+			g.hy = clamp(p.lookYaw, -45, 45)
+			g.hr = -clamp(p.lookYaw * 0.15, -10, 10)
+		end
 		g.hp = -6 -- head down, eyes on you
 		g.tp = 20
 	end
@@ -634,12 +641,15 @@ local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, h
 		rt.ja = 30
 		rt.hp = 22
 	end
-	-- hit: jerk back and squash
+	-- hit: jerk back and squash with multi-axis secondary wobble
 	if hk > 0 then
 		f.bz += 0.25 * hk
 		f.by -= 0.06 * hk
 		f.bp += 12 * hk
+		f.br += sin(t * 28) * 6 * hk
 		f.hp += 18 * hk
+		f.hr += sin(t * 32) * 10 * hk
+		f.legSit += 18 * hk
 	end
 	if state == "Evolve" then
 		f.br += sin(t * 35) * 6
@@ -720,6 +730,9 @@ local function gatorPose(rig: Rig, state: string, t: number, p: Params, hk: numb
 		local w = ts * PI * 2 / Config.GATOR_LOOK.SwimWiggleSeconds
 		f.ty += sin(w) * 38
 		f.hy -= sin(w) * 6 -- the head stays on target while the tail pushes
+		if p.lookYaw then
+			g.hy = clamp(p.lookYaw, -40, 40)
+		end
 		f.legSit += sin(w) * 8
 		g.hp = 4
 	elseif state == "Lunge" then
@@ -747,7 +760,11 @@ local function gatorPose(rig: Rig, state: string, t: number, p: Params, hk: numb
 		f.ty += sin(t * 3) * 10
 	else -- floating like a log: only eyes and back showing, a slow lazy tail sway
 		f.ty += sin(ts * PI * 2 / C.GatorFloatSeconds) * 12
-		f.hy += sin(ts * 0.3) * 6
+		if p.lookYaw and not habit then
+			g.hy = clamp(p.lookYaw, -40, 40)
+		else
+			f.hy += sin(ts * 0.3) * 6
+		end
 		f.ja += (sin(ts * 0.7) * 0.5 + 0.5) * 3 -- the mouth never quite shut
 		if habit then
 			local e = hold(hp)
@@ -776,6 +793,8 @@ local function crab(rig: Rig, state: string, t: number, p: Params, ak: number, h
 	g.amp = moveFrac * 24
 	if moveFrac > 0.15 and state ~= "Tell" and ak <= 0 and not rig.boss then
 		g.byaw = 70 * rig.walkSide * smooth((moveFrac - 0.15) / 0.3)
+	elseif state == "Idle" and p.lookYaw and abs(p.lookYaw) < 120 and not rig.boss then
+		g.byaw = clamp(p.lookYaw * 0.45, -28, 28)
 	end
 	f.br += sin(rig.phase * 2) * 3 * moveFrac
 	f.by += abs(sin(rig.phase * 2)) * 0.025 * moveFrac
@@ -806,11 +825,14 @@ local function crab(rig: Rig, state: string, t: number, p: Params, ak: number, h
 		f.bp -= 10 * ak
 		rt.clawL, rt.clawR, rt.byaw = 25, 25, 20
 	end
-	if hk > 0 then -- the shell flinches, claws pulled in
+	if hk > 0 then -- the shell flinches, claws pulled in and legs rattle
 		f.by -= 0.1 * hk
 		f.bz += 0.15 * hk
+		f.clawL += 14 * hk
+		f.clawR += 14 * hk
 		f.clawLo -= 20 * hk
 		f.clawRo -= 20 * hk
+		f.legSit += 16 * hk
 		f.br += sin(t * 40) * 5 * hk
 	end
 	if state == "Evolve" then
@@ -860,7 +882,15 @@ local function biped(rig: Rig, state: string, t: number, p: Params, ak: number, 
 	f.armR -= sin(ts * 0.9) * 4
 	g.armLo, g.armRo = 8, 8
 	if state == "Idle" then
-		g.hy = sin(ts * 0.45) * 15
+		local look = p.lookYaw
+		if look and abs(look) < 120 then
+			g.hy = clamp(look, -50, 50)
+			g.hr = -clamp(look * 0.14, -10, 10)
+		else
+			g.hy = sin(ts * 0.45) * 15
+		end
+	elseif (alert or state == "Tell") and p.lookYaw then
+		g.hy = clamp(p.lookYaw, -45, 45)
 	end
 	-- walk: legs, arms against legs, a waddle
 	g.amp = moveFrac * (if brute then 24 else 30)
@@ -911,13 +941,16 @@ local function biped(rig: Rig, state: string, t: number, p: Params, ak: number, 
 			rt.armR, rt.armRo, rt.legSit = 28, 28, 20
 		end
 	end
-	if hk > 0 then -- stagger
+	if hk > 0 then -- stagger with loose multi-axis arm & head recoil
 		f.bz += 0.2 * hk
 		f.bp += 12 * hk
 		f.br += sin(t * 25) * 8 * hk
+		f.armL -= 18 * hk
+		f.armR -= 18 * hk
 		f.armLo += 30 * hk
 		f.armRo += 30 * hk
 		f.hp += 12 * hk
+		f.hr += sin(t * 26) * 12 * hk
 	end
 	if state == "Evolve" then
 		f.br += sin(t * 35) * 5
@@ -1357,20 +1390,21 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 				elseif rig.kind == "Quad" and j.front then
 					ang -= v.legBack * 0.3
 				end
-				rot = CFrame.Angles(rad(ang), 0, 0)
+				rot = CFrame.Angles(rad(ang), rad(j.side * v.br * 0.25), rad(j.side * (abs(v.br) * 0.2 + hk * 12)))
 			elseif role == "crablegs" then
 				local tick = sin(phase * 2 + j.phase) * amp + legSit
 				rot = CFrame.Angles(0, rad(sin(phase + j.phase) * amp * 0.4), rad(j.side * tick))
 			elseif role == "arm" then
 				local pitch = if j.side < 0 then v.armL else v.armR
 				local out = if j.side < 0 then v.armLo else v.armRo
-				rot = CFrame.Angles(rad(pitch), 0, rad(j.side * out))
+				local yawTwist = -j.side * clamp(pitch * 0.12, -14, 14) + sin(phase + j.phase) * amp * 0.15
+				rot = CFrame.Angles(rad(pitch), rad(yawTwist), rad(j.side * out))
 			elseif role == "claw" then
 				local pitch = if j.side < 0 then v.clawL else v.clawR
 				local spread = if j.side < 0 then v.clawLo else v.clawRo
-				rot = CFrame.Angles(rad(pitch), rad(-j.side * spread), 0)
+				rot = CFrame.Angles(rad(pitch), rad(-j.side * spread), rad(j.side * spread * 0.22))
 			elseif role == "tail" then
-				rot = CFrame.Angles(-rad(v.tp), rad(v.ty), 0)
+				rot = CFrame.Angles(-rad(v.tp), rad(v.ty), rad(v.ty * 0.25))
 			elseif role == "stalk" then -- both look the same way, a little splayed
 				rot = CFrame.Angles(rad(v.stalkP), rad(v.stalkY), rad(-j.side * 6))
 			elseif role == "lure" then

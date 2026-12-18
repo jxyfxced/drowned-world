@@ -394,17 +394,19 @@ local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame,
 		Terrain:FillBall((centre * CFrame.new(ox, roofH + 2, -hz * 0.15)).Position, 26, subMat)
 	end
 
-	-- 2. Carve spacious vaulted interior + dramatic Cave Mouth tunnel at -Z
+	-- 2. Carve spacious vaulted interior + wide unobstructed Cave Mouth tunnel at -Z
 	local carveR = math.min(hx, hz) * 0.80
 	Terrain:FillCylinder(centre * CFrame.new(0, roofH * 0.45, 0), roofH * 0.92, carveR, Enum.Material.Air)
 	Terrain:FillBall((centre * CFrame.new(0, roofH * 0.55, 0)).Position, carveR * 0.85, Enum.Material.Air)
-	-- Arched Cave Mouth entrance at -Z
-	for tz = 0, 4 do
-		local zPos = -hz * (0.45 + tz * 0.18)
-		Terrain:FillBall((centre * CFrame.new(0, 14, zPos)).Position, 22, Enum.Material.Air)
+	-- Wide, clear arched Cave Mouth entrance at -Z (center + flanking bays)
+	for tz = 0, 5 do
+		local zPos = -hz * (0.36 + tz * 0.18)
+		Terrain:FillBall((centre * CFrame.new(0, 15, zPos)).Position, 26, Enum.Material.Air)
+		Terrain:FillBall((centre * CFrame.new(-16, 12, zPos)).Position, 19, Enum.Material.Air)
+		Terrain:FillBall((centre * CFrame.new(16, 12, zPos)).Position, 19, Enum.Material.Air)
 	end
 
-	-- 3. Tapered pointed crystal clusters & hanging stalactite cones inside the cavern
+	-- 3. Tapered pointed crystal clusters, hanging stalactite clusters & mossy/coral/rocky floor clusters
 	local function addCrystalCluster(at: CFrame, s: number, lightOn: boolean)
 		for si = 1, 3 do
 			local shard = mkWedge(cav, "CaveCrystal", Vector3.new(1.4 * s, (4.5 + si * 1.4) * s, 1.4 * s), at * CFrame.new((si - 2) * 1.1 * s, 2.2 * s, 0) * CFrame.Angles(0.18 * (si - 2), si * 1.1, 0.22 * (si - 2)), crystalCol, Enum.Material.Neon, false)
@@ -419,15 +421,74 @@ local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame,
 		end
 	end
 
-	for i = 0, 7 do
-		local ang = math.rad(-25 + i * 33)
+	local function addStalactiteCluster(at: CFrame, s: number, seed: number)
+		local capCol = if isIce then Color3.fromRGB(142, 206, 232) else Color3.fromRGB(68, 74, 70)
+		local cap = mkPart(cav, "StalactiteCap", Vector3.new(6.8 * s, 3.4 * s, 6.8 * s), at, capCol, wallMat, false)
+		cap.Shape = Enum.PartType.Ball
+		for si = 1, 4 do
+			local a = (si / 4) * math.pi * 2 + seed * 0.7
+			local rad = (0.8 + (si % 2) * 0.8) * s
+			local len = (6.5 + ((si + seed) % 4) * 2.2) * s
+			local w = (1.6 + (si % 2) * 0.7) * s
+			local coneCol = if isIce then Color3.fromRGB(168, 226, 248) else Color3.fromRGB(76, 82, 78)
+			mkWedge(
+				cav,
+				"CaveStalactite",
+				Vector3.new(w, len, w),
+				at * CFrame.new(math.cos(a) * rad, -len * 0.45, math.sin(a) * rad) * CFrame.Angles(math.pi + (si % 2 - 0.5) * 0.14, a, (si % 3 - 1) * 0.1),
+				coneCol,
+				wallMat,
+				false
+			)
+		end
+	end
+
+	local function addCaveFloorCluster(at: CFrame, s: number, seed: number)
+		local rockCol = if isIce then Color3.fromRGB(132, 194, 224) else Color3.fromRGB(66, 72, 68)
+		local mossCol = if isIce then Color3.fromRGB(196, 234, 248) else Color3.fromRGB(62, 114, 68)
+		local mossMat = if isIce then Enum.Material.Snow else Enum.Material.Grass
+		local coralCols = {
+			Color3.fromRGB(232, 92, 142),
+			Color3.fromRGB(242, 148, 72),
+			Color3.fromRGB(72, 204, 186),
+			Color3.fromRGB(178, 112, 232),
+		}
+		for bi = 1, 3 do
+			local a = bi * 2.1 + seed * 0.9
+			local dist = (bi - 1) * 1.9 * s
+			local bx, bz = math.cos(a) * dist, math.sin(a) * dist
+			local bRad = (3.4 - bi * 0.55) * s
+			local boulder = mkPart(cav, "CaveFloorRock", Vector3.new(bRad * 1.5, bRad * 1.1, bRad * 1.4), at * CFrame.new(bx, bRad * 0.25, bz) * CFrame.Angles(0, a, 0), rockCol, subMat, true)
+			boulder.Shape = Enum.PartType.Ball
+			local moss = mkPart(cav, "CaveFloorMoss", Vector3.new(bRad * 1.25, bRad * 0.45, bRad * 1.15), at * CFrame.new(bx, bRad * 0.62, bz) * CFrame.Angles(0, a * 0.5, 0), mossCol, mossMat, false)
+			moss.Shape = Enum.PartType.Ball
+			if bi <= 2 then
+				local cCol = if isIce then Color3.fromRGB(120, 232, 255) else coralCols[(seed + bi) % #coralCols + 1]
+				local coral = mkPart(cav, "CaveFloorCoral", Vector3.new(1.5 * s, 2.2 * s, 0.7 * s), at * CFrame.new(bx + 0.8 * s, bRad * 0.75 + 0.7 * s, bz) * CFrame.Angles(0.2 * bi, a, (bi - 1.5) * 0.25), cCol, if isIce then Enum.Material.Neon else Enum.Material.SmoothPlastic, false)
+				coral.Shape = Enum.PartType.Ball
+			end
+		end
+		mkWedge(cav, "CaveStalagmite", Vector3.new(1.5 * s, 3.8 * s, 1.5 * s), at * CFrame.new(-1.2 * s, 1.6 * s, 0.9 * s) * CFrame.Angles(0.1, seed, -0.12), rockCol, wallMat, false)
+	end
+
+	for i = 0, 9 do
+		local ang = math.rad(-15 + i * 23)
 		local cx = math.cos(ang) * (hx * 0.72)
 		local cz = math.sin(ang) * (hz * 0.72)
-		addCrystalCluster(centre * CFrame.new(cx, 0, cz) * CFrame.Angles(0, -ang, 0), 0.95 + (i % 2) * 0.25, i % 2 == 0)
-		local st = mkWedge(cav, "CaveStalactite", Vector3.new(2.6, 8 + (i % 3) * 3, 2.6), centre * CFrame.new(cx * 0.6, roofH - 7, cz * 0.6) * CFrame.Angles(math.pi, i * 0.8, 0), Color3.fromRGB(72, 78, 76), wallMat, false)
+		if i % 2 == 0 then
+			addCrystalCluster(centre * CFrame.new(cx, 0, cz) * CFrame.Angles(0, -ang, 0), 0.95 + (i % 3) * 0.2, i % 4 == 0)
+		end
+		addCaveFloorCluster(centre * CFrame.new(cx * 0.92, 0, cz * 0.92), 0.9 + (i % 3) * 0.22, i + 1)
+		addStalactiteCluster(centre * CFrame.new(cx * 0.58, roofH * 0.84, cz * 0.58), 0.95 + (i % 2) * 0.25, i + 3)
 	end
+	-- Extra interior ceiling stalactite clusters & entrance-flanking floor/crystal clusters (leaving -Z mouth wide open)
+	for _, off in { Vector3.new(-hx * 0.25, roofH * 0.86, hz * 0.18), Vector3.new(hx * 0.25, roofH * 0.86, hz * 0.22), Vector3.new(0, roofH * 0.88, hz * 0.42) } do
+		addStalactiteCluster(centre * CFrame.new(off), 1.15, math.floor(math.abs(off.X + off.Z)))
+	end
+	local mouthFlankX = math.max(26, hx * 0.44)
 	for _, sx in { -1, 1 } do
-		addCrystalCluster(centre * CFrame.new(sx * 20, 0, -hz * 0.86), 1.2, true)
+		addCrystalCluster(centre * CFrame.new(sx * mouthFlankX, 0, -hz * 0.84), 1.2, true)
+		addCaveFloorCluster(centre * CFrame.new(sx * (mouthFlankX - 2), 0, -hz * 0.66), 1.1, sx + 5)
 	end
 
 	-- 4. Back-Cave Discovery Shrine (+Z * 0.72) + Personal Thematic Interior & Surrounding Mini-Landscapes
@@ -862,23 +923,110 @@ local function buildSunkenSkyscraper(parent: Instance, cf: CFrame, h: number, w:
 	m.Parent = parent
 end
 
-local function buildSeaLion(parent: Instance, cf: CFrame, s: number)
-	if placeRSAsset(parent, "UnderwaterSeaLion", cf, s, false) then
+local function buildSkybridge(parent: Instance, p1: Vector3, p2: Vector3, width: number, height: number)
+	local dist = (p2 - p1).Magnitude
+	if dist < 4 then
 		return
 	end
 	local m = Instance.new("Model")
-	m.Name = "SeaLion"
-	local coat = Color3.fromRGB(86, 70, 52)
-	local belly = Color3.fromRGB(148, 122, 86)
-	local torso = mkPart(m, "Body", Vector3.new(2.2 * s, 2.0 * s, 5.2 * s), cf, coat, Enum.Material.SmoothPlastic, false)
-	torso.Shape = Enum.PartType.Ball
-	local chest = mkPart(m, "Chest", Vector3.new(1.8 * s, 1.4 * s, 3.2 * s), cf * CFrame.new(0, -0.35 * s, -0.8 * s), belly, Enum.Material.SmoothPlastic, false)
-	chest.Shape = Enum.PartType.Ball
-	local head = mkPart(m, "Head", Vector3.new(1.6 * s, 1.6 * s, 2.2 * s), cf * CFrame.new(0, 0.8 * s, -2.5 * s), coat, Enum.Material.SmoothPlastic, false)
-	head.Shape = Enum.PartType.Ball
-	for _, fx in { -1, 1 } do
-		mkPart(m, "Flipper", Vector3.new(2.8 * s, 0.25 * s, 1.2 * s), cf * CFrame.new(fx * 1.7 * s, -0.4 * s, -0.9 * s) * CFrame.Angles(0, fx * 0.35, -fx * 0.2), coat, Enum.Material.SmoothPlastic, false)
-		mkPart(m, "Eye", Vector3.new(0.28 * s, 0.28 * s, 0.28 * s), cf * CFrame.new(fx * 0.52 * s, 1.1 * s, -3.25 * s), Color3.fromRGB(18, 18, 24), Enum.Material.SmoothPlastic, false)
+	m.Name = "Skybridge"
+	local cf = CFrame.lookAt(p1, p2) * CFrame.new(0, 0, -dist * 0.5)
+	local steel = Color3.fromRGB(64, 80, 88)
+	mkPart(m, "BridgeDeck", Vector3.new(width, 0.85, dist), cf * CFrame.new(0, -height * 0.5, 0), steel, Enum.Material.Metal, true)
+	mkPart(m, "BridgeRoof", Vector3.new(width, 0.7, dist), cf * CFrame.new(0, height * 0.5, 0), steel, Enum.Material.Metal, true)
+	local glass = mkPart(m, "BridgeGlass", Vector3.new(width - 0.5, height - 0.9, dist - 0.4), cf, Color3.fromRGB(84, 198, 218), Enum.Material.Glass, false)
+	glass.Transparency = 0.42
+	local nRibs = math.max(2, math.floor(dist / 8))
+	for ri = 0, nRibs do
+		local zOff = -dist * 0.45 + (ri / nRibs) * (dist * 0.9)
+		mkPart(m, "SteelRib", Vector3.new(width + 0.35, height + 0.2, 0.65), cf * CFrame.new(0, 0, zOff), steel, Enum.Material.Metal, false)
+	end
+	mkPart(m, "BridgeMoss", Vector3.new(width * 0.55, 0.45, dist * 0.42), cf * CFrame.new(0, height * 0.5 + 0.45, 0), Color3.fromRGB(68, 118, 72), Enum.Material.Grass, false)
+	m.Parent = parent
+end
+
+local function buildSunkenCathedralSquare(parent: Instance, cf: CFrame, s: number)
+	local m = Instance.new("Model")
+	m.Name = "SunkenCathedralSquare"
+	local stone = Color3.fromRGB(134, 142, 132)
+	local moss = Color3.fromRGB(68, 118, 72)
+	-- Grounded stone plaza floor (extends slightly below seabedY so zero gap)
+	mkPart(m, "PlazaFloor", Vector3.new(54 * s, 3.0, 58 * s), cf * CFrame.new(0, -0.4, 0), stone, Enum.Material.Cobblestone, true)
+	-- Perimeter colonnades (4 corner L-sections leaving wide cardinal entrances open)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			for ci = 0, 2 do
+				local px = sx * (24 - ci * 5.5) * s
+				local pz = sz * 26 * s
+				local col = mkPart(m, "ColonnadePillar", Vector3.new(10 * s, 1.8 * s, 1.8 * s), cf * CFrame.new(px, 6.0 * s, pz) * CFrame.Angles(0, 0, math.pi * 0.5), stone, Enum.Material.Concrete, true)
+				col.Shape = Enum.PartType.Cylinder
+			end
+			mkPart(m, "ColonnadeLintelX", Vector3.new(14 * s, 1.6 * s, 2.8 * s), cf * CFrame.new(sx * 18.5 * s, 11.6 * s, sz * 26 * s), stone, Enum.Material.Cobblestone, true)
+			mkPart(m, "ColonnadeMossX", Vector3.new(10 * s, 0.55 * s, 2.0 * s), cf * CFrame.new(sx * 18.5 * s, 12.6 * s, sz * 26 * s), moss, Enum.Material.Grass, false)
+			for ci = 1, 2 do
+				local px = sx * 24 * s
+				local pz = sz * (26 - ci * 5.5) * s
+				local col = mkPart(m, "ColonnadePillarZ", Vector3.new(10 * s, 1.8 * s, 1.8 * s), cf * CFrame.new(px, 6.0 * s, pz) * CFrame.Angles(0, 0, math.pi * 0.5), stone, Enum.Material.Concrete, true)
+				col.Shape = Enum.PartType.Cylinder
+			end
+			mkPart(m, "ColonnadeLintelZ", Vector3.new(2.8 * s, 1.6 * s, 14 * s), cf * CFrame.new(sx * 24 * s, 11.6 * s, sz * 19.5 * s), stone, Enum.Material.Cobblestone, true)
+			-- Corner courtyard fountain basin
+			local fx, fz = sx * 15 * s, sz * 18 * s
+			local basin = mkPart(m, "PlazaFountain", Vector3.new(1.4 * s, 6.5 * s, 6.5 * s), cf * CFrame.new(fx, 1.5 * s, fz) * CFrame.Angles(0, 0, math.pi * 0.5), stone, Enum.Material.Cobblestone, true)
+			basin.Shape = Enum.PartType.Cylinder
+			local pool = mkPart(m, "FountainGlow", Vector3.new(0.4 * s, 5.2 * s, 5.2 * s), cf * CFrame.new(fx, 2.1 * s, fz) * CFrame.Angles(0, 0, math.pi * 0.5), Color3.fromRGB(92, 224, 240), Enum.Material.Neon, false)
+			pool.Shape = Enum.PartType.Cylinder
+		end
+	end
+	m.Parent = parent
+end
+
+local function buildStoneAqueduct(parent: Instance, p1: Vector3, p2: Vector3, deckY: number, groundY: number, width: number)
+	local flat1 = Vector3.new(p1.X, deckY, p1.Z)
+	local flat2 = Vector3.new(p2.X, deckY, p2.Z)
+	local dist = (flat2 - flat1).Magnitude
+	if dist < 24 then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = "StoneAqueduct"
+	local stone = Color3.fromRGB(124, 132, 122)
+	local darkStone = Color3.fromRGB(92, 100, 92)
+	local moss = Color3.fromRGB(66, 118, 70)
+	local coralCols = { Color3.fromRGB(228, 96, 146), Color3.fromRGB(240, 152, 74) }
+	local cf = CFrame.lookAt(flat1, flat2) * CFrame.new(0, 0, -dist * 0.5)
+
+	local nArches = math.max(3, math.floor(dist / 22))
+	local span = dist / nArches
+	local pierH = math.max(8, (deckY - groundY) + 4)
+	local pierMidY = groundY - 4 + pierH * 0.5 - deckY
+
+	-- Top continuous stone water channel & parapets
+	mkPart(m, "AqueductDeck", Vector3.new(width, 2.4, dist), cf, stone, Enum.Material.Cobblestone, true)
+	for _, sx in { -1, 1 } do
+		mkPart(m, "AqueductParapet", Vector3.new(1.1, 1.8, dist), cf * CFrame.new(sx * (width * 0.5 - 0.55), 1.9, 0), darkStone, Enum.Material.Cobblestone, true)
+	end
+
+	-- Grounded piers + curved stone arch ribs + moss/coral accents
+	for i = 0, nArches do
+		local zOff = -dist * 0.5 + i * span
+		mkPart(m, "AqueductPier", Vector3.new(width + 0.6, pierH, 4.2), cf * CFrame.new(0, pierMidY, zOff), stone, Enum.Material.Cobblestone, true)
+		mkPart(m, "PierCap", Vector3.new(width + 1.4, 1.4, 5.2), cf * CFrame.new(0, -1.5, zOff), darkStone, Enum.Material.Slate, true)
+		if i % 2 == 0 then
+			mkPart(m, "AqueductMossTop", Vector3.new(width * 0.7, 0.7, 8.5), cf * CFrame.new(0, 2.9, zOff), moss, Enum.Material.Grass, false)
+			local coral = mkPart(m, "AqueductCoral", Vector3.new(2.2, 1.6, 2.2), cf * CFrame.new((i % 4 == 0 and 1 or -1) * (width * 0.45), 3.1, zOff), coralCols[(i % 2) + 1], Enum.Material.SmoothPlastic, false)
+			coral.Shape = Enum.PartType.Ball
+		end
+		if i < nArches then
+			local archMidZ = zOff + span * 0.5
+			local archR = (span - 4.2) * 0.5
+			for ai = 0, 4 do
+				local a = (ai / 4) * math.pi
+				local az = archMidZ - math.cos(a) * archR
+				local ay = -1.6 - (1 - math.sin(a)) * (archR * 0.62)
+				mkPart(m, "ArchSegment", Vector3.new(width - 0.4, 2.2, span * 0.24), cf * CFrame.new(0, ay, az) * CFrame.Angles(math.cos(a) * 0.65, 0, 0), darkStone, Enum.Material.Cobblestone, true)
+			end
+		end
 	end
 	m.Parent = parent
 end
@@ -935,13 +1083,26 @@ function BiomeWorld.BuildUnderwaterWorld(originXZ: Vector3, seaY: number)
 
 	local seabedY = seaY - 46
 
-	-- 1. ATLANTIS BIO-DOME REEF CITY (Ref #6: 3 cliff-terraced glowing geodesic domes + connecting tubes + cliff plateau)
+	-- 1. ATLANTIS BIO-DOME REEF CITY (cliff-terraced glowing geodesic domes + connecting glass tubes + cliff plateau)
 	local domeHub = originXZ + Places.Offset(285, 620)
 	sculptSeabedPlateau(domeHub, 92, seaY - 24, seaY, Enum.Material.Basalt, Enum.Material.Rock, 606)
 	buildAtlantisDome(world, CFrame.new(domeHub.X, seaY - 25, domeHub.Z) * CFrame.Angles(0, math.rad(25), 0), 1.35)
-	buildAtlantisDome(world, CFrame.new(domeHub.X + 46, seaY - 31, domeHub.Z - 26) * CFrame.Angles(0, math.rad(-40), 0), 1.05)
-	buildAtlantisDome(world, CFrame.new(domeHub.X - 42, seaY - 35, domeHub.Z + 32) * CFrame.Angles(0, math.rad(110), 0), 0.95)
-	mkPart(world, "BioDomeTubeLink", Vector3.new(54, 4.2, 4.2), CFrame.lookAt(Vector3.new(domeHub.X, seaY - 14, domeHub.Z), Vector3.new(domeHub.X + 46, seaY - 21, domeHub.Z - 26)), Color3.fromRGB(76, 212, 240), Enum.Material.Glass, true).Transparency = 0.35
+	local domeOffsets = {
+		{ 46, -26, -31, 1.05, -40 },
+		{ -42, 32, -35, 0.95, 110 },
+		{ 34, 38, -33, 0.85, 15 },
+		{ -48, -24, -34, 0.82, -85 },
+	}
+	local hubCenter = Vector3.new(domeHub.X, seaY - 13, domeHub.Z)
+	for _, dSpec in domeOffsets do
+		local dPos = Vector3.new(domeHub.X + dSpec[1], seaY + dSpec[3], domeHub.Z + dSpec[2])
+		buildAtlantisDome(world, CFrame.new(dPos) * CFrame.Angles(0, math.rad(dSpec[5]), 0), dSpec[4])
+		local tubeEnd = dPos + Vector3.new(0, 10 * dSpec[4], 0)
+		local tubeDist = (tubeEnd - hubCenter).Magnitude
+		local tubeCF = CFrame.lookAt(hubCenter, tubeEnd) * CFrame.new(0, 0, -tubeDist * 0.5)
+		local tube = mkPart(world, "BioDomeTubeLink", Vector3.new(4.2, 4.2, tubeDist), tubeCF, Color3.fromRGB(76, 212, 240), Enum.Material.Glass, true)
+		tube.Transparency = 0.35
+	end
 
 	-- 2. ANCIENT SUNKEN ATLANTIS RUINS SANCTUARY (Ref #7: mossy colonnade temples, grand steps, amber lamps & crystals)
 	local ruinsAt = originXZ + Places.Offset(195, 520)
@@ -956,32 +1117,70 @@ function BiomeWorld.BuildUnderwaterWorld(originXZ: Vector3, seaY: number)
 		buildMonumentalRockArch(world, CFrame.new(archAt.X, seabedY, archAt.Z) * CFrame.Angles(0, math.rad(spec[4]), 0), spec[3])
 	end
 
-	-- 4. FLOODED SUNKEN CHURCH & WRECKED COASTAL TOWN (dense tilted flooded houses, broken roofs, sunken boats & cars!)
+	-- 4. SUNKEN CATHEDRAL SQUARE & WRECKED COASTAL TOWN (cathedral + colonnade plaza + tilted flooded houses, boats & cars)
 	local townAt = originXZ + Places.Offset(25, 420)
+	buildSunkenCathedralSquare(world, CFrame.new(townAt.X, seabedY, townAt.Z) * CFrame.Angles(0, math.rad(-20), 0), 1.0)
 	buildSunkenChurch(world, CFrame.new(townAt.X, seabedY, townAt.Z) * CFrame.Angles(0, math.rad(-20), 0), 1.25)
 	for ti = 1, 10 do
 		local ang = ti * (math.pi * 2 / 10)
-		local rad = 36 + (ti % 3) * 24
+		local rad = 46 + (ti % 3) * 24
 		local hx = townAt.X + math.cos(ang) * rad
 		local hz = townAt.Z + math.sin(ang) * rad
 		local wreckTilt = CFrame.Angles(math.rad((ti % 5 - 2) * 3.5), ang + math.pi * 0.5, math.rad((ti % 4 - 1.5) * 4.5))
 		buildGableBuilding(world, CFrame.new(hx, seabedY - 1.5, hz) * wreckTilt, 18 + (ti % 3) * 4, 13 + (ti % 2) * 3, 10 + (ti % 3) * 2, Color3.fromRGB(154, 168, 158), Enum.Material.WoodPlanks, Color3.fromRGB(82, 92, 86), Color3.fromRGB(140, 224, 210), false)
-		buildRustyCarWreck(world, CFrame.new(townAt.X + math.cos(ang + 0.25) * (rad - 14), seabedY, townAt.Z + math.sin(ang + 0.25) * (rad - 14)) * CFrame.Angles(0, ang * 1.3, 0), (ti % 4) + 1, 0.85 + (ti % 3) * 0.2, ti * 13)
+		buildRustyCarWreck(world, CFrame.new(townAt.X + math.cos(ang + 0.25) * (rad - 12), seabedY, townAt.Z + math.sin(ang + 0.25) * (rad - 12)) * CFrame.Angles(0, ang * 1.3, 0), (ti % 4) + 1, 0.85 + (ti % 3) * 0.2, ti * 13)
 		if ti % 3 == 0 then
 			placeRSAsset(world, "HalfSunkShrimpBoat", CFrame.new(hx + 16, seabedY + 2, hz - 12) * CFrame.Angles(math.rad(14), ang, math.rad(-18)), 1.2, true)
 		end
 	end
 
-	-- 5. DEEP SUNKEN METROPOLIS SKYLINE (tilted high-rises + skybridges + wrecked street vehicles)
+	-- 5. DEEP SUNKEN METROPOLIS SKYLINE (tilted high-rises + elevated glass/steel skybridges + wrecked street vehicles)
 	local metroAt = originXZ + Places.Offset(145, 760)
 	sculptSeabedPlateau(metroAt, 115, seaY - 40, seaY, Enum.Material.Slate, Enum.Material.Rock, 1010)
-	for mi, sp in {
-		{ 0, 0, 38, 18 }, { -34, 22, 30, 14 }, { 30, -26, 36, 16 }, { -26, -30, 26, 13 }, { 36, 28, 28, 14 }, { 54, -8, 24, 12 }, { -52, 6, 28, 14 }, { 8, 48, 32, 15 },
-	} do
+	local metroTowers = {
+		{ 0, 0, 38, 18 }, { -34, 22, 30, 14 }, { 30, -26, 36, 16 }, { -26, -30, 26, 13 },
+		{ 36, 28, 28, 14 }, { 54, -8, 24, 12 }, { -52, 6, 28, 14 }, { 8, 48, 32, 15 },
+	}
+	for mi, sp in metroTowers do
 		local towerTilt = CFrame.Angles(math.rad((mi % 3 - 1) * 3.5), math.rad(mi * 18), math.rad(((mi + 1) % 3 - 1) * 3.0))
 		buildSunkenSkyscraper(world, CFrame.new(metroAt.X + sp[1], seabedY, metroAt.Z + sp[2]) * towerTilt, sp[3], sp[4])
 		buildRustyCarWreck(world, CFrame.new(metroAt.X + sp[1] * 0.6 + 10, seabedY + 1, metroAt.Z + sp[2] * 0.6 - 8) * CFrame.Angles(0, mi * 0.9, 0), ((mi + 1) % 4) + 1, 0.85 + (mi % 4) * 0.16, mi * 29)
 	end
+	for _, pair in { { 1, 2 }, { 1, 3 }, { 1, 4 }, { 1, 5 }, { 2, 7 }, { 2, 8 }, { 3, 6 }, { 5, 8 } } do
+		local a, b = metroTowers[pair[1]], metroTowers[pair[2]]
+		local minH = math.min(a[3], b[3])
+		local bridgeY = seabedY + minH * 0.68
+		buildSkybridge(
+			world,
+			Vector3.new(metroAt.X + a[1], bridgeY, metroAt.Z + a[2]),
+			Vector3.new(metroAt.X + b[1], bridgeY, metroAt.Z + b[2]),
+			4.6,
+			4.2
+		)
+		if minH >= 30 then
+			local lowY = seabedY + minH * 0.42
+			buildSkybridge(
+				world,
+				Vector3.new(metroAt.X + a[1], lowY, metroAt.Z + a[2]),
+				Vector3.new(metroAt.X + b[1], lowY, metroAt.Z + b[2]),
+				4.2,
+				3.8
+			)
+		end
+	end
+
+	-- 5b. MOSSY STONE AQUEDUCT ARCHES (bridging toward Atlantis Bio-Domes & Sunken Cathedral Square)
+	local toTownDir = Vector3.new(townAt.X - domeHub.X, 0, townAt.Z - domeHub.Z).Unit
+	local domeEdge = Vector3.new(domeHub.X, seabedY, domeHub.Z) + toTownDir * 72
+	buildStoneAqueduct(world, domeEdge, domeEdge + toTownDir * 150, seaY - 17, seabedY, 7.5)
+
+	local toRuinsDir = Vector3.new(ruinsAt.X - townAt.X, 0, ruinsAt.Z - townAt.Z).Unit
+	local squareEdge = Vector3.new(townAt.X, seabedY, townAt.Z) + toRuinsDir * 36
+	buildStoneAqueduct(world, squareEdge, squareEdge + toRuinsDir * 135, seaY - 21, seabedY, 7.0)
+
+	local domeSideDir = Vector3.new(-toTownDir.Z, 0, toTownDir.X)
+	local domeFlankStart = Vector3.new(domeHub.X, seabedY, domeHub.Z) + domeSideDir * 85 - toTownDir * 40
+	buildStoneAqueduct(world, domeFlankStart, domeFlankStart + toTownDir * 125, seaY - 18, seabedY, 7.0)
 
 	-- 6..10. DENSE GOLDEN KELP GROVES, CORAL GARDENS, WRECKED CARS & SEA LIONS across the seabed!
 	local rng = Random.new(math.floor(originXZ.X * 17 + originXZ.Z * 31))

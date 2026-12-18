@@ -70,7 +70,7 @@ local function lamp(parent: Instance, base: CFrame, side: number, rng: Random, w
 	local root = CFrame.new(base.Position.X, sea, base.Position.Z) * (face - face.Position) * tilt
 	local broken = rng:NextNumber() < Config.ROUTE_LAMP_BROKEN_CHANCE
 	local height = if broken then rng:NextNumber(5, 8) else 12
-	local depth = 6
+	local depth = (Config.LOOK_WATER_DEPTH or 40) + 10 -- extends solidly into the -46 seabed, never floating
 	part(m, "Pole", Vector3.new(height + depth, 0.8, 0.8), root * CFrame.new(0, (height - depth) / 2, 0) * UPRIGHT, POLE, Enum.Material.Metal, Enum.PartType.Cylinder, true)
 	local working = false
 	if not broken then

@@ -1,11 +1,12 @@
 --!strict
--- Christmas Snow Biome ("Frostbite Cove") & Radiation Santa boss (SantaBossService; Config.SANTA_BOSS).
+-- Christmas Snow Biome ("Frostbite Cove") & Frostbite Santa boss (SantaBossService; Config.SANTA_BOSS).
 -- Per crew raft: builds a snowy glacier & frozen harbor in workspace.SnowBiomes.<Raft>_FrostbiteCove at
 -- TownOf(raft) + Places.Offset(12, 1220), streamed PersistentPerPlayer to that crew.
 -- When a crew player approaches within WakeRange: plays OriginSanta (first time per run) + IntroSanta, then
--- runs server-authoritative boss attacks with BossTell telegraphs: CandySlam (Lane), ToxicGifts (Spots),
--- BlizzardSpin (Jumpable Ring). Weak spot ("Weak" = reactor_sack_geom on back) opens during recovery windows
--- and accepts both melee (Remotes.SantaBoss "Hit") and gun/AlienBlaster shots (ShotNow.Register).
+-- runs server-authoritative boss attacks with BossTell telegraphs: CandySlam (Lane / Phase 2+ Double Combo),
+-- FrostGifts (Spots), GlacierCharge (Dash Lane), BlizzardSpin (Jumpable Ring), CryoCrabSummon (Snow Crab
+-- henchmen). Weak spot ("Weak" = reactor_sack_geom on back) opens during recovery windows and accepts both
+-- melee (Remotes.SantaBoss "Hit") and gun/AlienBlaster shots (ShotNow.Register).
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -48,6 +49,19 @@ local PINE = C3(28, 108, 62)
 local FROST = C3(115, 220, 255)
 local RED = C3(255, 42, 34)
 
+type Henchman = {
+	model: Model,
+	body: BasePart,
+	pos: Vector3,
+	yaw: number,
+	health: number,
+	maxHealth: number,
+	state: string, -- "Emerge" | "Chase" | "Tell" | "Beaten"
+	busy: boolean,
+	nextAttack: number,
+	token: number,
+}
+
 type Arena = {
 	raft: Model,
 	biome: Model,
@@ -73,6 +87,7 @@ type Arena = {
 	token: number,
 	fighters: { [Player]: boolean },
 	telegraphs: { BasePart },
+	henchmen: { Henchman },
 }
 
 local rootFolder: Folder? = nil
@@ -174,6 +189,16 @@ local function clearTelegraphs(a: Arena)
 		end
 	end
 	table.clear(a.telegraphs)
+end
+
+local function clearHenchmen(a: Arena)
+	for _, h in a.henchmen do
+		h.token += 1
+		if h.model.Parent then
+			h.model:Destroy()
+		end
+	end
+	table.clear(a.henchmen)
 end
 
 local function fx(a: Arena, kind: string, at: Vector3?, extra: any?)
@@ -283,11 +308,131 @@ local function turnToward(a: Arena, targetPos: Vector3, dt: number, rate: number
 	a.yaw += diff * math.min(1, dt * rate)
 end
 
+-- Snow Crab Henchmen -----------------------------------------------------------------------------------------------
+
+local function placeHenchman(h: Henchman)
+	local cf = CFrame.new(h.pos) * CFrame.Angles(0, h.yaw, 0)
+	h.body.CFrame = cf * CFrame.new(0, 1.4, 0)
+	h.model:SetAttribute("At", cf)
+end
+
+local function setHenchmanState(h: Henchman, state: string)
+	h.state = state
+	h.model:SetAttribute("State", state)
+	h.model:SetAttribute("StateAt", workspace:GetServerTimeNow())
+end
+
+local function spawnSnowCrab(a: Arena, atPos: Vector3)
+	if #a.henchmen >= 4 then
+		return
+	end
+	local crab = Instance.new("Model")
+	crab.Name = "SnowCrab"
+	crab.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local maxHp = if a.phase >= 3 then 160 elseif a.phase == 2 then 130 else 100
+	crab:SetAttribute("MaxHealth", maxHp)
+	crab:SetAttribute("Health", maxHp)
+	crab:SetAttribute("Speed", 0)
+
+	local body = part(crab, "Body", V(4.2, 2.8, 4.2), CFrame.new(atPos + V(0, 1.4, 0)), FROST)
+	body.Transparency = 1
+	body.CanCollide = false
+	crab.PrimaryPart = body
+	crab.Parent = a.biome
+
+	local h: Henchman = {
+		model = crab,
+		body = body,
+		pos = V(atPos.X, a.topY, atPos.Z),
+		yaw = math.random() * math.pi * 2,
+		health = maxHp,
+		maxHealth = maxHp,
+		state = "Emerge",
+		busy = true,
+		nextAttack = os.clock() + 1.1,
+		token = a.token,
+	}
+	setHenchmanState(h, "Emerge")
+	placeHenchman(h)
+	table.insert(a.henchmen, h)
+	fx(a, "CrabEmerge", h.pos)
+
+	task.delay(0.65, function()
+		if h.token == a.token and h.state == "Emerge" and h.model.Parent then
+			h.busy = false
+			setHenchmanState(h, "Chase")
+		end
+	end)
+end
+
+local function updateHenchmen(a: Arena, dt: number)
+	local now = os.clock()
+	for i = #a.henchmen, 1, -1 do
+		local h = a.henchmen[i]
+		if not h.model.Parent or h.state == "Beaten" then
+			if not h.model.Parent then
+				table.remove(a.henchmen, i)
+			end
+			continue
+		end
+		if h.busy then
+			h.model:SetAttribute("Speed", 0)
+			continue
+		end
+		local target = pickTarget(a)
+		if not target then
+			h.model:SetAttribute("Speed", 0)
+			continue
+		end
+		local to = flat(target.Position - h.pos)
+		local dist = to.Magnitude
+		if dist > 0.2 then
+			local wantYaw = math.atan2(-to.X, -to.Z)
+			local diff = (wantYaw - h.yaw + math.pi) % (2 * math.pi) - math.pi
+			h.yaw += diff * math.min(1, dt * 6)
+		end
+		if dist > 5.2 then
+			local spd = if a.phase >= 3 then 16 else 13.5
+			h.pos = clampInArena(a, h.pos + to.Unit * math.min(spd * dt, dist - 4.5))
+			h.model:SetAttribute("Speed", spd)
+		else
+			h.model:SetAttribute("Speed", 0)
+		end
+		placeHenchman(h)
+
+		if dist <= 6.8 and now >= h.nextAttack then
+			h.busy = true
+			local myTok = h.token
+			task.spawn(function()
+				setHenchmanState(h, "Tell")
+				task.wait(0.55)
+				if h.token ~= myTok or h.state == "Beaten" or a.state ~= "Fight" or not h.model.Parent then
+					return
+				end
+				h.model:SetAttribute("AttackAt", workspace:GetServerTimeNow())
+				local hitSet: { [Player]: boolean } = {}
+				for _, p in crewOf(a.raft) do
+					local r = aliveRoot(p)
+					if r and (flat(r.Position) - flat(h.pos)).Magnitude <= 7.8 and math.abs(r.Position.Y - a.topY) < 8 then
+						local away = flat(r.Position - h.pos)
+						away = if away.Magnitude > 0.1 then away.Unit else V(0, 0, 1)
+						hurtPlayer(a, p, math.max(6, math.round(C.Damage * 0.55)), away * 22 + V(0, 14, 0), hitSet)
+					end
+				end
+				task.wait(0.35)
+				if h.token == myTok and h.state ~= "Beaten" and h.model.Parent then
+					h.nextAttack = os.clock() + 1.65
+					h.busy = false
+					setHenchmanState(h, "Chase")
+				end
+			end)
+		end
+	end
+end
+
 -- Boss Attacks -------------------------------------------------------------------------------------------------------
 
-local function attackCandySlam(a: Arena, my: number, target: BasePart)
-	local speedMult = if a.phase >= 3 then 1.35 elseif a.phase == 2 then 1.15 else 1
-	local tell = C.Telegraph / speedMult
+local function doCandySlamStrike(a: Arena, my: number, target: BasePart, tell: number): boolean
 	local aim = flat(target.Position - a.pos)
 	if aim.Magnitude < 0.5 then
 		aim = V(0, 0, -1)
@@ -302,7 +447,7 @@ local function attackCandySlam(a: Arena, my: number, target: BasePart)
 	setMove(a, "SlamTell", tell)
 	fx(a, "Warn", a.pos)
 	if not hold(a, my, tell) then
-		return
+		return false
 	end
 
 	clearTelegraphs(a)
@@ -320,6 +465,25 @@ local function attackCandySlam(a: Arena, my: number, target: BasePart)
 			end
 		end
 	end
+	return true
+end
+
+local function attackCandySlam(a: Arena, my: number, target: BasePart)
+	local speedMult = if a.phase >= 3 then 1.35 elseif a.phase == 2 then 1.15 else 1
+	local tell = C.Telegraph / speedMult
+	if not doCandySlamStrike(a, my, target, tell) then
+		return
+	end
+	-- Phase 2+ combo: quick second slam toward current target!
+	if a.phase >= 2 then
+		if not hold(a, my, 0.35) then
+			return
+		end
+		local nextTarget = pickTarget(a) or target
+		if not doCandySlamStrike(a, my, nextTarget, math.max(0.65, tell * 0.72)) then
+			return
+		end
+	end
 	-- Hammer gets stuck briefly: back Reactor Sack exposed!
 	setWeak(a, true)
 	setMove(a, "Weak", 2.2)
@@ -327,7 +491,7 @@ local function attackCandySlam(a: Arena, my: number, target: BasePart)
 	setWeak(a, false)
 end
 
-local function attackToxicGifts(a: Arena, my: number)
+local function attackFrostGifts(a: Arena, my: number)
 	local speedMult = if a.phase >= 3 then 1.35 elseif a.phase == 2 then 1.15 else 1
 	local tell = C.Telegraph / speedMult
 	local count = if a.phase >= 2 then 4 else 3
@@ -361,7 +525,7 @@ local function attackToxicGifts(a: Arena, my: number)
 	setMove(a, "GiftBoom", 0.5)
 	local hitSet: { [Player]: boolean } = {}
 	for _, s in spots do
-		fx(a, "ToxicPop", s)
+		fx(a, "FrostPop", s)
 		for _, p in crewOf(a.raft) do
 			local r = aliveRoot(p)
 			if r and (flat(r.Position) - flat(s)).Magnitude <= 9.5 and math.abs(r.Position.Y - a.topY) < 9 then
@@ -408,7 +572,98 @@ local function attackBlizzardSpin(a: Arena, my: number)
 	setWeak(a, false)
 end
 
-local PATTERN = { "CandySlam", "ToxicGifts", "BlizzardSpin", "ToxicGifts" }
+local function attackGlacierCharge(a: Arena, my: number, target: BasePart)
+	local speedMult = if a.phase >= 3 then 1.3 elseif a.phase == 2 then 1.15 else 1
+	local tell = (C.Telegraph * 0.9) / speedMult
+	local aim = flat(target.Position - a.pos)
+	if aim.Magnitude < 0.5 then
+		aim = V(0, 0, -1)
+	end
+	a.yaw = math.atan2(-aim.X, -aim.Z)
+	place(a)
+
+	local dir = V(-math.sin(a.yaw), 0, -math.cos(a.yaw))
+	local endPos = clampInArena(a, a.pos + dir * 52)
+	local span = flat(endPos - a.pos)
+	local dist = math.max(12, span.Magnitude)
+	local chargeDir = if span.Magnitude > 0.5 then span.Unit else dir
+	local mid = a.pos + chargeDir * (dist * 0.5)
+
+	makeTell(a, V(12, 0.35, dist), CFrame.lookAt(mid + V(0, 0.2, 0), mid + chargeDir + V(0, 0.2, 0)), nil, tell)
+	setMove(a, "ChargeTell", tell)
+	fx(a, "Warn", a.pos)
+	if not hold(a, my, tell) then
+		return
+	end
+
+	clearTelegraphs(a)
+	setMove(a, "Charge", dist / (C.ChargeSpeed or 38))
+	fx(a, "Roar", a.pos)
+
+	local startPos = a.pos
+	local dur = math.max(0.45, dist / (C.ChargeSpeed or 38))
+	local hitSet: { [Player]: boolean } = {}
+	local t0 = os.clock()
+	while os.clock() - t0 < dur do
+		if a.token ~= my or a.state ~= "Fight" or not a.biome.Parent then
+			return
+		end
+		local alpha = math.clamp((os.clock() - t0) / dur, 0, 1)
+		a.pos = clampInArena(a, startPos:Lerp(endPos, alpha))
+		place(a)
+		for _, p in crewOf(a.raft) do
+			local r = aliveRoot(p)
+			if r and (flat(r.Position) - flat(a.pos)).Magnitude <= 10.5 and math.abs(r.Position.Y - a.topY) < 10 then
+				local side = flat(r.Position - a.pos)
+				side = if side.Magnitude > 0.1 then side.Unit else chargeDir
+				hurtPlayer(a, p, C.HeavyDamage, side * 38 + V(0, 22, 0), hitSet)
+			end
+		end
+		task.wait(STEP)
+	end
+	fx(a, "Slam", a.pos)
+
+	-- Skid recovery exposes Weak briefly
+	setWeak(a, true)
+	setMove(a, "Weak", 1.8)
+	hold(a, my, 1.8)
+	setWeak(a, false)
+end
+
+local function attackCryoCrabSummon(a: Arena, my: number)
+	local speedMult = if a.phase >= 3 then 1.25 elseif a.phase == 2 then 1.1 else 1
+	local tell = (C.Telegraph * 0.85) / speedMult
+	local want = if a.phase >= 2 then 3 else 2
+	local slots = math.max(0, 4 - #a.henchmen)
+	local count = math.min(want, slots)
+	if count <= 0 then
+		attackFrostGifts(a, my)
+		return
+	end
+
+	local spots: { Vector3 } = {}
+	for i = 1, count do
+		local ang = a.yaw + math.rad((i - (count + 1) * 0.5) * 65) + math.rad(math.random(-15, 15))
+		local pt = clampInArena(a, a.pos + V(-math.sin(ang) * 20, 0, -math.cos(ang) * 20))
+		table.insert(spots, pt)
+		makeTell(a, V(0.35, 10, 10), CFrame.new(pt + V(0, 0.25, 0)) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder, tell)
+	end
+	setMove(a, "SummonTell", tell)
+	fx(a, "Roar", a.pos)
+	if not hold(a, my, tell) then
+		return
+	end
+
+	clearTelegraphs(a)
+	setMove(a, "Summon", 0.65)
+	fx(a, "Blizzard", a.pos)
+	for _, pt in spots do
+		spawnSnowCrab(a, pt)
+	end
+	hold(a, my, 0.65)
+end
+
+local PATTERN = { "CandySlam", "FrostGifts", "GlacierCharge", "BlizzardSpin", "CryoCrabSummon" }
 local function runAttack(a: Arena)
 	local my = a.token
 	local target = pickTarget(a)
@@ -417,8 +672,12 @@ local function runAttack(a: Arena)
 		local kind = PATTERN[a.step]
 		if kind == "CandySlam" then
 			attackCandySlam(a, my, target)
-		elseif kind == "ToxicGifts" then
-			attackToxicGifts(a, my)
+		elseif kind == "FrostGifts" then
+			attackFrostGifts(a, my)
+		elseif kind == "GlacierCharge" then
+			attackGlacierCharge(a, my, target)
+		elseif kind == "CryoCrabSummon" then
+			attackCryoCrabSummon(a, my)
 		else
 			attackBlizzardSpin(a, my)
 		end
@@ -439,6 +698,7 @@ local function win(a: Arena)
 	a.token += 1
 	a.busy = false
 	clearTelegraphs(a)
+	clearHenchmen(a)
 	setWeak(a, false)
 	a.health = 0
 	a.boss:SetAttribute("Health", 0)
@@ -470,6 +730,7 @@ local function resetArena(a: Arena)
 	a.token += 1
 	a.busy = false
 	clearTelegraphs(a)
+	clearHenchmen(a)
 	setWeak(a, false)
 	a.health = a.maxHealth
 	a.phase = 1
@@ -484,7 +745,27 @@ local function resetArena(a: Arena)
 	a.retryAt = os.clock() + (C.RetrySeconds or 18)
 end
 
-local function onHit(player: Player, _target: Instance?, _shotAt: Vector3?)
+local function damageHenchman(a: Arena, h: Henchman, player: Player)
+	local raw = GearService.Damage(player, 2.5, "Boss")
+	local dmg = math.max(1, math.round(raw))
+	h.health = math.max(0, h.health - dmg)
+	h.model:SetAttribute("Health", h.health)
+	h.model:SetAttribute("HitAt", workspace:GetServerTimeNow())
+	HitMarkerService.Show(player, h.body.Position, dmg, nil, true)
+	if h.health <= 0 then
+		h.token += 1
+		h.busy = true
+		setHenchmanState(h, "Beaten")
+		fx(a, "CrabPop", h.pos)
+		task.delay(1.1, function()
+			if h.model.Parent then
+				h.model:Destroy()
+			end
+		end)
+	end
+end
+
+local function onHit(player: Player, target: Instance?, _shotAt: Vector3?)
 	local gun = ShotNow.Gun(player)
 	if not gun then
 		local now = os.clock()
@@ -501,6 +782,18 @@ local function onHit(player: Player, _target: Instance?, _shotAt: Vector3?)
 	local r = aliveRoot(player)
 	if not (a and r and a.state == "Fight") then
 		return
+	end
+	-- Check if hitting a Snow Crab henchman first
+	for _, h in a.henchmen do
+		if h.state ~= "Beaten" and h.model.Parent then
+			if target and (target == h.body or target:IsDescendantOf(h.model)) then
+				damageHenchman(a, h, player)
+				return
+			elseif not target and (r.Position - h.body.Position).Magnitude <= 14 then
+				damageHenchman(a, h, player)
+				return
+			end
+		end
 	end
 	local range = if gun then math.huge else 18
 	if (r.Position - a.weak.Position).Magnitude > range and (r.Position - a.body.Position).Magnitude > range then
@@ -598,7 +891,7 @@ end
 local function pineTree(parent: Instance, atCF: CFrame, s: number, withStar: boolean?)
 	part(parent, "Trunk", V(1.6, 5.8, 1.6) * s, atCF * CFrame.new(0, 2.9 * s, 0), WOOD, Enum.Material.Wood)
 	part(parent, "TreeSnowBase", V(0.5, 9.5 * s, 9.5 * s), atCF * CFrame.new(0, 0.25, 0) * CFrame.Angles(0, 0, math.rad(90)), SNOW, Enum.Material.Snow, Enum.PartType.Cylinder).CanCollide = false
-	local bulbCols = { C3(255, 65, 65), C3(255, 225, 70), C3(85, 240, 255), RAD }
+	local bulbCols = { C3(255, 65, 65), C3(255, 225, 70), C3(85, 240, 255), FROST }
 	for tier = 1, 5 do
 		local w = (11.5 - tier * 1.85) * s
 		local y = (3.4 + tier * 2.2) * s
@@ -801,6 +1094,7 @@ local function buildArena(raft: Model): Arena?
 		token = 0,
 		fighters = {},
 		telegraphs = {},
+		henchmen = {},
 	}
 	setState(arena, "Idle")
 	setMove(arena, "Idle")
@@ -857,6 +1151,7 @@ local function buildArena(raft: Model): Arena?
 						task.spawn(runAttack, arena)
 					end
 				end
+				updateHenchmen(arena, dt)
 			end
 			task.wait(STEP)
 		end
@@ -870,6 +1165,7 @@ local function clear(raft: Model)
 	if a then
 		a.token += 1
 		clearTelegraphs(a)
+		clearHenchmen(a)
 		if a.biome.Parent then
 			a.biome:Destroy()
 		end
@@ -909,6 +1205,11 @@ function SantaBossService.Init()
 		for _, a in arenas do
 			if inst == a.weak or inst == a.body or inst:IsDescendantOf(a.boss) then
 				return a.boss
+			end
+			for _, h in a.henchmen do
+				if h.state ~= "Beaten" and (inst == h.body or inst:IsDescendantOf(h.model)) then
+					return h.model
+				end
 			end
 		end
 		return nil

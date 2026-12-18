@@ -3186,7 +3186,7 @@ local Config = {
 		Telegraph = 1.3,
 		WeakOpenSeconds = 4.2,
 		AngryShare = 0.35,
-		RadioLog = "🎄 Frostbite Cove: A cryo storm froze the cove solid — Frostbite Santa guards the lost gifts!",
+		RadioLog = "🎄 Christmas: A cryo storm froze the cove solid — Frostbite Santa guards the lost gifts!",
 	},
 	-- Easter egg (brother A 2026-12-11; PeekService, Binoculars.client, story.md "Old Gus"): the water tower's
 	-- binoculars give a zoomed view; keep Old Gus (on a roof far off to the EAST of the tower: the binoculars start
