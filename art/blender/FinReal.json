@@ -2,9 +2,9 @@
  "name": "Fin",
  "version": "remake-fin",
  "meshes": {
-  "Fin": 15028
+  "Fin": 15262
  },
- "tris_total": 15028,
+ "tris_total": 15262,
  "max_influences": 3,
  "bones": [
   {
@@ -109,17 +109,17 @@
  ],
  "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
  "times_s": {
-  "parts": 0.3,
-  "remesh": 2.8,
-  "paint": 11.6,
-  "rig": 14.0,
-  "uv": 17.6,
-  "bake Fin_Normal_full.png": 58.3,
-  "bake Fin_AO_full.png": 251.0,
-  "bake Fin_Col_full.png": 308.5,
-  "bake Fin_Rough_full.png": 364.8,
-  "maps": 366.1,
-  "export Fin.fbx": 366.4
+  "parts": 0.2,
+  "remesh": 2.0,
+  "paint": 13.7,
+  "rig": 16.2,
+  "uv": 19.8,
+  "bake Fin_Normal_full.png": 86.0,
+  "bake Fin_AO_full.png": 337.5,
+  "bake Fin_Col_full.png": 423.6,
+  "bake Fin_Rough_full.png": 496.6,
+  "maps": 498.3,
+  "export Fin.fbx": 499.1
  },
  "script": "art/blender/scripts/real/fin.py (+ rlib.py, rdetail.py, rmouth.py)",
  "unweighted_verts": 0,

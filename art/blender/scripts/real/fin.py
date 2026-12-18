@@ -271,6 +271,10 @@ def body_paint(o):
     for sx in (1, -1):
         nos = np.maximum(nos, smooth(0.13, 0.05, np.linalg.norm((P - np.array([0.42 * sx, -5.95, c_at(-5.95) - 0.22])) * np.array([1, 0.6, 1.4]), axis=1)))
     col = mix(col, srgb((30, 32, 40)), nos)
+    # battle scars along the flanks & dorsal (matching turnaround sheet)
+    scar1 = smooth(0.08, 0.0, np.abs((y + 1.8) * 0.65 - (z - C0 - 0.15))) * smooth(0.4, 0.9, np.abs(x) / np.maximum(w_at(y), 0.2)) * smooth(-3.2, -2.5, y) * smooth(-0.6, -1.2, y)
+    scar2 = smooth(0.07, 0.0, np.abs((y - 0.8) * 0.7 + (z - C0 + 0.1))) * smooth(0.4, 0.9, np.abs(x) / np.maximum(w_at(y), 0.2)) * smooth(-0.2, 0.4, y) * smooth(2.0, 1.4, y)
+    col = mix(col, srgb((172, 118, 122)), np.maximum(scar1, scar2) * 0.75)
     col = col * (1 + 0.06 * n2[:, None])
     # the roof of the mouth and its inner walls: near-black (rmouth.py's rays miss the steep inner walls)
     mm = np.array([mouth_m(v) for v in y])
@@ -312,11 +316,31 @@ def flat(objs, rgb, r):
 
 
 flat([t for t, _ in teeth], (236, 228, 204), 0.3)
-for i, (c, sx) in enumerate(EYES):  # a dark shark eye: green-gold iris ring, big black pupil, a catchlight
+for i, (c, sx) in enumerate(EYES):  # glowing pale-cyan shark eyes (matching turnaround sheet)
     hh = hi_copy(eyes[i], 2)
-    eye_paint(hh, c, (0.95 * sx, -0.3, 0.05), iris=(150, 150, 80), ring=(70, 66, 36), pupil=(6, 6, 8), sclera=(26, 28, 32),
-              iris_cos=0.45, pupil_cos=0.72)
+    eye_paint(hh, c, (0.95 * sx, -0.3, 0.05), iris=(160, 240, 255), ring=(92, 188, 224), pupil=(215, 250, 255), sclera=(118, 204, 234),
+              iris_cos=0.38, pupil_cos=0.68)
     his.append(hh)
+
+# Barnacle clusters on snout & back + weathered harpoon behind left gill (matching turnaround sheet)
+barnacles = []
+barn_spots = [
+    (0.48, -4.65, 0.05, 0.16, "Head"), (0.62, -4.45, 0.04, 0.13, "Head"), (0.35, -4.40, 0.05, 0.12, "Head"),
+    (-0.52, -4.55, 0.05, 0.15, "Head"), (-0.38, -4.32, 0.04, 0.11, "Head"),
+    (0.95, -3.55, -0.18, 0.15, "Chest"), (0.88, -3.32, -0.25, 0.12, "Chest"),
+]
+for bx, by, bz_off, br, b_bone in barn_spots:
+    bz = float(c_at(by) + ht_at(by) * 0.72) + bz_off
+    bo = tube("Barnacle", [Vector((bx, by, bz - 0.06)), Vector((bx * 1.05, by, bz + 0.11))], [br, br * 0.55], sides=7)
+    barnacles.append((bo, b_bone))
+flat([b for b, _ in barnacles], (182, 174, 154), 0.65)
+
+harpoon_shaft = tube("HarpoonShaft", [Vector((1.05, -2.65, C0 + 0.12)), Vector((2.35, -2.15, C0 + 1.05))], [0.065, 0.055], sides=8)
+harpoon_barb = tube("HarpoonTip", [Vector((0.88, -2.72, C0 + 0.02)), Vector((1.12, -2.62, C0 + 0.18))], [0.015, 0.11], sides=6)
+flat([harpoon_shaft], (116, 84, 56), 0.72)
+flat([harpoon_barb], (138, 76, 54), 0.52)
+barnacles.append((harpoon_shaft, "Chest"))
+barnacles.append((harpoon_barb, "Chest"))
 tick("paint")
 
 # ------------------------------------------------------------------ rig
@@ -378,7 +402,7 @@ def weigh(o):
 
 weigh(body_lo)
 parts = [body_lo]
-rigid = [(t, bn) for t, bn in teeth] + [(jaw_lo, "Jaw"), (eyes[0], "Head"), (eyes[1], "Head")]
+rigid = [(t, bn) for t, bn in teeth] + [(b, bn) for b, bn in barnacles] + [(jaw_lo, "Jaw"), (eyes[0], "Head"), (eyes[1], "Head")]
 for o, bn in rigid:
     skin_rigid(o, arm, bn)
     select_only(o)

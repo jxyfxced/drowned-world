@@ -5,7 +5,7 @@
   "RadiationSanta": 9800
  },
  "tris_total": 9800,
- "max_influences": 1,
+ "max_influences": 4,
  "bones": [
   {
    "name": "Root",
@@ -21,7 +21,7 @@
    "parent": "Root",
    "head": [
     0.0,
-    5.8,
+    5.6,
     0.0
    ]
   },
@@ -31,7 +31,7 @@
    "head": [
     0.0,
     12.8,
-    -0.15
+    -0.1
    ]
   },
   {
@@ -53,27 +53,36 @@
    ]
   },
   {
-   "name": "Reactor",
-   "parent": "Body",
+   "name": "LegR",
+   "parent": "Root",
    "head": [
-    0.0,
-    9.2,
-    2.8
+    1.6,
+    5.6,
+    0.0
+   ]
+  },
+  {
+   "name": "LegL",
+   "parent": "Root",
+   "head": [
+    -1.6,
+    5.6,
+    0.0
    ]
   }
  ],
  "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
  "times_s": {
-  "mesh+uv": 12.7,
-  "bake RadiationSanta_Normal_full.png": 26.2,
-  "bake RadiationSanta_AO_full.png": 35.5,
-  "bake RadiationSanta_Col_full.png": 80.0,
-  "bake RadiationSanta_Rough_full.png": 125.3,
-  "bake RadiationSanta_Metal_full.png": 162.7,
-  "deep maps": 162.9,
-  "bake": 162.9,
-  "export RadiationSanta.fbx": 170.7,
-  "export": 170.7
+  "mesh+uv": 7.9,
+  "bake RadiationSanta_Normal_full.png": 16.1,
+  "bake RadiationSanta_AO_full.png": 20.9,
+  "bake RadiationSanta_Col_full.png": 40.8,
+  "bake RadiationSanta_Rough_full.png": 58.9,
+  "bake RadiationSanta_Metal_full.png": 74.9,
+  "deep maps": 75.1,
+  "bake": 75.1,
+  "export RadiationSanta.fbx": 80.3,
+  "export": 80.3
  },
  "tris": 9800,
  "unweighted": 0,
