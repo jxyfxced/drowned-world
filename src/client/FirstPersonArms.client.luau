@@ -526,9 +526,10 @@ local function addHeld(item: Instance, replace: boolean?)
 		return
 	end
 	local isGun = item:GetAttribute("Tool") == "Gun" or item:GetAttribute("Gun") ~= nil
+	local isBlaster = item:GetAttribute("Gun") == "AlienBlaster"
 	-- a bundle that sits loose under the fist (the net) is held up in view, so it is shrunk more (Config HeldBundle)
 	local bundle = not isGun and rel.LookVector:Dot(Vector3.new(0, 0, -1)) > 0.99 and rel.Position.Y < 0
-	local sc = if bundle then V.HeldBundle else V.HeldScale
+	local sc = if bundle then V.HeldBundle elseif isBlaster then V.HeldScale * 0.78 else V.HeldScale
 	local copy = item:Clone()
 	local copyRootInst: Instance? = if copy:IsA("BasePart") then copy
 		elseif copy:IsA("Model") then (copy.PrimaryPart or copy:FindFirstChild(root.Name, true) or copy:FindFirstChildWhichIsA("BasePart", true))
@@ -543,14 +544,13 @@ local function addHeld(item: Instance, replace: boolean?)
 	local offs: { CFrame } = {}
 	local all = copy:GetDescendants()
 	table.insert(all, copy)
-	local isBlaster = item:GetAttribute("Gun") == "AlienBlaster"
 	-- Pass 1: read each part's exact offset from copyRoot BEFORE destroying joints/welds or scaling
 	for _, d in all do
 		if d:IsA("BasePart") then
 			local o = if d == copyRoot then CFrame.identity else partOffsetFromWelds(copyRoot, d)
 			if isBlaster and (d.Name == "Eye1" or d.Name == "Eye2") then
 				o = CFrame.new(o.Position) -- strip any live third-person eye look angle
-			elseif isBlaster and (d.Name == "Goo" or d.Name == "Antenna" or d.Name == "AntennaTip" or d.Name == "GunMesh" or d.Name == "Shell") then
+			elseif isBlaster and (d.Name == "Goo" or d.Name == "Antenna" or d.Name == "AntennaTip" or d.Name == "GunMesh" or d.Name == "Shell" or d.Name:sub(1, 5) == "Head_") then
 				d:SetAttribute("BaseLocalCF", o)
 			end
 			table.insert(parts, d)
@@ -562,6 +562,10 @@ local function addHeld(item: Instance, replace: boolean?)
 		if d:IsA("BasePart") then
 			quiet(d)
 			d.Size *= sc
+			-- Never inherit 3rd-person BlorpBaseSize onto the 1P viewmodel clone, else AlienBlasterFace resets it to full size and swallows Eye1/Eye2!
+			if d:GetAttribute("BlorpBaseSize") ~= nil then
+				d:SetAttribute("BlorpBaseSize", d.Size)
+			end
 		elseif d:IsA("SpecialMesh") then
 			d.Scale *= sc
 		elseif d:IsA("Attachment") then
@@ -1141,13 +1145,22 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 	local pose = (P :: any)[hold] or P.Empty
 	local baseR: Vector3, baseRr: Vector3, baseL: Vector3, baseLr: Vector3 = pose.R, pose.Rr, pose.L, pose.Lr
 	if hold == "Gun" then
-		-- Natural braced bent-elbow 1st-person stance + subtle figure-8 breathing sway
+		-- Natural braced bent-elbow 1st-person stance + subtle figure-8 breathing sway (pushed forward & down so Blorp head/eyes never clip into camera)
+		local toolInst = c:FindFirstChild("HeldTool")
+		local isBlorp = toolInst ~= nil and toolInst:GetAttribute("Gun") == "AlienBlaster"
 		local swayX = math.sin(now * 1.45) * 0.014
 		local swayY = math.sin(now * 2.9) * 0.008
-		baseR = pose.R + Vector3.new(-0.04 + swayX, 0.03 + swayY, 0.06)
-		baseRr = Vector3.new(-4 + math.sin(now * 1.45) * 0.8, 6, 8)
-		baseL = pose.L + Vector3.new(0.06 + swayX * 0.85, 0.04 + swayY * 0.85, 0.08)
-		baseLr = Vector3.new(16, 32, -56)
+		if isBlorp then
+			baseR = pose.R + Vector3.new(-0.04 + swayX, -0.18 + swayY, -0.38)
+			baseRr = Vector3.new(-3 + math.sin(now * 1.45) * 0.8, 14, 6)
+			baseL = pose.L + Vector3.new(0.06 + swayX * 0.85, -0.10 + swayY * 0.85, -0.22)
+			baseLr = Vector3.new(16, 32, -56)
+		else
+			baseR = pose.R + Vector3.new(-0.04 + swayX, -0.06 + swayY, -0.18)
+			baseRr = Vector3.new(-4 + math.sin(now * 1.45) * 0.8, 6, 8)
+			baseL = pose.L + Vector3.new(0.06 + swayX * 0.85, -0.02 + swayY * 0.85, -0.08)
+			baseLr = Vector3.new(16, 32, -56)
+		end
 	end
 	local helm: string? = nil
 	local helmCF = CFrame.identity

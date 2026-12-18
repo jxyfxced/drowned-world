@@ -919,8 +919,10 @@ local function raiderBoat(raft: Model, count: number)
 	local angle = if typeof(told) == "number" and told == told then told else math.random() * math.pi * 2
 	local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
 	local surface = Config.RAFT_DECK_Y + 0.25
-	local from = Vector3.new(core.X, surface, core.Z) + dir * Config.RAIDER_BOAT_FROM
-	local edge = Vector3.new(core.X, surface, core.Z) + dir * math.max(18, ringRadius(raft, core) - 6)
+	local halfBow = 13 -- BowProw extends 11.8 studs ahead of hull center; keep strictly outside ringRadius(raft, core) + halfBow
+	local stopDist = math.max(18, ringRadius(raft, core) + halfBow)
+	local from = Vector3.new(core.X, surface, core.Z) + dir * (Config.RAIDER_BOAT_FROM + halfBow)
+	local edge = Vector3.new(core.X, surface, core.Z) + dir * stopDist
 
 	local m = Instance.new("Model")
 	m.Name = "RaiderBoat"

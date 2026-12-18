@@ -154,6 +154,38 @@ local SLOT_STUDS = 0
 for _, info in Config.BOATS do
 	SLOT_STUDS = math.max(SLOT_STUDS, info.Size.Z + 2)
 end
+-- Verify a boat's center and full XZ footprint are strictly in open water and outside every raft's XZ bounding box.
+local function isClearOpenWater(cf: CFrame, kind: string): boolean
+	local info = Config.BOATS[kind]
+	local hx = if info then info.Size.X * 0.5 else 3
+	local hz = if info then info.Size.Z * 0.5 else 5
+	if not BoatSim.OpenWater(cf.Position, SEA_Y) then
+		return false
+	end
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local corner = cf:PointToWorldSpace(Vector3.new(sx * hx, 0, sz * hz))
+			if not BoatSim.OpenWater(Vector3.new(corner.X, SEA_Y, corner.Z), SEA_Y) then
+				return false
+			end
+		end
+	end
+	local rafts = workspace:FindFirstChild("Rafts")
+	if rafts then
+		for _, r in rafts:GetChildren() do
+			if r:IsA("Model") then
+				local rcf, rsz = r:GetBoundingBox()
+				local loc = rcf:PointToObjectSpace(cf.Position)
+				local pad = 4.5
+				if math.abs(loc.X) <= (rsz.X * 0.5 + hx + pad) and math.abs(loc.Z) <= (rsz.Z * 0.5 + hz + pad) then
+					return false
+				end
+			end
+		end
+	end
+	return true
+end
+
 local function mooring(raft: Model, kind: string, slot: number): CFrame?
 	local best: BasePart? = nil
 	for _, p in Light.EdgePieces(raft) do
@@ -164,13 +196,16 @@ local function mooring(raft: Model, kind: string, slot: number): CFrame?
 	if not best then
 		return nil
 	end
+	local rcf, rsz = raft:GetBoundingBox()
 	local step = math.floor(slot / 2) * (if slot % 2 == 0 then 1 else -1)
 	local z = best.Position.Z + step * SLOT_STUDS
 	local halfBoatX = Config.BOATS[kind].Size.X / 2
-	local at = Vector3.new(best.Position.X + best.Size.X / 2 + halfBoatX + 5, HULL_Y, z)
-	for _ = 1, 8 do
-		if BoatSim.OpenWater(at, SEA_Y) then
-			break
+	local eastEdgeX = math.max(best.Position.X + best.Size.X / 2, rcf.Position.X + rsz.X / 2)
+	local at = Vector3.new(eastEdgeX + halfBoatX + 6, HULL_Y, z)
+	for _ = 1, 12 do
+		local cand = CFrame.lookAt(at, at + Vector3.new(0, 0, -1))
+		if isClearOpenWater(cand, kind) then
+			return cand
 		end
 		at += Vector3.new(6, 0, 0)
 	end
@@ -1459,7 +1494,7 @@ local function onPick(player: Player, kind: any)
 	sync()
 end
 
-function BoatService.OwnerSpawn(player: Player, kind: string, at: CFrame): Model?
+function BoatService.OwnerSpawn(player: Player, kind: string, at: CFrame?): Model?
 	kind = normalizeKind(kind)
 	if not Config.BOATS[kind] or player.Parent ~= Players then
 		return nil
@@ -1476,7 +1511,11 @@ function BoatService.OwnerSpawn(player: Player, kind: string, at: CFrame): Model
 	seen[player] = seen[player] or {}
 	player:SetAttribute(`Item_{kind}`, math.max(count(player, kind), 1))
 	player:SetAttribute("BoatPick", kind)
-	local boat = make(player, player, raft, kind, at)
+	-- Never allow a boat to spawn inside any raft's XZ bounds or non-open water: route invalid CFrames through mooring().
+	local safeAt: CFrame? = if typeof(at) == "CFrame" and isClearOpenWater(at, kind)
+		then at
+		else mooring(raft, kind, freeSlot(raft))
+	local boat = make(player, player, raft, kind, safeAt)
 	if boat then
 		boat.model:SetAttribute("OwnerAdminSpawned", true)
 		return boat.model

@@ -266,6 +266,11 @@ local function showInHand(player: Player, name: string?)
 	end
 	local look = GunLook.Build(name)
 	dressMesh(look, name)
+	-- dressMesh can yield via InsertService:LoadAsset on first equip; verify player still wants this gun
+	if player.Character ~= char or held[player] ~= name then
+		look:Destroy()
+		return
+	end
 	look:SetAttribute("Tool", "Gun")
 	look:SetAttribute("Gun", name)
 	-- In the fist, pointing forward when the arm is raised (Gun.client plays the hold pose: arm out front); long guns
@@ -279,6 +284,13 @@ local function showInHand(player: Player, name: string?)
 		else nil
 	-- the right fist wraps the grip right behind the trigger guard (Config HandAt, from the Blender "Grip" empty)
 	local handAt = if def and typeof(def.HandAt) == "Vector3" then def.HandAt else nil
+	local tool = look
+	-- If another tool replaced HeldTool (or it was cleared), reset held[player] cleanly on removal
+	tool.AncestryChanged:Connect(function(_, newParent)
+		if newParent == nil and held[player] == name then
+			held[player] = nil
+		end
+	end)
 	HeldItem.Attach(char, look, name, { Grip = 0, OffHandAt = at, HandAt = handAt })
 end
 
@@ -648,10 +660,13 @@ function GunService.Start()
 		elseif action == "Hold" then
 			local canHold = player:GetAttribute("InLobby") ~= true and CanAct.Check(player)
 			local name: string? = if typeof(a) == "string" and GUNS[a] and owns(player, a) and canHold then a else nil
-			if held[player] == name then
+			local char = player.Character
+			local curTool = char and char:FindFirstChild("HeldTool")
+			local actuallyHolding = curTool ~= nil and curTool:GetAttribute("Tool") == "Gun" and curTool:GetAttribute("Gun") == name
+			if held[player] == name and (name == nil or actuallyHolding) then
 				return
 			end
-			if name ~= nil then
+			if name ~= nil and actuallyHolding then
 				local now = os.clock()
 				if now - (lastHold[player] or -math.huge) < 0.08 then
 					return
@@ -676,13 +691,16 @@ function GunService.Start()
 		end
 		local function equipStarter(character: Model)
 			ensureStarter()
+			if p:GetAttribute("InLobby") == true then
+				return
+			end
 			held[p] = starter
 			task.spawn(function()
 				local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
 				if not hand then
 					hand = character:WaitForChild("RightHand", 8) or character:WaitForChild("Right Arm", 8)
 				end
-				if hand and p.Character == character and held[p] == starter then
+				if hand and p.Character == character and held[p] == starter and p:GetAttribute("InLobby") ~= true and not character:FindFirstChild("HeldTool") then
 					showInHand(p, starter)
 				end
 			end)

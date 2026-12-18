@@ -99,7 +99,7 @@ local function group(name: string, fill: Enum.FillDirection, count: number): Fra
 	local f = Instance.new("Frame")
 	f.Name = name
 	f.BackgroundTransparency = 1
-	local gap = if fill == Enum.FillDirection.Horizontal then 14 else 20 -- room for the word under / beside each button
+	local gap = if fill == Enum.FillDirection.Horizontal then 22 else 20 -- room for the word under / beside each button
 	f.Size = if fill == Enum.FillDirection.Horizontal then UDim2.fromOffset(count * (BUTTON_SIZE + gap), BUTTON_SIZE)
 		else UDim2.fromOffset(BUTTON_SIZE, count * (BUTTON_SIZE + gap))
 	f.Parent = gui
@@ -161,9 +161,14 @@ for i, info in BUTTONS do
 	word.BackgroundTransparency = 1
 	word.AnchorPoint = Vector2.new(0.5, 0)
 	word.Position = UDim2.new(0.5, 0, 1, 1)
-	word.Size = UDim2.fromOffset(BUTTON_SIZE + 16, 18)
+	word.Size = UDim2.fromOffset(BUTTON_SIZE + 20, 18)
 	word.Text = info.Word
-	UiTheme.Word(word, 17)
+	UiTheme.Word(word, 14)
+	word.TextScaled = true
+	local wCap = Instance.new("UITextSizeConstraint")
+	wCap.MaxTextSize = 13
+	wCap.MinTextSize = 9
+	wCap.Parent = word
 	word.Parent = button
 	-- Just the picture and its word, no box (brother A 2026-12-10: "transparent, no outline").
 	UiTheme.IconButton(button)

@@ -107,10 +107,12 @@ local function spawnVehicle(player: Player, kind: string): (boolean, string)
 		return false, "Start a run first."
 	end
 	local boatConfig = Config.BOATS[kind]
-	local look = root.CFrame.LookVector
+	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	look = if look.Magnitude > 1e-3 then look.Unit else Vector3.new(0, 0, -1)
 	local position = root.Position + look * A.SpawnForward
 	position = Vector3.new(position.X, Config.RAFT_DECK_Y + boatConfig.Size.Y / 2, position.Z)
 	local at = CFrame.lookAt(position, position + look)
+	-- BoatService.OwnerSpawn validates against BoatSim.OpenWater + workspace.Rafts XZ bounds and falls back to mooring().
 	local model = BoatService.OwnerSpawn(player, kind, at)
 	if not model then
 		return false, "Get off your old boat first."

@@ -42,11 +42,14 @@ end
 local coinBox = Instance.new("TextLabel")
 coinBox.Name = "Coins"
 coinBox.AnchorPoint = Vector2.new(1, 0)
--- In the row under the mini map, left of the map-pieces / crowns bar (brother A: money was hidden under the mini map)
+-- In the row under the mini map, left of the 270px-wide places/bosses/mom counter bar without overlapping it
 local function coinSpot()
 	local cam = workspace.CurrentCamera
-	local px = (Config :: any).MinimapPx(if cam then cam.ViewportSize.Y else 720)
-	coinBox.Position = UDim2.new(1, -14 - 190 - 8, 0, Config.MINIMAP.Top + px + (if px > 0 then 10 else 2))
+	local vh = if cam then cam.ViewportSize.Y else 720
+	local px = (Config :: any).MinimapPx(vh)
+	local f = math.clamp(vh / 560, 0.7, 1)
+	local goalsW = math.ceil(270 * f)
+	coinBox.Position = UDim2.new(1, -14 - goalsW - 12, 0, Config.MINIMAP.Top + px + (if px > 0 then 10 else 2))
 end
 coinSpot()
 if workspace.CurrentCamera then

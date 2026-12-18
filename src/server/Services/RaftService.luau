@@ -2619,11 +2619,16 @@ function RaftService.Start()
 					if targetInst and targetPos then
 						local toTarget = targetPos - origin
 						local dist = toTarget.Magnitude
+						local aimCF = if dist > 0.1 then CFrame.lookAt(origin, targetPos) else head.CFrame
 						if dist > 0.1 then
-							local aimCF = CFrame.lookAt(origin, targetPos)
 							head.CFrame = aimCF
-							if barrel and barrel:IsA("BasePart") then
-								barrel.CFrame = aimCF * CFrame.new(0, 0.1, -2.6)
+							for _, sub in folder:GetChildren() do
+								if sub:IsA("BasePart") then
+									local rel = sub:GetAttribute("HeadOffset")
+									if typeof(rel) == "CFrame" then
+										sub.CFrame = aimCF * rel
+									end
+								end
 							end
 						end
 						if now - (lastFire[p] or 0) >= stat.Cooldown then
@@ -2645,11 +2650,19 @@ function RaftService.Start()
 									hum:TakeDamage(stat.Damage)
 								end
 							end
-							-- Brief recoil kick + glowing tracer beam VFX
-							if barrel and barrel:IsA("BasePart") and dist > 0.1 then
-								barrel.CFrame = head.CFrame * CFrame.new(0, 0.1, -2.0)
-							end
+							-- Brief recoil kick along barrel axis + glowing tracer beam VFX
 							if dist > 0.1 then
+								local recoilCF = aimCF * CFrame.new(0, 0, 0.55)
+								for _, sub in folder:GetChildren() do
+									if sub:IsA("BasePart") and (sub:GetAttribute("RecoilPart") == true or sub == barrel) then
+										local rel = sub:GetAttribute("HeadOffset")
+										if typeof(rel) == "CFrame" then
+											sub.CFrame = recoilCF * rel
+										elseif sub == barrel then
+											sub.CFrame = head.CFrame * CFrame.new(0, 0.1, -2.0)
+										end
+									end
+								end
 								local beam = Instance.new("Part")
 								beam.Name = "TurretTracer"
 								beam.Anchored = true

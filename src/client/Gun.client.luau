@@ -62,12 +62,15 @@ end
 
 local function syncHold()
 	local gun = gunNow()
-	local name: string? = if gun and CanAct.Check(player) then gun.Name else nil
-	if name ~= sentHold then
+	local name: string? = if gun and CanAct.Check(player) and player:GetAttribute("InLobby") ~= true then gun.Name else nil
+	local char = player.Character
+	local curTool = char and char:FindFirstChild("HeldTool")
+	local hasMatching = curTool ~= nil and curTool:GetAttribute("Tool") == "Gun" and curTool:GetAttribute("Gun") == name
+	if name ~= sentHold or (name ~= nil and not hasMatching) then
 		sentHold = name
 		remote:FireServer("Hold", name)
 	end
-	stopLegacyHoldAnim(player.Character)
+	stopLegacyHoldAnim(char)
 end
 
 -- Pooled looks (phones: nothing made per shot) ------------------------------------------------------------------------
@@ -1523,6 +1526,10 @@ HudBus.StateChanged:Connect(function(key: string)
 			resetHandGrip()
 		end
 		syncHold()
+		if gunNow() then
+			-- Verify after any simultaneous unequip remote settles on first press
+			task.delay(0.12, syncHold)
+		end
 		scopeCheck()
 	elseif key == "Swimming" or key == "SwimDeep" or key == "SwimKick" or key == "ClimbOut" then
 		if HudBus.GetState(key) == true then
@@ -1535,6 +1542,8 @@ HudBus.StateChanged:Connect(function(key: string)
 		end
 	end
 end)
+player:GetAttributeChangedSignal("InLobby"):Connect(syncHold)
+player:GetAttributeChangedSignal("InCutscene"):Connect(syncHold)
 player:GetAttributeChangedSignal("Downed"):Connect(scopeCheck)
 player:GetAttributeChangedSignal("Downed"):Connect(syncHold)
 player:GetAttributeChangedSignal("Underwater"):Connect(function()

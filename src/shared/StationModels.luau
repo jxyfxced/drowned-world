@@ -384,13 +384,102 @@ function StationModels.Build(folder: Folder, kind: string, base: CFrame, raftLev
 
 	elseif kind == "HarpoonTurret" or kind == "PlasmaTurret" then
 		local isPlasma = kind == "PlasmaTurret"
-		hazardPad(folder, base, 6.6, 6.6, true)
-		local ped = part(folder, "TurretBase", V(2.4, 2.6, 2.4), base * CFrame.new(0, 1.6, 0), DARK_STEEL, Enum.Material.Metal, Enum.PartType.Cylinder)
-		local head = part(folder, "TurretHead", V(2.2, 1.6, 2.6), base * CFrame.new(0, 3.6, 0), if isPlasma then NAVY else STEEL, Enum.Material.Metal)
-		head:SetAttribute("TurretPivot", base * CFrame.new(0, 3.6, 0))
-		part(folder, "Barrel", V(0.55, 0.55, 4.4), head.CFrame * CFrame.new(0, 0.1, -2.6), if isPlasma then LIME else BRIGHT_STEEL, if isPlasma then Enum.Material.Neon else Enum.Material.Metal, nil, false)
-		part(folder, "Optic", V(0.65, 0.65, 0.4), head.CFrame * CFrame.new(0, 0.95, -0.8), if isPlasma then CYAN else AMBER, Enum.Material.Neon, Enum.PartType.Ball, false)
-		return addPrompt(ped, "Toggle Auto-Turret", if isPlasma then "⚡ Plasma Turret" else "🔱 Harpoon Turret", kind)
+		local BRASS = RGB(186, 146, 74)
+		local ROPE = RGB(184, 152, 102)
+		local BRONZE = RGB(158, 104, 58)
+		local pivotY = if isPlasma then 4.25 else 4.15
+		local pivotCF = base * CFrame.new(0, pivotY, 0)
+		local function rotPart(name: string, size: Vector3, cf: CFrame, col: Color3, mat: Enum.Material?, shape: Enum.PartType?, recoil: boolean?): Part
+			local p = part(folder, name, size, cf, col, mat, shape, false)
+			p:SetAttribute("HeadOffset", pivotCF:ToObjectSpace(cf))
+			if recoil then
+				p:SetAttribute("RecoilPart", true)
+			end
+			return p
+		end
+
+		hazardPad(folder, base, 6.8, 6.8, true)
+
+		if not isPlasma then
+			-- HarpoonTurret matching harpoon_turret_turnaround.jpg: bolted flange pedestal, U-cradle, rope winch, crank & harpoon cannon
+			local ped = part(folder, "TurretBase", V(0.55, 3.2, 3.2), base * CFrame.new(0, 0.55, 0) * CFrame.Angles(0, 0, math.rad(90)), STEEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+			part(folder, "PedestalBrass", V(0.32, 2.2, 2.2), base * CFrame.new(0, 0.92, 0) * CFrame.Angles(0, 0, math.rad(90)), BRASS, Enum.Material.Metal, Enum.PartType.Cylinder, false)
+			part(folder, "PedestalNeck", V(0.95, 1.4, 1.4), base * CFrame.new(0, 1.45, 0) * CFrame.Angles(0, 0, math.rad(90)), DARK_STEEL, Enum.Material.Metal, Enum.PartType.Cylinder, false)
+			part(folder, "CradleBottom", V(3.0, 0.48, 1.15), base * CFrame.new(0, 1.98, 0), STEEL, Enum.Material.Metal)
+			for _, sx in { -1.35, 1.35 } do
+				part(folder, "CradleArm", V(0.45, 2.4, 0.95), base * CFrame.new(sx, 3.2, 0), STEEL, Enum.Material.Metal)
+				part(folder, "TrunnionCap", V(0.55, 0.72, 0.72), base * CFrame.new(sx * 1.08, pivotY, 0), BRASS, Enum.Material.Metal, Enum.PartType.Cylinder, false)
+			end
+			-- Winch drum & hand crank nestled in the cradle
+			part(folder, "WinchSpool", V(1.65, 1.35, 1.35), base * CFrame.new(0, 2.7, 0), ROPE, Enum.Material.Fabric, Enum.PartType.Cylinder, false)
+			for _, sx in { -0.92, 0.92 } do
+				part(folder, "WinchFlange", V(0.16, 1.65, 1.65), base * CFrame.new(sx, 2.7, 0), BRASS, Enum.Material.Metal, Enum.PartType.Cylinder, false)
+			end
+			part(folder, "WinchGear", V(0.2, 1.3, 1.3), base * CFrame.new(-1.62, 2.7, 0), DARK_STEEL, Enum.Material.Metal, Enum.PartType.Cylinder, false)
+			part(folder, "CrankArm", V(0.14, 0.9, 0.2), base * CFrame.new(1.65, 2.35, 0.12), BRASS, Enum.Material.Metal, nil, false)
+			part(folder, "CrankGrip", V(0.55, 0.22, 0.22), base * CFrame.new(1.98, 1.95, 0.12), WOOD_DARK, Enum.Material.Wood, Enum.PartType.Cylinder, false)
+
+			-- Pivoting upper harpoon cannon + barbed spear + optic
+			local head = part(folder, "TurretHead", V(1.35, 1.35, 2.1), pivotCF, DARK_STEEL, Enum.Material.Metal)
+			head:SetAttribute("TurretPivot", pivotCF)
+			rotPart("BreechBody", V(1.45, 1.25, 1.25), pivotCF * CFrame.new(0, 0.05, 0.65) * CFrame.Angles(0, math.rad(90), 0), STEEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+			rotPart("BreechBrass", V(0.45, 1.05, 1.05), pivotCF * CFrame.new(0, 0.05, 1.45) * CFrame.Angles(0, math.rad(90), 0), BRASS, Enum.Material.Metal, Enum.PartType.Cylinder)
+			for _, sx in { -0.78, 0.78 } do
+				rotPart("GuideRail", V(0.14, 0.14, 3.6), pivotCF * CFrame.new(sx * 0.42, 0.68, -0.8), BRIGHT_STEEL, Enum.Material.Metal)
+				rotPart("RearHandle", V(0.55, 0.2, 0.2), pivotCF * CFrame.new(sx * 0.85, -0.1, 1.75) * CFrame.Angles(0, 0, math.rad(sx > 0 and -18 or 18)), WOOD, Enum.Material.Wood, Enum.PartType.Cylinder)
+			end
+			rotPart("OpticMount", V(0.32, 0.36, 0.42), pivotCF * CFrame.new(0, 0.82, -0.35), BRASS, Enum.Material.Metal)
+			rotPart("Optic", V(0.42, 0.42, 0.42), pivotCF * CFrame.new(0, 1.02, -0.42), AMBER, Enum.Material.Neon, Enum.PartType.Ball)
+			-- Reciprocating barrel + barbed harpoon spear
+			rotPart("Barrel", V(2.9, 0.82, 0.82), pivotCF * CFrame.new(0, 0.06, -1.6) * CFrame.Angles(0, math.rad(90), 0), STEEL, Enum.Material.Metal, Enum.PartType.Cylinder, true)
+			rotPart("MuzzleCollar", V(0.42, 1.05, 1.05), pivotCF * CFrame.new(0, 0.06, -2.85) * CFrame.Angles(0, math.rad(90), 0), BRASS, Enum.Material.Metal, Enum.PartType.Cylinder, true)
+			rotPart("HarpoonShaft", V(2.2, 0.18, 0.18), pivotCF * CFrame.new(0, 0.06, -3.7) * CFrame.Angles(0, math.rad(90), 0), BRIGHT_STEEL, Enum.Material.Metal, Enum.PartType.Cylinder, true)
+			rotPart("HarpoonHead", V(0.22, 0.72, 1.1), pivotCF * CFrame.new(0, 0.06, -4.85) * CFrame.Angles(0, math.rad(180), math.rad(90)), BRIGHT_STEEL, Enum.Material.Metal, Enum.PartType.Wedge, true)
+			rotPart("RopeLoop", V(0.16, 1.35, 0.45), pivotCF * CFrame.new(0, -0.78, -2.55) * CFrame.Angles(math.rad(14), 0, 0), ROPE, Enum.Material.Fabric, nil, true)
+			return addPrompt(ped, "Toggle Auto-Turret", "🔱 Harpoon Turret", kind)
+		else
+			-- PlasmaTurret matching plasma_turret_turnaround.jpg: quad-leg tripod, dual cheek shields, cyan helical coil barrel
+			local hub = part(folder, "TurretBase", V(1.4, 2.2, 2.2), base * CFrame.new(0, 2.1, 0) * CFrame.Angles(0, 0, math.rad(90)), STEEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+			part(folder, "CrossRing", V(0.28, 3.0, 3.0), base * CFrame.new(0, 1.15, 0) * CFrame.Angles(0, 0, math.rad(90)), DARK_STEEL, Enum.Material.Metal, Enum.PartType.Cylinder, false)
+			part(folder, "SwivelCollar", V(0.45, 2.35, 2.35), base * CFrame.new(0, 2.95, 0) * CFrame.Angles(0, 0, math.rad(90)), BRONZE, Enum.Material.Metal, Enum.PartType.Cylinder, false)
+			for i = 1, 4 do
+				local ang = math.rad(45 + (i - 1) * 90)
+				local dirXZ = Vector3.new(math.cos(ang), 0, math.sin(ang))
+				local footPos = dirXZ * 2.15 + Vector3.new(0, 0.45, 0)
+				local topPos = dirXZ * 0.72 + Vector3.new(0, 2.35, 0)
+				local legCF = CFrame.lookAt((footPos + topPos) * 0.5, topPos)
+				part(folder, `TripodLeg{i}`, V(0.42, 0.42, (topPos - footPos).Magnitude + 0.25), base * legCF, STEEL, Enum.Material.Metal)
+				part(folder, `FootPad{i}`, V(0.95, 0.28, 0.95), base * CFrame.new(dirXZ.X * 2.2, 0.42, dirXZ.Z * 2.2) * CFrame.Angles(0, -ang, 0), DARK_STEEL, Enum.Material.Metal)
+			end
+
+			-- Pivoting upper housing + twin cheek shields + coiled cyan plasma barrel
+			local head = part(folder, "TurretHead", V(1.65, 1.65, 2.2), pivotCF, NAVY, Enum.Material.Metal)
+			head:SetAttribute("TurretPivot", pivotCF)
+			for _, sx in { -0.98, 0.98 } do
+				rotPart("CheekShield", V(0.28, 2.35, 1.95), pivotCF * CFrame.new(sx, 0.35, -0.35), STEEL, Enum.Material.Metal)
+				rotPart("BronzeStrap", V(0.32, 0.95, 0.26), pivotCF * CFrame.new(sx * 1.02, 0.55, -0.65), BRONZE, Enum.Material.Metal)
+				rotPart("ConduitPipe", V(0.2, 0.2, 1.55), pivotCF * CFrame.new(sx * 0.58, -0.35, 1.05), BRONZE, Enum.Material.Metal)
+			end
+			-- Rear power block & radiator ribs
+			rotPart("BreechBlock", V(1.75, 1.45, 1.65), pivotCF * CFrame.new(0, 0.1, 1.25), DARK_STEEL, Enum.Material.Metal)
+			for iz = 0, 2 do
+				rotPart("CoolFin", V(1.92, 0.9, 0.14), pivotCF * CFrame.new(0, 0.15, 0.75 + iz * 0.42), BRONZE, Enum.Material.Metal)
+			end
+			rotPart("OpticMount", V(0.42, 0.3, 0.55), pivotCF * CFrame.new(0, 1.05, 0.05), DARK_STEEL, Enum.Material.Metal)
+			rotPart("Optic", V(0.48, 0.48, 0.48), pivotCF * CFrame.new(0, 1.22, -0.1), CYAN, Enum.Material.Neon, Enum.PartType.Ball)
+
+			-- Reciprocating forward plasma chamber + glowing coils + cooling fins
+			rotPart("Barrel", V(2.9, 0.92, 0.92), pivotCF * CFrame.new(0, 0.05, -2.1) * CFrame.Angles(0, math.rad(90), 0), CYAN, Enum.Material.Neon, Enum.PartType.Cylinder, true)
+			for ic = 0, 3 do
+				rotPart("PlasmaRing", V(0.2, 1.28, 1.28), pivotCF * CFrame.new(0, 0.05, -1.35 - ic * 0.52) * CFrame.Angles(0, math.rad(90), 0), BRONZE, Enum.Material.Metal, Enum.PartType.Cylinder, true)
+			end
+			for _, sy in { -0.58, 0.58 } do
+				rotPart("HeatSinkRail", V(0.48, 0.16, 2.35), pivotCF * CFrame.new(0, 0.05 + sy, -2.05), BRONZE, Enum.Material.Metal, nil, true)
+			end
+			rotPart("MuzzleShroud", V(0.55, 1.38, 1.38), pivotCF * CFrame.new(0, 0.05, -3.55) * CFrame.Angles(0, math.rad(90), 0), STEEL, Enum.Material.Metal, Enum.PartType.Cylinder, true)
+			rotPart("MuzzleGlow", V(0.18, 0.95, 0.95), pivotCF * CFrame.new(0, 0.05, -3.82) * CFrame.Angles(0, math.rad(90), 0), CYAN, Enum.Material.Neon, Enum.PartType.Cylinder, true)
+			return addPrompt(hub, "Toggle Auto-Turret", "⚡ Plasma Turret", kind)
+		end
 	end
 
 	return nil

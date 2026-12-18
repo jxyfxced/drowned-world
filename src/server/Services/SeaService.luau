@@ -183,6 +183,15 @@ local function convertUnder(root: Instance?)
 	end)
 end
 
+local LOCAL_HALF_SPAN = 400 -- 800x800 stud local seabed + water envelope around active rafts before the global sweep
+
+-- Fill seabed + water for a local envelope around (cx, cz) so active rafts have open water in all 4 directions immediately.
+local function localSea(cx: number, cz: number, surface: number, depth: number)
+	local minXZ = Vector2.new(cx - LOCAL_HALF_SPAN, cz - LOCAL_HALF_SPAN)
+	local maxXZ = Vector2.new(cx + LOCAL_HALF_SPAN, cz + LOCAL_HALF_SPAN)
+	sea(minXZ, maxXZ, surface, depth)
+end
+
 function SeaService.Init() end
 
 function SeaService.Start()
@@ -190,6 +199,36 @@ function SeaService.Start()
 		local buildStart = os.clock()
 		local surface = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
 		local depth = Config.LOOK_WATER_DEPTH
+		-- Priority per-raft local seabed + water + underwater world so every raft has real water on all 4 sides from second 0.
+		local builtRafts: { [Instance]: boolean } = {}
+		local queuedRafts: { [string]: boolean } = {}
+		local function ensureRaftWater(raft: Instance)
+			local function tryBuild()
+				local tx = raft:GetAttribute("TownX") or raft:GetAttribute("OriginX")
+				local tz = raft:GetAttribute("TownZ") or raft:GetAttribute("OriginZ")
+				if typeof(tx) == "number" and typeof(tz) == "number" and not builtRafts[raft] then
+					builtRafts[raft] = true
+					local key = `{math.floor(tx)},{math.floor(tz)}`
+					if not queuedRafts[key] then
+						queuedRafts[key] = true
+						localSea(tx, tz, surface, depth)
+						BiomeWorld.BuildUnderwaterWorld(Vector3.new(tx, 0, tz), surface)
+					end
+				end
+			end
+			tryBuild()
+			raft:GetAttributeChangedSignal("OriginX"):Connect(tryBuild)
+			raft:GetAttributeChangedSignal("TownX"):Connect(tryBuild)
+		end
+		local raftsFolder = Workspace:FindFirstChild("Rafts")
+		if raftsFolder then
+			for _, r in raftsFolder:GetChildren() do
+				task.spawn(ensureRaftWater, r)
+			end
+			raftsFolder.ChildAdded:Connect(function(r)
+				task.spawn(ensureRaftWater, r)
+			end)
+		end
 		-- 0. The Dock's harbour first: everyone starts there (the open sea is built while they play the lobby).
 		if Config.LOBBY.Enabled then
 			local o = Config.LOBBY.Origin
@@ -209,26 +248,6 @@ function SeaService.Start()
 		end
 		Workspace:SetAttribute("SeaBuildSeconds", math.floor(os.clock() - buildStart))
 		Workspace:SetAttribute("LookWaterReady", true)
-		-- 2b. Wide 10-biome underwater world (Atlantis Bio-Domes, Ruins, Sea Arches, Kelp/Coral Reefs, Sunken Church/Towers, Sea Lions)
-		local function buildForRaft(raft: Instance)
-			local function tryBuild()
-				local tx = raft:GetAttribute("TownX") or raft:GetAttribute("OriginX")
-				local tz = raft:GetAttribute("TownZ") or raft:GetAttribute("OriginZ")
-				if typeof(tx) == "number" and typeof(tz) == "number" then
-					task.spawn(BiomeWorld.BuildUnderwaterWorld, Vector3.new(tx, 0, tz), surface)
-				end
-			end
-			tryBuild()
-			raft:GetAttributeChangedSignal("OriginX"):Connect(tryBuild)
-			raft:GetAttributeChangedSignal("TownX"):Connect(tryBuild)
-		end
-		local raftsFolder = Workspace:FindFirstChild("Rafts")
-		if raftsFolder then
-			for _, r in raftsFolder:GetChildren() do
-				buildForRaft(r)
-			end
-			raftsFolder.ChildAdded:Connect(buildForRaft)
-		end
 		-- 3. Water parts in the map, the Dock and the places (now and later).
 		convertUnder(Workspace:FindFirstChild("Map"))
 		convertUnder(Workspace:FindFirstChild("Lobby"))
