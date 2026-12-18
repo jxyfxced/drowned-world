@@ -1692,7 +1692,12 @@ local Config = {
 		Snow = { -- Frostbite Cove: crisp winter snowstorm & toxic aura around Radiation Santa
 			Radius = 290, Inner = 135,
 			Tint = Color3.fromRGB(200, 238, 255), Saturation = -0.06, Contrast = 0.14, Brightness = 0.05,
-			Bits = Color3.fromRGB(242, 252, 255), BitsRate = 48, BitsGlow = 0.45, Snow = true,
+			Bits = Color3.fromRGB(242, 252, 255), BitsRate = 48, BitsGlow = 0.45, Snow = true, Bloom = 0.45,
+		},
+		Update = { -- Update Boss lairs (Cartzilla, Gulp, Pelly, Putt-Putt, Big Red, Keeper): dramatic golden-amber showdown mist
+			Radius = 175, Inner = 75,
+			Tint = Color3.fromRGB(255, 228, 198), Saturation = 0.2, Contrast = 0.12, Brightness = 0.02,
+			Bits = Color3.fromRGB(255, 195, 95), BitsRate = 16, BitsGlow = 0.65, Bloom = 0.35,
 		},
 	},
 

@@ -573,21 +573,59 @@ end
 
 -- World Builder: Frostbite Cove Snow Biome --------------------------------------------------------------------------
 
+local function wedge(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?): WedgePart
+	local w = Instance.new("WedgePart")
+	w.Name = name
+	w.Anchored = true
+	w.Size = size
+	w.CFrame = cf
+	w.Color = color
+	w.Material = material or Enum.Material.Ice
+	w.TopSurface = Enum.SurfaceType.Smooth
+	w.BottomSurface = Enum.SurfaceType.Smooth
+	w.Parent = parent
+	return w
+end
+
 local function pineTree(parent: Instance, atCF: CFrame, s: number, withStar: boolean?)
-	part(parent, "Trunk", V(1.6, 5.5, 1.6) * s, atCF * CFrame.new(0, 2.75 * s, 0), WOOD, Enum.Material.Wood)
+	part(parent, "Trunk", V(1.6, 5.8, 1.6) * s, atCF * CFrame.new(0, 2.9 * s, 0), WOOD, Enum.Material.Wood)
+	part(parent, "TreeSnowBase", V(0.5, 9.5 * s, 9.5 * s), atCF * CFrame.new(0, 0.25, 0) * CFrame.Angles(0, 0, math.rad(90)), SNOW, Enum.Material.Snow, Enum.PartType.Cylinder).CanCollide = false
 	local bulbCols = { C3(255, 65, 65), C3(255, 225, 70), C3(85, 240, 255), RAD }
-	for tier = 1, 3 do
-		local w = (10 - tier * 2.2) * s
-		local y = (4.8 + tier * 2.8) * s
-		part(parent, "Bough", V(w, 2.4 * s, w), atCF * CFrame.new(0, y, 0), PINE, Enum.Material.Grass)
-		part(parent, "SnowCap", V(w * 0.92, 0.7 * s, w * 0.92), atCF * CFrame.new(0, y + 1.3 * s, 0), SNOW, Enum.Material.Snow)
-		local ba = atCF * CFrame.new(math.cos(tier * 2) * w * 0.5, y, math.sin(tier * 2) * w * 0.5)
-		part(parent, "LightBulb", V(0.7, 0.7, 0.7) * s, ba, bulbCols[tier], Enum.Material.Neon, Enum.PartType.Ball)
+	for tier = 1, 5 do
+		local w = (11.5 - tier * 1.85) * s
+		local y = (3.4 + tier * 2.2) * s
+		local rot = math.rad(tier * 24)
+		local bough = part(parent, "Bough", V(w, 1.9 * s, w), atCF * CFrame.new(0, y, 0) * CFrame.Angles(0, rot, 0), PINE, Enum.Material.Grass)
+		bough.CanCollide = tier <= 2
+		local cap = part(parent, "SnowCap", V(w * 0.92, 0.55 * s, w * 0.92), atCF * CFrame.new(0, y + 1.0 * s, 0) * CFrame.Angles(0, rot, 0), SNOW, Enum.Material.Snow)
+		cap.CanCollide = false
+		for k = 1, 2 do
+			local ang = rot + k * math.pi
+			local ba = atCF * CFrame.new(math.cos(ang) * w * 0.48, y - 0.1 * s, math.sin(ang) * w * 0.48)
+			local bulb = part(parent, "LightBulb", V(0.65, 0.65, 0.65) * s, ba, bulbCols[(tier + k) % #bulbCols + 1], Enum.Material.Neon, Enum.PartType.Ball)
+			bulb.CanCollide = false
+		end
 	end
 	if withStar then
-		local star = part(parent, "TreeStar", V(1.7, 1.7, 1.7) * s, atCF * CFrame.new(0, 15.2 * s, 0) * CFrame.Angles(0, 0, math.rad(45)), C3(255, 215, 70), Enum.Material.Neon)
+		local star = part(parent, "TreeStar", V(1.8, 1.8, 1.8) * s, atCF * CFrame.new(0, 16.5 * s, 0) * CFrame.Angles(0, 0, math.rad(45)), C3(255, 215, 70), Enum.Material.Neon)
 		star.CanCollide = false
+		local sl = Instance.new("PointLight")
+		sl.Color, sl.Range, sl.Brightness = C3(255, 220, 110), 28 * s, 1.5
+		sl.Parent = star
 	end
+end
+
+local function icebergSpire(parent: Instance, atCF: CFrame, w: number, h: number)
+	-- Multi-faceted tapered glacier spire (no flat boxes) with snow-banked base & soft frost glow
+	local base = part(parent, "IceBase", V(w * 1.4, h * 0.22, w * 1.4), atCF * CFrame.new(0, h * 0.1, 0), SNOW, Enum.Material.Snow, Enum.PartType.Ball)
+	base.CanCollide = true
+	for i = 0, 3 do
+		local rot = CFrame.Angles(0, math.rad(i * 90), 0)
+		local seg = wedge(parent, "GlacierFace", V(w * 0.85, h, w * 0.72), atCF * rot * CFrame.new(0, h * 0.5, w * 0.28), GLACIER, Enum.Material.Ice)
+		seg.Transparency = 0.08
+	end
+	local crystal = wedge(parent, "IceCrystal", V(w * 0.45, h * 0.55, w * 0.45), atCF * CFrame.new(w * 0.42, h * 0.28, -w * 0.2) * CFrame.Angles(math.rad(14), math.rad(28), math.rad(-12)), C3(145, 232, 255), Enum.Material.Glass)
+	crystal.Transparency = 0.15
 end
 
 local function buildArena(raft: Model): Arena?
@@ -624,26 +662,43 @@ local function buildArena(raft: Model): Arena?
 	local iceRim = part(biome, "IceShelf", V(4.2, 194, 194), centre * CFrame.new(0, -4.6, 0) * CFrame.Angles(0, 0, math.rad(90)), ICE, Enum.Material.Ice, Enum.PartType.Cylinder)
 	biome.PrimaryPart = mainPad
 
-	-- Wooden frost dock on south side (-Z faces crew raft)
+	-- Wooden frost dock on south side (-Z faces crew raft) with pilings, curb rails, snow-dusted planks & warm lanterns
 	part(biome, "FrostDock", V(28, 1.4, 34), centre * CFrame.new(0, -1.0, -96), WOOD, Enum.Material.WoodPlanks)
+	for _, sx in { -13.6, 13.6 } do
+		part(biome, "DockCurb", V(0.9, 0.8, 34), centre * CFrame.new(sx, 0.1, -96), C3(92, 58, 34), Enum.Material.Wood)
+	end
 	for _, sx in { -12, 12 } do
-		local post = part(biome, "DockPost", V(2, 9, 2), centre * CFrame.new(sx, 3.5, -110), WOOD, Enum.Material.Wood)
-		local lamp = part(biome, "DockLamp", V(1.8, 1.8, 1.8), post.CFrame * CFrame.new(0, 5.2, 0), C3(255, 215, 110), Enum.Material.Neon, Enum.PartType.Ball)
-		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness = C3(255, 215, 110), 42, 2.2
-		l.Parent = lamp
+		for _, sz in { -110, -92 } do
+			local post = part(biome, "DockPost", V(2, 9, 2), centre * CFrame.new(sx, 3.5, sz), WOOD, Enum.Material.Wood)
+			part(biome, "PostSnow", V(2.2, 0.45, 2.2), post.CFrame * CFrame.new(0, 4.6, 0), SNOW, Enum.Material.Snow).CanCollide = false
+			if sz == -110 then
+				local lamp = part(biome, "DockLamp", V(1.8, 1.8, 1.8), post.CFrame * CFrame.new(0, 5.4, 0), C3(255, 215, 110), Enum.Material.Neon, Enum.PartType.Ball)
+				local l = Instance.new("PointLight")
+				l.Color, l.Range, l.Brightness = C3(255, 215, 110), 48, 2.4
+				l.Parent = lamp
+			end
+		end
 	end
 
-	-- Snowdrifts, ice crystals, frosted pine trees with string lights, cracked Deepwell toxic coolant pipe
-	for i = 1, 7 do
-		local ang = math.rad(-145 + i * 38)
-		local radDist = 72
+	-- Layered snowdrifts, frosted pine trees with string lights, and multi-faceted glacier spires
+	for i = 1, 9 do
+		local ang = math.rad(-155 + i * 34)
+		local radDist = 72 + (i % 2) * 8
 		local cf = centre * CFrame.new(math.cos(ang) * radDist, 0, math.sin(ang) * radDist)
-		pineTree(biome, cf, if i % 2 == 0 then 1.25 else 0.95)
-		part(biome, "Snowdrift", V(18, 5, 14), cf * CFrame.new(4, 1.5, -3), SNOW, Enum.Material.Snow, Enum.PartType.Ball)
+		pineTree(biome, cf, if i % 2 == 0 then 1.25 else 0.98, i % 3 == 0)
+		local drift = part(biome, "Snowdrift", V(22, 5.5, 16), cf * CFrame.new(4, 1.2, -3) * CFrame.Angles(0, ang, 0), SNOW, Enum.Material.Snow, Enum.PartType.Ball)
+		drift.CanCollide = false
 	end
-	for _, ox in { -28, 28, -42, 42 } do
-		part(biome, "GlacierSpike", V(7, 15, 7), centre * CFrame.new(ox, 6, 48) * CFrame.Angles(math.rad(12), ox, math.rad(-8)), GLACIER, Enum.Material.Ice)
+	for idx, sp in {
+		{ -34, 52, 12, 26 },
+		{ 34, 52, 13, 28 },
+		{ -56, 32, 10, 22 },
+		{ 56, 32, 11, 24 },
+		{ 0, 68, 15, 34 },
+		{ -68, -14, 9, 18 },
+		{ 68, -14, 9, 18 },
+	} do
+		icebergSpire(biome, centre * CFrame.new(sp[1], -0.4, sp[2]) * CFrame.Angles(0, math.rad(idx * 37), 0), sp[3], sp[4])
 	end
 
 	-- Festive dock-side Christmas trees & wrapped presents on FrostDock landing

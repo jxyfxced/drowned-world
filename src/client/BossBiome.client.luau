@@ -15,6 +15,14 @@ local grade = Instance.new("ColorCorrectionEffect")
 grade.Name = "BossGrade"
 grade.Parent = Lighting
 
+local bloom = Instance.new("BloomEffect")
+bloom.Name = "BossBloom"
+bloom.Threshold = 1.05
+bloom.Size = 22
+bloom.Intensity = 0
+bloom.Enabled = false
+bloom.Parent = Lighting
+
 local air = Instance.new("Part")
 air.Name = "BossAir"
 air.Anchored, air.CanCollide, air.CanQuery, air.CanTouch = true, false, false, false
@@ -59,6 +67,12 @@ local function bosses(): { { kind: string, at: Vector3 } }
 			table.insert(out, { kind = "Snow", at = m:GetPivot().Position })
 		end
 	end
+	local updates = workspace:FindFirstChild("UpdateBosses")
+	for _, m in if updates and B.Update then updates:GetChildren() else {} do
+		if m:IsA("Model") and m:GetAttribute("State") ~= "Won" then
+			table.insert(out, { kind = "Update", at = m:GetPivot().Position })
+		end
+	end
 	return out
 end
 
@@ -96,6 +110,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local info = kind and B[kind]
 	if not info or weight < 0.005 then
 		grade.Enabled = false
+		bloom.Enabled = false
 		bits.Rate = 0
 		return
 	end
@@ -104,6 +119,9 @@ RunService.RenderStepped:Connect(function(dt)
 	grade.Saturation = info.Saturation * weight
 	grade.Contrast = info.Contrast * weight
 	grade.Brightness = info.Brightness * weight
+	local bAmt = (info.Bloom or 0.25) * weight
+	bloom.Enabled = bAmt > 0.01
+	bloom.Intensity = bAmt
 	bits.Color = ColorSequence.new(info.Bits)
 	bits.LightEmission = info.BitsGlow
 	bits.Rate = info.BitsRate * weight
