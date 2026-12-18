@@ -86,13 +86,13 @@ Lighting.GlobalShadows = true
 local PBR_DIFFUSE_DAY, PBR_DIFFUSE_NIGHT = 0.88, 0.62
 local PBR_SPEC_DAY, PBR_SPEC_NIGHT, PBR_SPEC_DUSK_BOOST = 0.95, 0.78, 0.05
 local BOUNCE_DAY = Color3.fromRGB(34, 56, 72)
-local BOUNCE_DUSK = Color3.fromRGB(52, 38, 50)
+local BOUNCE_DUSK = Color3.fromRGB(40, 34, 48)
 local BOUNCE_NIGHT = Color3.fromRGB(8, 12, 24)
 -- Humid Gulf-Coast Florida atmosphere & filmic ColorCorrection targets.
 local COAST_AIR_DAY = Color3.fromRGB(202, 228, 248)
 local COAST_DECAY_DAY = Color3.fromRGB(174, 214, 242)
-local COAST_AIR_GOLDEN = Color3.fromRGB(255, 152, 104)
-local COAST_DECAY_GOLDEN = Color3.fromRGB(204, 104, 160)
+local COAST_AIR_GOLDEN = Color3.fromRGB(220, 154, 128)
+local COAST_DECAY_GOLDEN = Color3.fromRGB(132, 104, 148)
 local GRADE_TINT_DAY = Color3.fromRGB(255, 246, 232)
 local GRADE_TINT_GOLDEN = Color3.fromRGB(255, 228, 202)
 local GRADE_TINT_NIGHT = Color3.fromRGB(186, 208, 236)
@@ -151,20 +151,20 @@ end
 ;(clouds :: Clouds).Cover = SKY.CloudCover
 ;(clouds :: Clouds).Density = SKY.CloudDensity
 
--- 0 by day, 1 at night, ramps at dawn (5.4 -> 7) and dusk (17.8 -> 19.6).
+-- 0 by day, 1 at night, ramps at dawn (5.4 -> 7) and dusk (17.5 -> 19.1 so night takes over smoothly).
 local function nightK(t: number): number
-	if t >= 7 and t <= 17.8 then
+	if t >= 7 and t <= 17.5 then
 		return 0
-	elseif t > 17.8 and t < 19.6 then
-		return (t - 17.8) / 1.8
+	elseif t > 17.5 and t < 19.1 then
+		return (t - 17.5) / 1.6
 	elseif t > 5.4 and t < 7 then
 		return 1 - (t - 5.4) / 1.6
 	end
 	return 1
 end
--- 1 at sunrise (6.3) and sunset (18.2), 0 away from them.
+-- 1 at sunrise (6.3) and sunset (17.75), 0 away from them.
 local function duskK(t: number): (number, number)
-	return math.max(0, 1 - math.abs(t - 6.3) / 1.1), math.max(0, 1 - math.abs(t - 18.0) / 1.4)
+	return math.max(0, 1 - math.abs(t - 6.3) / 1.0), math.max(0, 1 - math.abs(t - 17.75) / 1.0)
 end
 
 -- Warm Florida late-afternoon coastal glow (peaks around 16:30, tapers off before dusk/midday).
@@ -198,7 +198,7 @@ local function apply()
 	local dusk = math.max(d1, d2)
 	local golden = math.max(dusk, afternoonK(clock) * 0.75)
 	local dayVis = math.clamp(1 - n, 0, 1)
-	local cloud = SKY.CloudDay:Lerp(SKY.CloudNight, n):Lerp(SKY.CloudDusk, dusk * 0.8)
+	local cloud = SKY.CloudDay:Lerp(SKY.CloudNight, n):Lerp(SKY.CloudDusk, dusk * 0.42 * (1 - n * 0.75))
 	;(clouds :: Clouds).Color = cloud
 	if Config.LOOK_TERRAIN_WATER then
 		workspace.Terrain.WaterColor = Config.LOOK_WATER_COLOR:Lerp(SKY.NightWater, n)
@@ -211,25 +211,28 @@ local function apply()
 	Lighting.OutdoorAmbient = Color3.new(outAmb.R * nightDim, outAmb.G * nightDim, outAmb.B * nightDim)
 	Lighting.Brightness = lerp(a.Bright, b.Bright, f)
 	Lighting.ColorShift_Top = a.Shift:Lerp(b.Shift, f)
-	Lighting.ColorShift_Bottom = BOUNCE_DAY:Lerp(BOUNCE_NIGHT, n):Lerp(BOUNCE_DUSK, dusk * 0.75)
+	Lighting.ColorShift_Bottom = BOUNCE_DAY:Lerp(BOUNCE_NIGHT, n):Lerp(BOUNCE_DUSK, dusk * 0.45 * (1 - n * 0.6))
 	Lighting.ExposureCompensation = lerp(a.Exposure, b.Exposure, f) - 0.12 * n
 	Lighting.EnvironmentDiffuseScale = lerp(PBR_DIFFUSE_DAY, PBR_DIFFUSE_NIGHT, n)
 	Lighting.EnvironmentSpecularScale = math.clamp(lerp(PBR_SPEC_DAY, PBR_SPEC_NIGHT, n) + golden * PBR_SPEC_DUSK_BOOST, 0.75, 1.0)
 	Lighting.ShadowSoftness = math.clamp(baseShadowSoftness + dusk * 0.06 + n * 0.10, 0.10, 0.38)
 
-	-- Humid Florida coastal Atmosphere: sunlit horizon glare/haze by day & golden hour, closing-in indigo night.
-	local airColor = a.Air:Lerp(b.Air, f):Lerp(COAST_AIR_DAY, dayVis * 0.35):Lerp(COAST_AIR_GOLDEN, dusk * 0.30)
-	local decayColor = a.Decay:Lerp(b.Decay, f):Lerp(COAST_DECAY_DAY, dayVis * 0.35):Lerp(COAST_DECAY_GOLDEN, dusk * 0.30)
+	-- Humid Florida coastal Atmosphere: sunlit horizon glare/haze by day, dimmed twilight sunset letting night take over.
+	local twilightCool = Color3.fromRGB(48, 58, 96)
+	local duskAirBlend = dusk * 0.16 * (1 - n * 0.65)
+	local airColor = a.Air:Lerp(b.Air, f):Lerp(COAST_AIR_DAY, dayVis * 0.35):Lerp(COAST_AIR_GOLDEN, duskAirBlend):Lerp(twilightCool, dusk * 0.35)
+	local decayColor = a.Decay:Lerp(b.Decay, f):Lerp(COAST_DECAY_DAY, dayVis * 0.35):Lerp(COAST_DECAY_GOLDEN, duskAirBlend):Lerp(twilightCool, dusk * 0.42)
 	atmosphere.Color = airColor
 	atmosphere.Decay = decayColor
 	atmosphere.Offset = lerp(0.18, 0.08, n)
-	local targetGlare = math.max(lerp(a.Glare, b.Glare, f), lerp(0.55, 1.75, golden) * dayVis) * (1 - fogK * 0.85)
+	local duskDim = 1 - dusk * 0.30
+	local targetGlare = math.max(lerp(a.Glare, b.Glare, f) * duskDim, lerp(0.45, 1.05, golden) * dayVis) * (1 - fogK * 0.85)
 	atmosphere.Glare = targetGlare * (1 - n)
 	if not eventActive() then
 		local baseDensity = lerp(a.Density, b.Density, f)
 		local humidDensity = lerp(math.max(baseDensity, 0.29), baseDensity, n)
-		local baseHaze = lerp(a.Haze, b.Haze, f)
-		local humidHaze = lerp(math.max(baseHaze, lerp(1.15, 2.15, golden)), baseHaze, n)
+		local baseHaze = lerp(a.Haze, b.Haze, f) * duskDim
+		local humidHaze = lerp(math.max(baseHaze, lerp(0.95, 1.45, golden)), baseHaze, n)
 		atmosphere.Density = lerp(humidDensity, FOG.Density, fogK)
 		atmosphere.Haze = lerp(humidHaze, FOG.Haze, fogK)
 		atmosphere.Color = atmosphere.Color:Lerp(FOG.Color, fogK)
