@@ -203,14 +203,22 @@ local function build()
 
 	local function lamp(e: number, n: number, faceE: number, faceN: number)
 		local m = blockAt(e, n)
-		local tilt = CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), 0, math.rad(rng:NextNumber(-6, 6)))
+		local stormBent = (nLamps % 5 == 1 or nLamps % 5 == 3)
+		local tilt = if stormBent
+			then CFrame.Angles(math.rad(rng:NextNumber(14, 26) * (if nLamps % 2 == 0 then 1 else -1)), 0, math.rad(rng:NextNumber(-16, 16)))
+			else CFrame.Angles(math.rad(rng:NextNumber(-4, 4)), 0, math.rad(rng:NextNumber(-4, 4)))
 		local yaw = math.atan2(-faceE, faceN) -- arm reaches toward (faceE, faceN), over the road
 		local root = g(e, SEA, n) * CFrame.Angles(0, yaw, 0) * tilt
 		local seabedDrop = (Config.LOOK_WATER_DEPTH or 40) + 10
 		local poleH = 12 + seabedDrop
 		part(m, "LampPole", Vector3.new(0.8, poleH, 0.8), root * CFrame.new(0, 12 - poleH / 2, 0), POLE, Enum.Material.Metal, true)
 		part(m, "LampArm", Vector3.new(0.4, 0.4, 4.4), root * CFrame.new(0, 11.6, -2), POLE, Enum.Material.Metal, false)
-		table.insert(heads, part(m, "LampHead", Vector3.new(1.4, 0.6, 2), root * CFrame.new(0, 11.1, -4), LAMP_OFF, Enum.Material.SmoothPlastic, false))
+		local lh = part(m, "LampHead", Vector3.new(1.4, 0.6, 2), root * CFrame.new(0, 11.1, -4), LAMP_OFF, Enum.Material.SmoothPlastic, false)
+		if stormBent then
+			lh:SetAttribute("BrokenLamp", true)
+		else
+			table.insert(heads, lh)
+		end
 		nLamps += 1
 	end
 
@@ -693,12 +701,19 @@ local function build()
 		local m = blockAt(h.E, h.N)
 		local yaw = math.rad(h.Yaw or 0)
 		local W0, D0, H0 = h.W, h.D, h.H
-		local cf = g(h.E, SEA, h.N) * CFrame.Angles(0, yaw, 0)
+		-- 3-tier tsunami devastation mix: 0 = Intact weathered, 1 = Partially broken/tilted, 2 = Heavily wrecked
+		local stormState = idx % 3
+		local surgeTilt = if stormState == 2
+			then CFrame.Angles(math.rad((idx % 2 - 0.5) * 14), 0, math.rad(((idx + 1) % 2 - 0.5) * 16))
+			elseif stormState == 1 then CFrame.Angles(math.rad((idx % 2 - 0.5) * 6), 0, math.rad(4.5))
+			else CFrame.identity
+		local sinkY = if stormState == 2 then -1.6 elseif stormState == 1 then -0.5 else 0
+		local cf = g(h.E, SEA + sinkY, h.N) * CFrame.Angles(0, yaw, 0) * surgeTilt
 		local isWood = h.Kind == "BaitShop" or h.Kind == "Villa"
 		local wallMat = if h.Kind == "BaitShop" then Enum.Material.WoodPlanks else Enum.Material.Plaster
 		local wallVariant: string? = if isWood then "BD_WhiteSiding" else "BD_WhiteStucco"
-		local wallCol: Color3 = h.Color
-		local roofCol: Color3 = roofColors[h.Kind] or Color3.fromRGB(112, 94, 82)
+		local wallCol: Color3 = h.Color:Lerp(ALGAE, if stormState == 2 then 0.34 elseif stormState == 1 then 0.22 else 0.12)
+		local roofCol: Color3 = (roofColors[h.Kind] or Color3.fromRGB(112, 94, 82)):Lerp(ALGAE, if stormState == 2 then 0.32 else 0.14)
 		local awningCol: Color3 = awningColors[h.Kind] or Color3.fromRGB(64, 146, 162)
 		local floorY = 1.8 -- dry/walkable plank floor just above the flood line
 		local wallThick = 1.5
@@ -735,8 +750,15 @@ local function build()
 				part(m, "PorchRailMid", Vector3.new(railW, 0.35, 0.35), cf * CFrame.new(rx, floorY + 1.7, -D0 / 2 - porchD + 1.2), PLANK_WARM, Enum.Material.WoodPlanks, false)
 			end
 		end
-		-- Sloped timber porch overhang + striped coastal awning
-		part(m, "PorchCanopy", Vector3.new(porchW + 1.5, 0.65, porchD + 1.6), cf * CFrame.new(0, floorY + 11.1, -D0 / 2 - porchD / 2) * CFrame.Angles(math.rad(-10), 0, 0), awningCol, Enum.Material.Fabric, true)
+		-- Sloped timber porch overhang + striped coastal awning (torn away on completely wrecked buildings)
+		if stormState ~= 2 then
+			part(m, "PorchCanopy", Vector3.new(porchW + 1.5, 0.65, porchD + 1.6), cf * CFrame.new(0, floorY + 11.1, -D0 / 2 - porchD / 2) * CFrame.Angles(math.rad(-10), 0, 0), awningCol, Enum.Material.Fabric, true)
+		else
+			-- Scattered tsunami wreckage rafters & splintered boards around demolished structures
+			for wi = 1, 3 do
+				part(m, "TsunamiRafter", Vector3.new(1.1, 0.55, 11), cf * CFrame.new((wi - 2) * 7, floorY + 0.4, -D0 / 2 - 4 + wi * 2) * CFrame.Angles(0.18 * wi, math.rad(wi * 38), 0.12), TIMBER, Enum.Material.WoodPlanks, true)
+			end
+		end
 		part(m, "EntryRamp", Vector3.new(11.5, 3.6, 10), cf * CFrame.new(0, floorY - 2.3, -D0 / 2 - porchD - 5.0), Color3.fromRGB(132, 98, 66), Enum.Material.WoodPlanks, true, Enum.PartType.Wedge)
 
 		-- Textured coastal walls (BD_WhiteSiding / BD_WhiteStucco) + dark timber corner posts & iron plates
