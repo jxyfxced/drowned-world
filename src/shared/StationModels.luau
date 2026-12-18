@@ -213,6 +213,9 @@ function StationModels.Build(folder: Folder, kind: string, base: CFrame, raftLev
 		elseif kind == "VehicleSlipway" then
 			attachSlipwayExtras(folder, base, host, subParts)
 		end
+		if kind == "MarinaGenerator" then
+			return nil -- automatic passive generator: no toggle prompt
+		end
 		return addPrompt(host, pbr.PromptAction, pbr.PromptObj, pbr.PromptTag)
 	end
 	if kind == "MarinaHelm" then
@@ -343,7 +346,7 @@ function StationModels.Build(folder: Folder, kind: string, base: CFrame, raftLev
 		for _, sx in { -2.8, 2.8 } do
 			part(folder, "FuelDrum", V(1.8, 1.4, 1.4), base * CFrame.new(sx, 1.25, -1.2) * CFrame.Angles(0, 0, math.rad(90)), HAZARD_Y, Enum.Material.Metal, Enum.PartType.Cylinder)
 		end
-		return addPrompt(core, "Toggle Generator", "⚡ Marina Generator Rig", "MarinaGenerator")
+		return nil -- automatic passive generator: no toggle prompt
 
 	elseif kind == "BoathouseCabin" then
 		hazardPad(folder, base, 11.4, 11.4, false)
@@ -436,7 +439,7 @@ function StationModels.Build(folder: Folder, kind: string, base: CFrame, raftLev
 			rotPart("HarpoonShaft", V(2.2, 0.18, 0.18), pivotCF * CFrame.new(0, 0.06, -3.7) * CFrame.Angles(0, math.rad(90), 0), BRIGHT_STEEL, Enum.Material.Metal, Enum.PartType.Cylinder, true)
 			rotPart("HarpoonHead", V(0.22, 0.72, 1.1), pivotCF * CFrame.new(0, 0.06, -4.85) * CFrame.Angles(0, math.rad(180), math.rad(90)), BRIGHT_STEEL, Enum.Material.Metal, Enum.PartType.Wedge, true)
 			rotPart("RopeLoop", V(0.16, 1.35, 0.45), pivotCF * CFrame.new(0, -0.78, -2.55) * CFrame.Angles(math.rad(14), 0, 0), ROPE, Enum.Material.Fabric, nil, true)
-			return addPrompt(ped, "Toggle Auto-Turret", "🔱 Harpoon Turret", kind)
+			return nil -- automatic turret: place and it auto-targets/fires with zero prompt
 		else
 			-- PlasmaTurret matching plasma_turret_turnaround.jpg: quad-leg tripod, dual cheek shields, cyan helical coil barrel
 			local hub = part(folder, "TurretBase", V(1.4, 2.2, 2.2), base * CFrame.new(0, 2.1, 0) * CFrame.Angles(0, 0, math.rad(90)), STEEL, Enum.Material.Metal, Enum.PartType.Cylinder)
@@ -478,7 +481,7 @@ function StationModels.Build(folder: Folder, kind: string, base: CFrame, raftLev
 			end
 			rotPart("MuzzleShroud", V(0.55, 1.38, 1.38), pivotCF * CFrame.new(0, 0.05, -3.55) * CFrame.Angles(0, math.rad(90), 0), STEEL, Enum.Material.Metal, Enum.PartType.Cylinder, true)
 			rotPart("MuzzleGlow", V(0.18, 0.95, 0.95), pivotCF * CFrame.new(0, 0.05, -3.82) * CFrame.Angles(0, math.rad(90), 0), CYAN, Enum.Material.Neon, Enum.PartType.Cylinder, true)
-			return addPrompt(hub, "Toggle Auto-Turret", "⚡ Plasma Turret", kind)
+			return nil -- automatic turret: place and it auto-targets/fires with zero prompt
 		end
 	end
 

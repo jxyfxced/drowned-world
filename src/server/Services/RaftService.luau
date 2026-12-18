@@ -1236,9 +1236,6 @@ local function buildAddon(raft: Model, piece: BasePart)
 				elseif kind == "RadarTower" then
 					raft:SetAttribute("RadarActive", true)
 					raft:SetAttribute("RadarPulseAt", os.time())
-				elseif kind == "MarinaGenerator" then
-					local online = raft:GetAttribute("GeneratorOnline") ~= false
-					raft:SetAttribute("GeneratorOnline", not online)
 				elseif kind == "BoathouseCabin" then
 					local roof = folder:FindFirstChild("CabinRoof")
 					if roof and roof:IsA("BasePart") then
@@ -1259,9 +1256,6 @@ local function buildAddon(raft: Model, piece: BasePart)
 						local wt = tonumber(plr:GetAttribute("WeaponTier")) or 1
 						plr:SetAttribute("WeaponTier", math.min(wt + 1, 5))
 					end
-				elseif info.Turret then
-					local en = piece:GetAttribute("TurretEnabled") ~= false
-					piece:SetAttribute("TurretEnabled", not en)
 				end
 			end)
 		end

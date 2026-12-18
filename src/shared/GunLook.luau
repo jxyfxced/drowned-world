@@ -190,7 +190,7 @@ local BUILD: { [string]: (BasePart) -> number } = {
 			part(g, "GooCap", Vector3.new(0.04, 0.23, 0.23), CFrame.new(-0.34, y, -0.25) * UPRIGHT, AMMO.Dark, Enum.Material.Metal, Enum.PartType.Cylinder)
 				:SetAttribute("KeepOnMesh", true)
 		end
-		local face = part(g, "Face", Vector3.new(0.66, 0.54, 0.04), CFrame.new(0, 0.78, 0.42), aqua)
+		local face = part(g, "Face", Vector3.new(0.56, 0.44, 0.04), CFrame.new(0, 0.78, 0.39), aqua)
 		face.Transparency = 1 -- only its SurfaceGui shows (on the head's back, toward the holder)
 		local steam = Instance.new("ParticleEmitter")
 		steam.Name = "Steam"

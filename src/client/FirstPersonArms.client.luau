@@ -1145,21 +1145,29 @@ RunService:BindToRenderStep("FirstPersonArms", Enum.RenderPriority.Camera.Value 
 	local pose = (P :: any)[hold] or P.Empty
 	local baseR: Vector3, baseRr: Vector3, baseL: Vector3, baseLr: Vector3 = pose.R, pose.Rr, pose.L, pose.Lr
 	if hold == "Gun" then
-		-- Natural braced bent-elbow 1st-person stance + subtle figure-8 breathing sway (pushed forward & down so Blorp head/eyes never clip into camera)
+		-- Two-handed braced 1st-person gun hold for EVERY gun (no floating left hand):
+		-- compact guns cup under/beside the grip; long guns cradle under the forend/barrel.
 		local toolInst = c:FindFirstChild("HeldTool")
-		local isBlorp = toolInst ~= nil and toolInst:GetAttribute("Gun") == "AlienBlaster"
-		local swayX = math.sin(now * 1.45) * 0.014
-		local swayY = math.sin(now * 2.9) * 0.008
+		local gunName = if toolInst then toolInst:GetAttribute("Gun") else nil
+		local isBlorp = gunName == "AlienBlaster"
+		local isCompact = isBlorp or gunName == "Pistol" or gunName == "FlareGun" or gunName == "NailGun"
+		local swayX = math.sin(now * 1.45) * 0.012
+		local swayY = math.sin(now * 2.9) * 0.007
 		if isBlorp then
-			baseR = pose.R + Vector3.new(-0.04 + swayX, -0.18 + swayY, -0.38)
-			baseRr = Vector3.new(-3 + math.sin(now * 1.45) * 0.8, 14, 6)
-			baseL = pose.L + Vector3.new(0.06 + swayX * 0.85, -0.10 + swayY * 0.85, -0.22)
-			baseLr = Vector3.new(16, 32, -56)
+			baseR = pose.R + Vector3.new(-0.08 + swayX, -0.18 + swayY, -0.44)
+			baseRr = Vector3.new(-2 + math.sin(now * 1.45) * 0.8, 10, 4)
+			baseL = baseR + Vector3.new(-0.08, -0.04, -0.22)
+			baseLr = Vector3.new(12, 42, -52)
+		elseif isCompact then
+			baseR = pose.R + Vector3.new(-0.06 + swayX, -0.08 + swayY, -0.22)
+			baseRr = Vector3.new(-3 + math.sin(now * 1.45) * 0.8, 6, 6)
+			baseL = baseR + Vector3.new(-0.06, -0.05, -0.16)
+			baseLr = Vector3.new(14, 44, -56)
 		else
 			baseR = pose.R + Vector3.new(-0.04 + swayX, -0.06 + swayY, -0.18)
 			baseRr = Vector3.new(-4 + math.sin(now * 1.45) * 0.8, 6, 8)
-			baseL = pose.L + Vector3.new(0.06 + swayX * 0.85, -0.02 + swayY * 0.85, -0.08)
-			baseLr = Vector3.new(16, 32, -56)
+			baseL = baseR + Vector3.new(-0.08, 0.04, -0.42)
+			baseLr = Vector3.new(16, 36, -54)
 		end
 	end
 	local helm: string? = nil

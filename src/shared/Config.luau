@@ -1267,8 +1267,8 @@ local Config = {
 		MarinaGenerator = "⚡ Powers Safe-Zone Ring & turrets",
 		BoathouseCabin = "🏠 Storm shelter + ladder to 2nd deck",
 		ArmoryBench = "🔫 Craft ammo & upgrade weapons",
-		HarpoonTurret = "🔱 Auto-targets & fires harpoons",
-		PlasmaTurret = "⚡ Auto-targets & fires plasma",
+		HarpoonTurret = "🔱 Auto-fires harpoons automatically",
+		PlasmaTurret = "⚡ Auto-fires plasma automatically",
 	} :: { [string]: string },
 
 	-- Boats (brother A 2026-12-10: "also transportation", then "couple different boats, something they have in Florida,
@@ -3035,7 +3035,7 @@ local Config = {
 			TownView = { Detail = 650, Hide = 1900 }, -- the town's places (PlacesView): far places still show from the town middle
 			SunkenTownView = { Detail = 200, Hide = 420 }, -- drowned houses on the sea floor: only seen up close, under water
 			OuterRing = { Detail = 650, Hide = 2600 }, -- the outer-ring places (OuterRingService): tall shapes stay on the skyline from home
-			CityView = { Detail = 420, Hide = 1050 }, -- the street grid between places (CityView.client, CITY_GRID): one Model per block
+			CityView = { Detail = 580, Hide = 1550 }, -- the street grid & horizon silhouettes (CityView.client, CITY_GRID): one Model per block
 		} :: { [string]: { Detail: number, Hide: number } },
 	},
 	-- Mini map (Minimap.client, brother A 2026-12-11 "a mini map available to find", then "mini map goes far top
@@ -5914,10 +5914,12 @@ local Config = {
 			HarpoonGun = { OffHand = 0.55 },
 			WaterCannon = { OffHand = 0.5 },
 			PipeBlaster = { OffHand = 0.5 },
-			-- a/guns-2: the pistol in one hand (Gun hold pose); long guns and the squishy blaster in two
+			Pistol = { OffHand = 0.28 },
+			NailGun = { OffHand = 0.35 },
+			FlareGun = { OffHand = 0.32 },
 			PumpShotgun = { OffHand = 0.6 },
 			ScopedRifle = { OffHand = 0.55 },
-			AlienBlaster = {}, -- barrel points forward from the fist; its face looks back at you
+			AlienBlaster = { OffHand = 0.42 }, -- both hands hold every gun (no floating support hand)
 			Oar = { Tilt = -40 },
 			Pipe = { Tilt = -40 },
 			Anchor = { Tilt = -30 },
@@ -6245,8 +6247,8 @@ local Config = {
 		{ Time = 0, Ambient = Color3.fromRGB(65, 76, 115), Outdoor = Color3.fromRGB(86, 99, 144), Bright = 1.0, Shift = Color3.fromRGB(140, 160, 230), Exposure = 0.05, Air = Color3.fromRGB(14, 20, 36), Decay = Color3.fromRGB(6, 10, 20), Density = 0.38, Haze = 0.45, Glare = 0, Tint = Color3.fromRGB(185, 205, 230), Sat = -0.15, Contrast = 0.22 },
 		{ Time = 5.4, Ambient = Color3.fromRGB(65, 76, 115), Outdoor = Color3.fromRGB(86, 99, 144), Bright = 1.0, Shift = Color3.fromRGB(140, 160, 230), Exposure = 0.05, Air = Color3.fromRGB(14, 20, 36), Decay = Color3.fromRGB(6, 10, 20), Density = 0.38, Haze = 0.45, Glare = 0, Tint = Color3.fromRGB(185, 205, 230), Sat = -0.15, Contrast = 0.22 },
 		{ Time = 6.4, Ambient = Color3.fromRGB(150, 110, 120), Outdoor = Color3.fromRGB(190, 140, 140), Bright = 2.2, Shift = Color3.fromRGB(255, 150, 110), Exposure = 0.2, Air = Color3.fromRGB(255, 170, 140), Decay = Color3.fromRGB(194, 91, 170), Density = 0.3, Haze = 1.6, Glare = 0.6, Tint = Color3.fromRGB(255, 232, 222), Sat = 0.14, Contrast = 0.1 },
-		{ Time = 8, Ambient = Color3.fromRGB(118, 112, 104), Outdoor = Color3.fromRGB(164, 156, 140), Bright = 3.2, Shift = Color3.fromRGB(255, 222, 168), Exposure = 0.03, Air = Color3.fromRGB(206, 230, 250), Decay = Color3.fromRGB(170, 212, 245), Density = 0.27, Haze = 0.7, Glare = 0.45, Tint = Color3.fromRGB(255, 244, 226), Sat = 0.18, Contrast = 0.16 }, -- warm golden sun, clear air (brother A 2026-12-11 "sunny bay should feel sunny in day"; was cool grey ambient 92,100,116, exposure -0.05, haze 1.2, sat 0.12: "sunny but grounded" 2026-12-10)
-		{ Time = 16, Ambient = Color3.fromRGB(118, 112, 104), Outdoor = Color3.fromRGB(164, 156, 140), Bright = 3.2, Shift = Color3.fromRGB(255, 222, 168), Exposure = 0.03, Air = Color3.fromRGB(206, 230, 250), Decay = Color3.fromRGB(170, 212, 245), Density = 0.27, Haze = 0.7, Glare = 0.45, Tint = Color3.fromRGB(255, 244, 226), Sat = 0.18, Contrast = 0.16 }, -- warm golden sun, clear air (brother A 2026-12-11 "sunny bay should feel sunny in day"; was cool grey ambient 92,100,116, exposure -0.05, haze 1.2, sat 0.12: "sunny but grounded" 2026-12-10)
+		{ Time = 8, Ambient = Color3.fromRGB(118, 112, 104), Outdoor = Color3.fromRGB(164, 156, 140), Bright = 3.2, Shift = Color3.fromRGB(255, 222, 168), Exposure = 0.03, Air = Color3.fromRGB(206, 230, 250), Decay = Color3.fromRGB(170, 212, 245), Density = 0.18, Haze = 0.45, Glare = 0.45, Tint = Color3.fromRGB(255, 244, 226), Sat = 0.18, Contrast = 0.16 }, -- warm golden sun, clearer horizon air so distant silhouettes read from the raft
+		{ Time = 16, Ambient = Color3.fromRGB(118, 112, 104), Outdoor = Color3.fromRGB(164, 156, 140), Bright = 3.2, Shift = Color3.fromRGB(255, 222, 168), Exposure = 0.03, Air = Color3.fromRGB(206, 230, 250), Decay = Color3.fromRGB(170, 212, 245), Density = 0.18, Haze = 0.45, Glare = 0.45, Tint = Color3.fromRGB(255, 244, 226), Sat = 0.18, Contrast = 0.16 }, -- warm golden sun, clearer horizon air so distant silhouettes read from the raft
 		{ Time = 17.5, Ambient = Color3.fromRGB(170, 110, 100), Outdoor = Color3.fromRGB(200, 130, 110), Bright = 2.1, Shift = Color3.fromRGB(255, 170, 120), Exposure = 0.2, Air = Color3.fromRGB(255, 138, 91), Decay = Color3.fromRGB(194, 91, 170), Density = 0.34, Haze = 2.2, Glare = 1.6, Tint = Color3.fromRGB(255, 226, 210), Sat = 0.16, Contrast = 0.12 },
 		{ Time = 18.6, Ambient = Color3.fromRGB(110, 80, 120), Outdoor = Color3.fromRGB(130, 100, 150), Bright = 1.6, Shift = Color3.fromRGB(200, 110, 170), Exposure = 0.35, Air = Color3.fromRGB(150, 80, 140), Decay = Color3.fromRGB(70, 50, 110), Density = 0.32, Haze = 1.8, Glare = 0.4, Tint = Color3.fromRGB(235, 215, 245), Sat = 0.1, Contrast = 0.12 },
 		{ Time = 19.6, Ambient = Color3.fromRGB(65, 76, 115), Outdoor = Color3.fromRGB(86, 99, 144), Bright = 1.0, Shift = Color3.fromRGB(140, 160, 230), Exposure = 0.05, Air = Color3.fromRGB(14, 20, 36), Decay = Color3.fromRGB(6, 10, 20), Density = 0.38, Haze = 0.45, Glare = 0, Tint = Color3.fromRGB(185, 205, 230), Sat = -0.15, Contrast = 0.22 },
@@ -6362,8 +6364,8 @@ local Config = {
 		Road = 24, -- road width
 		Walk = 8, -- sidewalk width each side
 		LotShare = 0.35, -- share of blocks that are parking lots instead of yards
-		ViewRadius = 360, -- studs round your raft the client paints lines and puts street things (wide non-crowded spread)
-		PartBudget = 4500, -- max client seafloor decorative/prop parts on desktop (zero lag)
+		ViewRadius = 560, -- studs round your raft the client paints lines and puts street things (wide horizon reach)
+		PartBudget = 5600, -- max client seafloor decorative/prop parts on desktop (zero lag)
 		MobileShare = 0.55, -- LiteMode / mobile scale for part budget, ViewRadius, and prop density
 		AmbientCount = 220, -- 10x underwater ecosystem clusters across ViewRadius (desktop)
 		LiteAmbientCount = 90, -- mobile / LiteMode ecosystem cluster count
