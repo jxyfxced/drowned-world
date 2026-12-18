@@ -585,64 +585,105 @@ function BiomeWorld.BuildFrostbiteMap(biome: Model, centre: CFrame, seaY: number
 		end
 	end
 
-	-- 1. Sculpt huge ~320x320 Arctic Snow Peninsula + Deep Ice/Rock Ridges descending cleanly to seabedY
-	local arenaHalf = Vector2.new(82, 82)
-	BiomeWorld.SculptIsland(centre, arenaHalf, seaY, topY, Enum.Material.Snow, Enum.Material.Rock, 18, 28, 2026)
+	-- 1. Sculpt HUMONGOUS ~5x area (370x370+ studs) Open-World Christmas Peninsula descending cleanly to seabedY
+	local arenaHalf = Vector2.new(185, 185)
+	BiomeWorld.SculptIsland(centre, arenaHalf, seaY, topY, Enum.Material.Snow, Enum.Material.Rock, 22, 34, 2026)
 
-	-- Add crisp walkable central snow floor platter seamlessly merged inside Terrain snow ridges (reliable collision!)
+	-- Crisp walkable central snow plaza seamlessly merged inside Terrain snow ridges
 	local floor = mkPart(
 		biome,
 		"ArcticWalkPlateau",
-		Vector3.new(168, 2.2, 168),
-		centre * CFrame.new(0, -1.1, 0),
+		Vector3.new(2.2, 320, 320),
+		centre * CFrame.new(0, -1.1, 0) * CFrame.Angles(0, 0, math.pi * 0.5),
 		Color3.fromRGB(228, 240, 250),
 		Enum.Material.Snow,
 		true
 	)
 	floor.Shape = Enum.PartType.Cylinder
-	floor.Size = Vector3.new(2.2, 168, 168)
-	floor.CFrame = centre * CFrame.new(0, -1.1, 0) * CFrame.Angles(0, 0, math.pi * 0.5)
 
 	local decor = Instance.new("Model")
 	decor.Name = "FrostbiteWorldMap"
 
-	-- 2. Towering Glacier Peaks & Crystalline Ice Ridge sweeping East -> Back (+Z) -> West (leaving -Z dock cove open!)
-	for i = 1, 9 do
-		local ang = math.rad(-38 + (i - 1) * 32) -- -38 deg .. +218 deg (never overlaps -Z harbor at -90 deg!)
-		local dist = 62 + (i % 3) * 12
-		local pos = (centre * CFrame.new(math.cos(ang) * dist, -2, math.sin(ang) * dist)).Position
-		local h = 28 + (i % 4) * 9
-		BiomeWorld.BuildGlacierPeak(decor, pos, h, 14 + (i % 3) * 3, ang)
+	-- 2. Giant Centerpiece Christmas Tree Plaza (48-stud hero pine with ornaments, golden star & gift piles)
+	local treeCF = centre * CFrame.new(0, 0, -48)
+	mkPart(decor, "XmasTreeTrunk", Vector3.new(4.5, 14, 4.5), treeCF * CFrame.new(0, 7, 0), Color3.fromRGB(92, 56, 34), Enum.Material.Wood, true)
+	for tier = 1, 5 do
+		local w = 26 - tier * 4.2
+		local y = 10 + tier * 6.8
+		mkPart(decor, "XmasTreeTier", Vector3.new(w, 6.5, w), treeCF * CFrame.new(0, y, 0) * CFrame.Angles(0, math.rad(tier * 22), 0), Color3.fromRGB(24, 108, 56), Enum.Material.Grass, true)
+		local orbCol = if tier % 2 == 0 then Color3.fromRGB(255, 76, 68) else Color3.fromRGB(255, 214, 88)
+		for oi = 1, 4 do
+			local oa = oi * math.pi * 0.5 + tier * 0.4
+			local orb = mkPart(decor, "XmasOrnament", Vector3.new(1.8, 1.8, 1.8), treeCF * CFrame.new(math.cos(oa) * (w * 0.46), y - 1.2, math.sin(oa) * (w * 0.46)), orbCol, Enum.Material.Neon, false)
+			orb.Shape = Enum.PartType.Ball
+		end
+	end
+	local star = mkPart(decor, "XmasStar", Vector3.new(4.2, 4.2, 4.2), treeCF * CFrame.new(0, 46, 0) * CFrame.Angles(0.3, 0.5, 0.2), Color3.fromRGB(255, 224, 92), Enum.Material.Neon, false)
+	local starLight = Instance.new("PointLight")
+	starLight.Color, starLight.Range, starLight.Brightness = Color3.fromRGB(255, 224, 120), 60, 2.6
+	starLight.Parent = star
+
+	-- 3. Candy-Cane Promenade, Glowing Frost Braziers & Wrapped Gift Piles leading from Harbor (-Z) to Glacier Cavern (+Z)
+	for zi = -125, -25, 25 do
+		for _, sx in { -1, 1 } do
+			local postCF = centre * CFrame.new(sx * 22, 0, zi)
+			local post = mkPart(decor, "CandyCaneArchPost", Vector3.new(2.4, 15, 2.4), postCF * CFrame.new(0, 7.5, 0), Color3.fromRGB(224, 44, 52), Enum.Material.SmoothPlastic, true)
+			post.Shape = Enum.PartType.Cylinder
+			mkPart(decor, "CandyCaneStripe", Vector3.new(2.6, 3.2, 2.6), postCF * CFrame.new(0, 10, 0), Color3.fromRGB(248, 248, 252), Enum.Material.SmoothPlastic, false)
+			local lamp = mkPart(decor, "PromenadeLantern", Vector3.new(2.0, 2.0, 2.0), postCF * CFrame.new(0, 15.8, 0), Color3.fromRGB(255, 212, 118), Enum.Material.Neon, false)
+			lamp.Shape = Enum.PartType.Ball
+			if zi % 50 == 0 then
+				local pl = Instance.new("PointLight")
+				pl.Color, pl.Range, pl.Brightness = Color3.fromRGB(255, 212, 118), 52, 2.0
+				pl.Parent = lamp
+			end
+			mkPart(decor, "GiftBox", Vector3.new(5.2, 4.2, 5.2), postCF * CFrame.new(sx * 5.5, 2.1, 3) * CFrame.Angles(0, sx * 0.35, 0), if sx < 0 then Color3.fromRGB(218, 48, 56) else Color3.fromRGB(48, 174, 92), Enum.Material.SmoothPlastic, true)
+		end
 	end
 
-	-- 3. 12 Organic Fluted Snow-Draped Pines flanking East -> Back -> West + framing Cove entrance nicely!
-	for i = 1, 12 do
-		local a = math.rad(-48 + (i - 1) * 25.0) -- leaves -Z harbor channel (-132 .. -48 deg) open!
-		local r = 50 + (i % 3) * 10
+	-- 4. Towering Glacier Peaks & Crystalline Ice Ridge sweeping East -> Back (+Z) -> West (wide open world!)
+	for i = 1, 14 do
+		local ang = math.rad(-35 + (i - 1) * 19.2)
+		local dist = 132 + (i % 3) * 24
+		local pos = (centre * CFrame.new(math.cos(ang) * dist, -2, math.sin(ang) * dist)).Position
+		local h = 38 + (i % 4) * 12
+		BiomeWorld.BuildGlacierPeak(decor, pos, h, 18 + (i % 3) * 4, ang)
+	end
+
+	-- 5. 24 Organic Fluted Snow-Draped Pines across the 370x370 Christmas Peninsula
+	for i = 1, 24 do
+		local a = math.rad(-45 + (i - 1) * 11.2)
+		local r = 98 + (i % 4) * 22
 		local py = topY + (i % 2) * 2
 		local pos = Vector3.new(centre.Position.X + math.cos(a) * r, py, centre.Position.Z + math.sin(a) * r)
-		BiomeWorld.BuildFrostPine(decor, pos, 0.95 + (i % 3) * 0.22, i * 17, i % 2 == 0)
+		BiomeWorld.BuildFrostPine(decor, pos, 1.15 + (i % 3) * 0.25, i * 17, i % 2 == 0)
 	end
 
-	-- 4. Snowed-in Arctic Outpost Cabin + Brazier on West Bank + Frozen Boat Wreck on East Bank
-	buildGableBuilding(
-		decor,
-		centre * CFrame.new(-46, 0.5, 4) * CFrame.Angles(0, math.rad(32), 0),
-		18,
-		14,
-		10,
-		Color3.fromRGB(118, 86, 62),
-		Enum.Material.WoodPlanks,
-		Color3.fromRGB(72, 52, 42),
-		Color3.fromRGB(255, 198, 108),
-		true
-	)
-	placeRSAsset(decor, "HalfSunkShrimpBoat", centre * CFrame.new(54, -(topY - seaY) - 1, -18) * CFrame.Angles(0, math.rad(-52), math.rad(14)), 1.35, true)
-	placeRSAsset(decor, "CoastalSurvivorHut", centre * CFrame.new(44, 0, 26) * CFrame.Angles(0, math.rad(-42), 0), 1.05, true)
+	-- 6. Discoverable Christmas Village Cabins, Toy Workshop, Snowmen & Frozen Wrecks
+	for _, cab in {
+		{ -96, -34, 32, 24, 16, 12 }, { 96, -38, -28, 22, 16, 12 }, { -110, 56, 48, 20, 14, 11 }, { 108, 48, -42, 20, 14, 11 },
+	} do
+		buildGableBuilding(
+			decor,
+			centre * CFrame.new(cab[1], 0.5, cab[2]) * CFrame.Angles(0, math.rad(cab[3]), 0),
+			cab[4], cab[5], cab[6],
+			Color3.fromRGB(122, 82, 56), Enum.Material.WoodPlanks, Color3.fromRGB(168, 46, 48), Color3.fromRGB(255, 208, 120), true
+		)
+	end
+	for _, sm in { Vector3.new(-38, 0, -78), Vector3.new(38, 0, -78), Vector3.new(-68, 0, 18), Vector3.new(68, 0, 18) } do
+		local scf = centre * CFrame.new(sm)
+		mkPart(decor, "SnowmanBase", Vector3.new(5.2, 5.2, 5.2), scf * CFrame.new(0, 2.6, 0), Color3.fromRGB(242, 248, 255), Enum.Material.Snow, true).Shape = Enum.PartType.Ball
+		mkPart(decor, "SnowmanMid", Vector3.new(3.8, 3.8, 3.8), scf * CFrame.new(0, 6.2, 0), Color3.fromRGB(242, 248, 255), Enum.Material.Snow, true).Shape = Enum.PartType.Ball
+		mkPart(decor, "SnowmanHead", Vector3.new(2.6, 2.6, 2.6), scf * CFrame.new(0, 8.8, 0), Color3.fromRGB(242, 248, 255), Enum.Material.Snow, true).Shape = Enum.PartType.Ball
+		mkPart(decor, "SnowmanHat", Vector3.new(2.8, 1.8, 2.8), scf * CFrame.new(0, 10.6, 0), Color3.fromRGB(32, 34, 40), Enum.Material.Fabric, false)
+	end
+	placeRSAsset(decor, "HalfSunkShrimpBoat", centre * CFrame.new(138, -(topY - seaY) - 1, -64) * CFrame.Angles(0, math.rad(-52), math.rad(14)), 1.5, true)
+	placeRSAsset(decor, "HalfSunkShrimpBoat", centre * CFrame.new(-136, -(topY - seaY) - 1, -58) * CFrame.Angles(0, math.rad(46), math.rad(-12)), 1.45, true)
+	placeRSAsset(decor, "CoastalSurvivorHut", centre * CFrame.new(92, 0, 74) * CFrame.Angles(0, math.rad(-42), 0), 1.15, true)
 
-	-- 5. Organic Underwater Glacial Seafloor Reefs, Coral & Kelp + Glacial Ice-Cavern Vault
-	buildBossCaveCavern(decor, "Snow", centre, Vector2.new(84, 82), seaY, true)
-	BiomeWorld.PopulateSeabed(decor, centre, 68, seaY, 31415)
+	-- 7. Grand Glacier Ice-Cavern Vault at the back (+Z) + Surrounding Glacial Seafloor Reefs
+	buildBossCaveCavern(decor, "Snow", centre * CFrame.new(0, 0, 68), Vector2.new(92, 86), seaY, true)
+	BiomeWorld.PopulateSeabed(decor, centre, 195, seaY, 31415)
 	decor.Parent = biome
 end
 

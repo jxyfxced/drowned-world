@@ -140,7 +140,7 @@ local Config = {
 	RAFT_PIECE_THICKNESS = 1, -- studs
 	RAFT_KEEL_DEPTH = 4, -- studs of unseen skirt under each floor piece: surface swimmers bump the edge, never slide under
 	RAFT_DECK_Y = 0, -- world height of the deck's centre (sea level until real water exists)
-	RAFT_SLOT_SPACING = 400, -- studs between raft spots in one server
+	RAFT_SLOT_SPACING = 1200, -- wide studs separation between crew raft spawns across the giant map
 	-- Raft spots (brother A 2026-12-09: "not completely random but random raft spot down locations"): a square grid of
 	-- spots big enough for every player of the server, centred on Z = 0; each new raft takes a random free spot, nudged
 	-- up to RAFT_SPOT_JITTER studs so the grid doesn't show (RaftSpots.luau).
@@ -149,7 +149,7 @@ local Config = {
 	-- spot (nudge included) within RAFT_SPOT_CLEAR of a place centre of another raft. RaftSpots turns the grid
 	-- (RAFT_SPOT_TURN_STEP degrees at a time) and spreads it from RAFT_SLOT_SPACING up to RAFT_SLOT_SPACING_MAX
 	-- (RAFT_SLOT_SPACING_STEP at a time) and keeps the first grid that fits.
-	RAFT_SPOT_CLEAR = 150,
+	RAFT_SPOT_CLEAR = 260, -- wide open-water clearance so rafts never spawn inside expanded biomes or structures
 	-- Where in its own town a raft starts (Places.StartSpots; brother A 2026-12-10: "random every run with 25 other
 	-- spots"): a START_SPOT_GRID x START_SPOT_GRID grid START_SPOT_SPACING studs apart round the town centre, kept
 	-- START_SPOT_PLACE_CLEAR from every place centre, the START_SPOT_COUNT nearest the middle. One is picked at random.
@@ -250,7 +250,7 @@ local Config = {
 	START_SPOT_COUNT = 25,
 	RAFT_SPOT_TURN_STEP = 5,
 	RAFT_SLOT_SPACING_STEP = 10,
-	RAFT_SLOT_SPACING_MAX = 3200, -- expanded map: room for wider towns and separated boss lairs
+	RAFT_SLOT_SPACING_MAX = 4800, -- expanded map: room for wider towns and separated boss lairs
 	RAFT_START_PIECES = { { 1, 0 }, { -1, 0 }, { 0, -1 }, { 1, 1 }, { 0, 1 }, { 1, -1 }, { -1, -1 } }, -- starter raft = core + hearth + these: a 3x3 square (brother A 2026-12-09: "instead of + wood floor, do a square")
 	-- The cooking Pot gets its own floor in the other back corner (brother A 2026-12-10: "move cooking to another part of
 	-- raft clearing space"; it stood squeezed by the fire). Fixed like the Hearth; nothing else goes on it.
@@ -2996,7 +2996,7 @@ local Config = {
 	-- Map spread (brother A 2026-12-10: "map should be a bit larger since it's more people"): every ACT1_PLACES
 	-- Distance below, the PLACE_RINGS limits and MISSING_KNOWN_DISTANCE are multiplied by this once, at the end of
 	-- this file, so all code sees the same spread-out town. 1 = the old size. Buildings keep their size.
-	MAP_SPREAD = 1.35,
+	MAP_SPREAD = 1.65,
 	-- Wider world (a/map-wide, brother A 2026-12-11: "increase the size of a map ... without everything being so
 	-- cluttered"). Extra is multiplied into MAP_SPREAD at the end of this file (1.35 x 1.25 = 1.69): every place sits a
 	-- quarter further from the town middle, so no two main places are closer than ~300 studs. The open sea past the
@@ -3142,7 +3142,7 @@ local Config = {
 			{ Name = "RadioStation", Title = "WAVE 98.1 Radio", Icon = "📻", Bearing = 34, Distance = 1250, Radius = 60, Outer = true },
 			{ Name = "CoastGuard", Title = "Pelican Point Coast Guard", Icon = "🛟", Bearing = 140, Distance = 1100, Radius = 65, Outer = true },
 			{ Name = "Airstrip", Title = "Sunny Bay Airstrip", Icon = "✈️", Bearing = 274, Distance = 1200, Radius = 70, Outer = true },
-			{ Name = "SnowBiome", Title = "Christmas", Icon = "🎄", Bearing = 12, Distance = 1220, Radius = 125, Outer = true },
+			{ Name = "SnowBiome", Title = "Christmas", Icon = "🎄", Bearing = 12, Distance = 1220, Radius = 210, Outer = true },
 		} :: { any },
 		-- what each place's screen / tape / banner says (story.md "The outer ring"); a few big words each
 		DriveInSlides = {
@@ -3173,8 +3173,8 @@ local Config = {
 		WeakSize = Vector3.new(8.5, 9, 8),
 		Health = 2400,
 		PerPlayer = 600,
-		WakeRange = 98,
-		ArenaRadius = 86,
+		WakeRange = 140,
+		ArenaRadius = 175,
 		LeaveGrace = 24,
 		RetrySeconds = 18,
 		RewardPearls = 18,
