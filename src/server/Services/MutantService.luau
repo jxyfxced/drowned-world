@@ -1078,7 +1078,7 @@ local function spawnHouseSquatters(raft: Instance)
 	if typeof(ox) ~= "number" or typeof(oz) ~= "number" or not town or not town.Houses then
 		return
 	end
-	local Places = require(Shared:WaitForChild("Places")) :: any
+	local Places = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Places")) :: any
 	local seaY = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
 	local lines = { "Raccoon", "Crab", "Soggy" }
 	for idx, h in town.Houses do
