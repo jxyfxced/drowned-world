@@ -1925,7 +1925,7 @@ local Config = {
 		-- Own clients (BigLid/Fin/Neon/RaiderNest), not JointRig: loaded and ready, not drawn yet (docs/tasks.md).
 		-- remake-fin: the bull shark from Blender (art/blender/scripts/real/fin.py + rmouth.py, ranim fish clips), drawn by
 		-- Fin.client (Config.FIN.Look). Old toy model (never drawn): 137047240913430 / 94013217695711.
-		Fin = { Model = 77562885654730, Texture = 73078063281935, Rig = {}, Profile = "Fin", Surface = "Fin", Shadow = true,
+		Fin = { Model = 77562885654730, Texture = 81609365052511, Rig = {}, Profile = "Fin", Surface = "Fin", Shadow = true,
 			Clips = { Idle = 131945668136326, Walk = 132239381870616, Attack = 136212000136324, Sweep = 102362490247537,
 				Hit = 74149396896939, Phase = 127181314734302, Roar = 108645130821022, Weak = 75822937623793,
 				Death = 133500988072619, Thrash = 77058995642641 } },
