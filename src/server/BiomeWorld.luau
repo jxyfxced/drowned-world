@@ -362,6 +362,91 @@ local function buildGableBuilding(
 end
 
 -- Replaces old flat FrostbiteCove disc & square-box pines with a full Arctic peninsula mountain & harbor map!
+-- Shared monumental enclosed cave/grotto cavern shell so every boss lair feels like a real expedition cave.
+local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame, half: Vector2, seaY: number, isIce: boolean?)
+	local cav = Instance.new("Model")
+	cav.Name = "BossCaveCavern_" .. id
+	local hx, hz = half.X, half.Y
+	local wallMat = if isIce then Enum.Material.Ice else if id == "Cartzilla" or id == "BigRed" then Enum.Material.Slate else Enum.Material.Rock
+	local wallCol = if isIce then Color3.fromRGB(118, 178, 222)
+		elseif id == "PuttPutt" then Color3.fromRGB(64, 74, 58)
+		elseif id == "Gulp" or id == "Keeper" then Color3.fromRGB(58, 66, 72)
+		else Color3.fromRGB(72, 74, 80)
+	local crystalCol = if isIce then Color3.fromRGB(120, 228, 255)
+		elseif id == "PuttPutt" or id == "Cartzilla" then Color3.fromRGB(255, 198, 92)
+		elseif id == "BigRed" then Color3.fromRGB(255, 118, 64)
+		else Color3.fromRGB(96, 236, 212)
+	local roofH = math.clamp(math.min(hx, hz) * 0.72, 42, 58)
+	local floorTopY = centre.Position.Y
+	local seabedDrop = math.max(12, floorTopY - (seaY - 46))
+
+	-- 1. Sweeping perimeter cavern cliff walls leaving -Z (-135..-45 deg) open as the Cave Mouth!
+	local nWall = 18
+	for i = 0, nWall - 1 do
+		local t = i / (nWall - 1)
+		local ang = math.rad(-42 + t * 264) -- -42 deg (East-South) around +Z back to +222 deg (West-South)
+		local wx = math.cos(ang) * (hx * 0.98)
+		local wz = math.sin(ang) * (hz * 0.98)
+		local wallH = roofH + seabedDrop + ((i % 3) * 6)
+		local w = mkPart(cav, "CaveWall", Vector3.new(22, wallH, 16), centre * CFrame.new(wx, (wallH * 0.5) - seabedDrop, wz) * CFrame.Angles(0, -ang + math.pi * 0.5, math.rad((i % 2 - 0.5) * 8)), wallCol, wallMat, true)
+		if i % 2 == 0 then
+			local crys = mkPart(cav, "CaveCrystal", Vector3.new(2.2, 7.5, 2.2), centre * CFrame.new(wx * 0.88, 7 + (i % 3) * 3, wz * 0.88) * CFrame.Angles(0.3, ang, -0.25), crystalCol, Enum.Material.Neon, false)
+			if i % 4 == 0 then
+				local pl = Instance.new("PointLight")
+				pl.Color = crystalCol
+				pl.Range = 55
+				pl.Brightness = 1.8
+				pl.Shadows = false
+				pl.Parent = crys
+			end
+		end
+	end
+
+	-- 2. Dramatic Cave Mouth Entrance Pillars & Archway at -Z (38 studs wide x 26 studs tall)
+	for _, sx in { -1, 1 } do
+		local px = sx * math.min(26, hx * 0.42)
+		mkPart(cav, "CaveMouthPillar", Vector3.new(18, roofH + seabedDrop, 18), centre * CFrame.new(px, (roofH - seabedDrop) * 0.5, -hz * 0.92) * CFrame.Angles(0, sx * 0.25, -sx * 0.12), wallCol, wallMat, true)
+		local beacon = mkPart(cav, "CaveEntranceCrystal", Vector3.new(2.6, 8, 2.6), centre * CFrame.new(px * 0.72, 9, -hz * 0.94) * CFrame.Angles(0.2, 0, sx * 0.2), crystalCol, Enum.Material.Neon, false)
+		local pl = Instance.new("PointLight")
+		pl.Color = crystalCol
+		pl.Range = 58
+		pl.Brightness = 2.2
+		pl.Shadows = false
+		pl.Parent = beacon
+	end
+	mkPart(cav, "CaveMouthLintel", Vector3.new(math.min(68, hx * 1.15), 14, 18), centre * CFrame.new(0, roofH - 8, -hz * 0.92), wallCol, wallMat, true)
+
+	-- 3. Vaulted Overhead Cave Ribs & Ceiling Dome (high clearance >= 42 studs so camera never clips)
+	for ri = 1, 5 do
+		local zFrac = -0.68 + (ri - 1) * 0.36
+		local rz = hz * zFrac
+		local spanW = hx * 1.82
+		mkPart(cav, "CaveVaultArch", Vector3.new(spanW, 12, 18), centre * CFrame.new(0, roofH + 2, rz) * CFrame.Angles(math.rad((ri % 2 - 0.5) * 6), 0, 0), wallCol, wallMat, true)
+		for _, sx in { -1, 1 } do
+			mkPart(cav, "CaveVaultSlope", Vector3.new(hx * 0.58, 12, 20), centre * CFrame.new(sx * hx * 0.74, roofH - 8, rz) * CFrame.Angles(0, 0, sx * math.rad(34)), wallCol, wallMat, true)
+		end
+		-- Hanging stalactites along each vault rib
+		for si = -2, 2 do
+			local st = mkPart(cav, "CaveStalactite", Vector3.new(3.2, 9 + math.abs(si) * 2.5, 3.2), centre * CFrame.new(si * (hx * 0.28), roofH - 6.5, rz), wallCol, wallMat, false)
+			st.Shape = Enum.PartType.Cylinder
+		end
+	end
+	mkPart(cav, "CaveCeilingCap", Vector3.new(hx * 1.95, 10, hz * 1.95), centre * CFrame.new(0, roofH + 8, 0), wallCol, wallMat, true)
+
+	-- 4. Back-Cave Discovery Shrine / Sunken Relic Cache (+Z * 0.76)
+	local shrineCF = centre * CFrame.new(0, 0, hz * 0.74)
+	mkPart(cav, "CaveRelicPedestal", Vector3.new(12, 2.2, 9), shrineCF * CFrame.new(0, 1.1, 0), wallCol, Enum.Material.Cobblestone, true)
+	local relicCore = mkPart(cav, "CaveRelicGlow", Vector3.new(3.6, 4.4, 3.6), shrineCF * CFrame.new(0, 4.2, 0) * CFrame.Angles(0.25, 0.4, 0.15), crystalCol, Enum.Material.Neon, false)
+	local rLight = Instance.new("PointLight")
+	rLight.Color = crystalCol
+	rLight.Range = 48
+	rLight.Brightness = 2.0
+	rLight.Shadows = false
+	rLight.Parent = relicCore
+
+	cav.Parent = parent
+end
+
 function BiomeWorld.BuildFrostbiteMap(biome: Model, centre: CFrame, seaY: number, topY: number)
 	-- Delete old flat-circle shelf & square-box conifer parts so zero flat legacy silhouette remains
 	local killNames: { [string]: boolean } = {
@@ -431,7 +516,8 @@ function BiomeWorld.BuildFrostbiteMap(biome: Model, centre: CFrame, seaY: number
 	placeRSAsset(decor, "HalfSunkShrimpBoat", centre * CFrame.new(54, -(topY - seaY) - 1, -18) * CFrame.Angles(0, math.rad(-52), math.rad(14)), 1.35, true)
 	placeRSAsset(decor, "CoastalSurvivorHut", centre * CFrame.new(44, 0, 26) * CFrame.Angles(0, math.rad(-42), 0), 1.05, true)
 
-	-- 5. Organic Underwater Glacial Seafloor Reefs, Coral & Kelp
+	-- 5. Organic Underwater Glacial Seafloor Reefs, Coral & Kelp + Glacial Ice-Cavern Vault
+	buildBossCaveCavern(decor, "Snow", centre, Vector2.new(64, 62), seaY, true)
 	BiomeWorld.PopulateSeabed(decor, centre, 68, seaY, 31415)
 	decor.Parent = biome
 end
@@ -542,7 +628,8 @@ function BiomeWorld.BuildCoastalBossMap(lair: Model, id: string, centre: CFrame,
 		placeRSAsset(mapModel, "FloodedAirboatWreckDock", centre * CFrame.new(hx + 6, -(floorTopY - seaY) - 1, -hz * 0.7) * CFrame.Angles(0, math.rad(-30), 0), 1.2, true)
 	end
 
-	-- 3. Rich Underwater Reefs, Kelp & Coral surrounding EVERY island seabed!
+	-- 3. Enclosed Sculpted Cave/Grotto Vault + Rich Underwater Reefs, Kelp & Coral surrounding EVERY island seabed!
+	buildBossCaveCavern(mapModel, id, centre, half, seaY, false)
 	BiomeWorld.PopulateSeabed(mapModel, centre, math.max(hx, hz) + 12, seaY, string.byte(id, 1) * 131)
 	mapModel.Parent = lair
 end

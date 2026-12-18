@@ -53,6 +53,7 @@ type Arena = {
 	biome: Model,
 	boss: Model,
 	body: BasePart,
+	colBody: BasePart,
 	weak: BasePart,
 	centre: CFrame,
 	topY: number,
@@ -149,6 +150,9 @@ local function setState(a: Arena, state: string)
 	a.state = state
 	a.boss:SetAttribute("State", state)
 	a.boss:SetAttribute("BossActive", state == "Fight" or state == "Intro")
+	if a.colBody then
+		a.colBody.CanCollide = (state ~= "Won")
+	end
 end
 
 local function setMove(a: Arena, move: string, tell: number?)
@@ -185,6 +189,9 @@ local function place(a: Arena)
 	local cf = CFrame.new(a.pos) * CFrame.Angles(0, a.yaw, 0)
 	local bodyY = C.BodySize.Y * 0.5
 	a.body.CFrame = cf * CFrame.new(0, bodyY, 0)
+	if a.colBody then
+		a.colBody.CFrame = a.body.CFrame * CFrame.Angles(0, 0, math.rad(90))
+	end
 	-- Weak spot (reactor sack on back +Z in boss front -Z space, slightly left)
 	a.weak.CFrame = cf * CFrame.new(-3.2, bodyY + 1.8, 3.6)
 	a.boss:SetAttribute("At", cf)
@@ -748,6 +755,13 @@ local function buildArena(raft: Model): Arena?
 	local body = part(boss, "Body", C.BodySize, homeCF * CFrame.new(0, C.BodySize.Y * 0.5, 0), RED)
 	body.Transparency = 1
 	body.CanCollide = false
+	local colDiam = math.max(5.5, math.min(C.BodySize.X, C.BodySize.Z) * 0.78)
+	local colBody = part(boss, "CollisionBody", V(C.BodySize.Y * 0.92, colDiam, colDiam), homeCF * CFrame.new(0, C.BodySize.Y * 0.5, 0) * CFrame.Angles(0, 0, math.rad(90)), RED, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	colBody.Transparency = 1
+	colBody.CanCollide = true
+	colBody.CanQuery = false
+	colBody.CanTouch = false
+	colBody.CastShadow = false
 
 	local weak = part(boss, "Weak", C.WeakSize, homeCF * CFrame.new(-3.2, C.BodySize.Y * 0.5 + 1.8, 3.6), FROST, Enum.Material.Ice, Enum.PartType.Ball)
 	weak.Transparency = 1
@@ -767,6 +781,7 @@ local function buildArena(raft: Model): Arena?
 		biome = biome,
 		boss = boss,
 		body = body,
+		colBody = colBody,
 		weak = weak,
 		centre = centre,
 		topY = topY,

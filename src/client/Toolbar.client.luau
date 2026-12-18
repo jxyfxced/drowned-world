@@ -168,25 +168,17 @@ local function buildAvailableMap(): { [string]: Entry }
 		end
 	end
 	table.sort(itemAttrs)
+	-- Only show placeable raft/station build pieces on the hotbar; keep materials (Plank, Scrap, etc.) and boats (JetSki) in the bag.
+	local buildCats = (Config :: any).BUILD_CATEGORIES or {}
 	for _, itemName in itemAttrs do
 		local stack = PIECE_BY_ITEM[itemName]
-		if stack then
+		if stack and buildCats[stack.Piece] ~= "Boats" then
 			local id = `Piece:{stack.Piece}`
 			map[id] = {
 				Id = id,
 				Icon = stack.Icon,
 				Label = stack.Label,
 				ModelKey = stack.Piece,
-				CountAttr = "Item_" .. itemName,
-			}
-		else
-			local info = ItemInfo.Get(itemName)
-			local id = "Item:" .. itemName
-			map[id] = {
-				Id = id,
-				Icon = info.Icon,
-				Label = info.Title,
-				ModelKey = if ModelPreview.Has(itemName) then itemName else nil,
 				CountAttr = "Item_" .. itemName,
 			}
 		end

@@ -76,6 +76,7 @@ type Boss = {
 	lair: Model,
 	model: Model,
 	body: BasePart,
+	colBody: BasePart,
 	weak: BasePart,
 	centre: CFrame, -- lair centre on its top surface, -Z = toward the raft
 	half: Vector2,
@@ -202,6 +203,7 @@ local function place(b: Boss)
 	local footCF = CFrame.new(b.pos.X, floorY + GROUND_CLEARANCE, b.pos.Z) * CFrame.Angles(0, b.yaw, 0)
 	b.body.CFrame = footCF * CFrame.new(b.bodyOffset)
 	b.weak.CFrame = footCF * CFrame.new(b.weakOffset)
+	b.colBody.CFrame = b.body.CFrame * CFrame.Angles(0, 0, math.rad(90))
 	-- Guarantee scaled bounding-box bottom stays cleanly at or above floorTopY + GROUND_CLEARANCE
 	local bbCF, bbSize = b.model:GetBoundingBox()
 	local minY = bbCF.Position.Y - bbSize.Y * 0.5
@@ -210,6 +212,7 @@ local function place(b: Boss)
 		local lift = Vector3.new(0, targetMinY - minY, 0)
 		b.body.CFrame += lift
 		b.weak.CFrame += lift
+		b.colBody.CFrame += lift
 	end
 	b.model:SetAttribute("Home", footCF)
 	b.model:SetAttribute("FloorTopY", floorY)
@@ -238,6 +241,7 @@ local function setState(b: Boss, state: string)
 	b.model:SetAttribute("State", state)
 	b.model:SetAttribute("BossActive", active)
 	b.lair:SetAttribute("BossActive", active)
+	b.colBody.CanCollide = (state ~= "Won")
 	b.model:SetAttribute("Health", b.health)
 	b.model:SetAttribute("MaxHealth", b.maxHealth)
 	if state == "Fight" then
@@ -980,7 +984,7 @@ local function lairSpot(raft: Model, c: any): (CFrame?, number?)
 	end
 	local origin = Vector3.new(x, 0, z)
 	local town = Places.TownOf(raft) or origin
-	local half: Vector2 = c.LairHalf
+	local half: Vector2 = c.LairHalf * 1.85
 	local pc: Vector3
 	local r = c.PlaceRadius or 80
 	if c.Landmark then
@@ -1014,7 +1018,7 @@ local function build(raft: Model, id: string, c: any): Boss?
 	if not centre or not top or not folder then
 		return nil
 	end
-	local half: Vector2 = c.LairHalf * 1.45 -- massive scaled-up lair arena matching the larger world & bosses
+	local half: Vector2 = c.LairHalf * 1.85 -- massive enclosed cave lair matching the larger world & bosses
 	local raftFolder = (folder :: Folder):FindFirstChild(raft.Name) or Instance.new("Folder")
 	raftFolder.Name = raft.Name
 	raftFolder.Parent = folder
@@ -1090,6 +1094,13 @@ local function build(raft: Model, id: string, c: any): Boss?
 	body.Transparency = 1
 	body.CanCollide = false
 	body.CanQuery = true
+	local colDiam = math.max(5.5, math.min(bodySize.X, bodySize.Z) * 0.78)
+	local colBody = part(model, "CollisionBody", Vector3.new(bodySize.Y * 0.92, colDiam, colDiam), home * CFrame.new(bodyOffset) * CFrame.Angles(0, 0, math.rad(90)), c.Color, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	colBody.Transparency = 1
+	colBody.CanCollide = true
+	colBody.CanQuery = false
+	colBody.CanTouch = false
+	colBody.CastShadow = false
 	local weak = part(model, "Weak", weakSize, home * CFrame.new(weakOffset), Color3.fromRGB(255, 150, 110), Enum.Material.Neon, Enum.PartType.Ball)
 	weak.Transparency = 1
 	weak.CanCollide = false
@@ -1110,7 +1121,7 @@ local function build(raft: Model, id: string, c: any): Boss?
 	CollectionService:AddTag(model, "BossBar")
 
 	local b: Boss = {
-		id = id, c = c, raft = raft, lair = lair, model = model, body = body, weak = weak, centre = centre, half = half,
+		id = id, c = c, raft = raft, lair = lair, model = model, body = body, colBody = colBody, weak = weak, centre = centre, half = half,
 		top = top, scale = scale, bodyOffset = bodyOffset, weakOffset = weakOffset, bottomOffset = bottomOffset,
 		footprintRadius = footprintRadius, floors = floors, obstacles = obstacles,
 		home = home, pos = home.Position, yaw = select(2, home:ToOrientation()), state = "Idle",

@@ -1046,13 +1046,10 @@ local function build()
 					continue
 				end
 				local hit = raycastSolidTerrain(pt.X, pt.Y)
-				local targetY = SEA - 2.5
-				if hit and hit.Position.Y >= SEA - 12 and hit.Position.Y <= SEA + 5 then
-					targetY = math.min(hit.Position.Y - 0.5, SEA - 2.5)
-					if hit.Position.Y >= SEA + 0.2 then
-						targetY = hit.Position.Y - 0.5
-					end
+				if not hit or hit.Position.Y < SEA - 6.0 or hit.Position.Y > SEA + 5.0 then
+					continue
 				end
+				local targetY = hit.Position.Y - 0.5
 				-- Face inward toward town water/roads with slight natural jitter
 				local inward = -pt
 				local yaw = math.atan2(-inward.X, inward.Y) + math.rad(dressRng:NextNumber(-24, 24))
@@ -1138,10 +1135,10 @@ local function build()
 					continue
 				end
 				local hit = raycastSolidTerrain(cand.pt.X, cand.pt.Y)
-				local targetY = SEA - 0.4
-				if hit and hit.Position.Y >= SEA - 4 and hit.Position.Y <= SEA + 4 then
-					targetY = hit.Position.Y - 0.35
+				if not hit or hit.Position.Y < SEA - 2.2 or hit.Position.Y > SEA + 4.0 then
+					continue
 				end
+				local targetY = hit.Position.Y - 0.35
 				local scale = dressRng:NextNumber(0.85, 1.25)
 				if placeAssetModel(seawallTpl, cand.pt.X, cand.pt.Y, targetY, cand.yaw, scale, true, nil) then
 					table.insert(placedDress, { at = cand.pt, r = 42 })
@@ -1166,10 +1163,10 @@ local function build()
 					continue
 				end
 				local hit = raycastSolidTerrain(pt.X, pt.Y)
-				local targetY = SEA - 1.8
-				if hit and hit.Position.Y >= SEA - 10 and hit.Position.Y <= SEA + 2 then
-					targetY = math.min(hit.Position.Y - 0.4, SEA - 1.8)
+				if not hit or hit.Position.Y < SEA - 6.0 or hit.Position.Y > SEA + 2.0 then
+					continue
 				end
+				local targetY = math.min(hit.Position.Y - 0.4, SEA - 1.8)
 				local yaw = math.atan2(-pt.X, pt.Y) + math.rad(dressRng:NextNumber(-30, 30))
 				local scale = dressRng:NextNumber(0.9, 1.15)
 				if placeAssetModel(pierTpl, pt.X, pt.Y, targetY, yaw, scale, true, nil) then
@@ -1201,7 +1198,10 @@ local function build()
 					continue
 				end
 				local hit = raycastSolidTerrain(pt.X, pt.Y)
-				local targetY = if hit and hit.Position.Y >= SEA - 1.5 then hit.Position.Y - 0.15 else SEA - 0.25
+				if not hit or hit.Position.Y < SEA - 1.5 or hit.Position.Y > SEA + 12.0 then
+					continue
+				end
+				local targetY = hit.Position.Y - 0.2
 				local yaw = dressRng:NextNumber(0, math.pi * 2)
 				local scale = dressRng:NextNumber(0.85, 1.2)
 				if placeAssetModel(clutterTpl, pt.X, pt.Y, targetY, yaw, scale, false, nil) then
@@ -1286,7 +1286,10 @@ local function build()
 					continue
 				end
 				local hit = raycastSolidTerrain(pt.X, pt.Y)
-				local targetY = if hit and hit.Position.Y >= SEA - 4 then hit.Position.Y - 0.25 else SEA - 1.5
+				if not hit or hit.Position.Y < SEA - 2.0 or hit.Position.Y > SEA + 12.0 then
+					continue
+				end
+				local targetY = hit.Position.Y - 0.25
 				local yaw = ra.yaw + math.rad(dressRng:NextNumber(-24, 24))
 				local scale = dressRng:NextNumber(0.95, 1.15)
 				if placeAssetModel(hwSignTpl, pt.X, pt.Y, targetY, yaw, scale, true, nil) then

@@ -3,6 +3,15 @@
 Put your name on a task before starting it. Move it to Done when merged.
 Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (fishing, mimics, HUD, building pieces).
 
+## 2026-12-18 Master Overhaul Plan (Active)
+1. **Zero Radiation Textures & True-3D Bosses**: `RadiationSanta` (Frostbite Santa) and `Cartzilla` remade via `Nano Banana 3 -> Blender 5.3 + PBR -> FBX`; all radiation/slime textures stripped. (`Done offline, awaiting Studio Open Cloud upload`)
+2. **Grounded Overwater & Living 10-Biome Underwater World**: Anchored boardwalk pilings (`RoadsView`), causeway/porch piers (`CityView`), full-depth `Terrain` sand shoals (`ChopService`), grounded coastal rusted props (`CityView` requires solid terrain hit), plus `Atlantis` bio-domes/ruins, rock arches, sunken church/skyscrapers, varied rusty cars, and animated marine life. (`Done, Rojo MAIN:0 TEST:0`)
+3. **Solid Boss Collisions**: Added `CollisionBody` cylinder (`CanCollide = true`, disabled only when `Won`) on all `UpdateBossService` bosses (including `PuttPutt`) and `SantaBossService`. (`Done, Rojo MAIN:0 TEST:0`)
+4. **Big Enclosed Cave/Grotto Boss Lairs**: Scaled `UpdateBossService` lairs to `1.85x` and added `buildBossCaveCavern` in `BiomeWorld` (vaulted rock/ice cavern walls, 38-stud cave mouth entrance, stalactites, glowing crystals, and back-cave relic shrine). (`Done, Rojo MAIN:0 TEST:0`)
+5. **Origin Cutscenes Overhaul**: Replaced the small-to-big scaling gag in `UpdateBosses.client.luau` (`UB_<id>_1..4`) with full-scale cave-emergence cinematics. (`Done, Rojo MAIN:0 TEST:0`)
+6. **Bag vs. Hand Inventory Rule**: Removed `Plank`, `Scrap`, `Plastic`, `Rope`, `JetSki`, and non-placeable items from the bottom hotbar (`Toolbar.client.luau`) and set `Config.HAND_CATCH = {}` so materials go straight into the Bag. (`Done, Rojo MAIN:0 TEST:0`)
+7. **Open Cloud Asset Upload & Live Studio Verification**: Upload rebuilt FBXs into `ReplicatedStorage.Assets`, sync Studio, run Playtest + `screen_capture` verification, and push to `origin/dev`. (`In Progress`)
+
 ## Boss playtest 2026-12-15 (his list + 5 screenshots) — do these first
 | # | Task | Owner | Status |
 |---|---|---|---|

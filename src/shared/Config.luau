@@ -791,7 +791,7 @@ local Config = {
 	-- Net catches that land in your hands (DebrisService -> CarryService) instead of the bag (brother A 2026-12-10).
 	-- Drop them on the Workbench to put them in the crew store, in the fire, the shredder, the sack or on the deck
 	-- (a saved helper carries deck things to the store).
-	HAND_CATCH = { Plank = true, Plastic = true, Scrap = true, Rope = true },
+	HAND_CATCH = {} :: { [string]: boolean }, -- caught materials go straight into your bag instead of your hands
 	NET_LIFT_SECONDS = 0.28, -- the caught thing pops up out of the water into your hands this fast (was 0.35)
 	HELPER_TIDY_EVERY = 2, -- seconds: a free saved helper looks for a caught material on the deck to carry to the store
 	HELPER_TIDY_SPEED = 10, -- studs per second the helper walks while tidying

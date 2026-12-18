@@ -221,92 +221,88 @@ local function after(c: any, t: number, fn: () -> ())
 	end)
 end
 
-for id in U.Bosses do
-	-- 1: the animal as it was (small, ordinary), the place quiet; a little rain sound
-	CutsceneSets.Add("UB_" .. id .. "_1", function(c: any)
-		local m, rest = standIn(id, if id == "Keeper" then 0.55 else 0.22)
-		m.Parent = c.folder
-		local parts, cfs = {}, {}
-		pose(rest, CFrame.lookAt(c.at, c.at + c.anchor.LookVector), parts, cfs)
-		workspace:BulkMoveTo(parts, cfs)
-		for p in rest do
-			if p.Name == "Eye" or p.Name == "Lantern" then
-				p.Color = C3(255, 210, 120) -- warm, normal eyes and a warm lantern before the change
+-- Full-scale cave-lair origin & awakening cinematics (no small-to-big scaling gag).
+local function spawnCutsceneBoss(folder: Instance, id: string, baseCF: CFrame, glowColor: Color3)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local bm = assets and assets:FindFirstChild("BlenderModels")
+	local tpl = bm and bm:FindFirstChild(id)
+	if tpl and tpl:IsA("Model") then
+		local clone = tpl:Clone()
+		for _, d in clone:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
 			end
 		end
-		Audio.Play("Thunder", c.at)
-	end)
-	-- 2: the Hollow water: purple glow seeps round the animal, it drinks / eats
-	CutsceneSets.Add("UB_" .. id .. "_2", function(c: any)
-		local m, rest = standIn(id, if id == "Keeper" then 0.55 else 0.22)
-		m.Parent = c.folder
-		local parts, cfs = {}, {}
-		pose(rest, CFrame.lookAt(c.at, c.at + c.anchor.LookVector), parts, cfs)
-		workspace:BulkMoveTo(parts, cfs)
-		local pool = piece(c.folder, "Glow", V(0.3, 14, 14), CFrame.new(c.at + V(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), HOLLOW, Enum.Material.Neon, Enum.PartType.Cylinder)
-		pool.Transparency = 1
-		TweenService:Create(pool, TweenInfo.new(c.seconds * 0.8), { Transparency = 0.35 }):Play()
+		clone:PivotTo(baseCF)
+		clone.Parent = folder
+		return
+	end
+	local m, rest = standIn(id, 1.0)
+	m.Parent = folder
+	local parts, cfs = {}, {}
+	pose(rest, baseCF, parts, cfs)
+	workspace:BulkMoveTo(parts, cfs)
+	for p in rest do
+		if p.Name == "Eye" or p.Name == "Lantern" or p.Name == "Core" then
+			p.Color = glowColor
+		end
+	end
+end
+
+for id in U.Bosses do
+	-- 1: eerie cave entrance & crystal beacons before the boss emerges
+	CutsceneSets.Add("UB_" .. id .. "_1", function(c: any)
+		local base = CFrame.lookAt(c.at, c.at + c.anchor.LookVector)
+		local beacon = piece(c.folder, "CaveBeacon", V(2.4, 7.5, 2.4), base * CFrame.new(0, 3.8, -6) * CFrame.Angles(0.2, 0.4, 0.15), HOLLOW, Enum.Material.Neon)
 		local light = Instance.new("PointLight")
 		light.Color = HOLLOW
-		light.Range = 18
+		light.Range = 36
+		light.Brightness = 2.0
+		light.Parent = beacon
+		Audio.Play("Thunder", c.at)
+	end)
+	-- 2: the Hollow surge inside the cavern floor
+	CutsceneSets.Add("UB_" .. id .. "_2", function(c: any)
+		local pool = piece(c.folder, "Glow", V(0.35, 18, 18), CFrame.new(c.at + V(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)), HOLLOW, Enum.Material.Neon, Enum.PartType.Cylinder)
+		pool.Transparency = 1
+		TweenService:Create(pool, TweenInfo.new(c.seconds * 0.75), { Transparency = 0.25 }):Play()
+		local light = Instance.new("PointLight")
+		light.Color = HOLLOW
+		light.Range = 28
 		light.Brightness = 0
 		light.Parent = pool
-		TweenService:Create(light, TweenInfo.new(c.seconds * 0.8), { Brightness = 3 }):Play()
+		TweenService:Create(light, TweenInfo.new(c.seconds * 0.75), { Brightness = 3.5 }):Play()
 		local emit = Instance.new("ParticleEmitter")
 		emit.Color = ColorSequence.new(HOLLOW)
 		emit.LightEmission = 1
-		emit.Size = NumberSequence.new(0.4, 0)
-		emit.Speed = NumberRange.new(2, 4)
+		emit.Size = NumberSequence.new(0.6, 0)
+		emit.Speed = NumberRange.new(3, 6)
 		emit.Lifetime = NumberRange.new(1, 2)
-		emit.Rate = 30
-		emit.SpreadAngle = Vector2.new(40, 40)
+		emit.Rate = 40
+		emit.SpreadAngle = Vector2.new(45, 45)
 		emit.Parent = pool
-		Audio.Play("Splash", c.at, 0.7)
+		Audio.Play("Splash", c.at, 0.75)
 	end)
-	-- 3: it changes on screen: grows from small to huge, eyes turn purple, a deep roar, the camera shakes (shot Fx)
+	-- 3: full-scale boss lunges out of the cave shadows (no small-to-big scaling!)
 	CutsceneSets.Add("UB_" .. id .. "_3", function(c: any)
-		local s0, s1 = if id == "Keeper" then 0.55 else 0.22, if id == "Keeper" then 1.0 else 0.85
 		local base = CFrame.lookAt(c.at, c.at + c.anchor.LookVector)
-		local cur: Model? = nil
-		local steps = 7
-		for i = 0, steps do
-			after(c, c.seconds * 0.85 * i / steps, function()
-				if cur then
-					cur:Destroy()
-				end
-				local k = i / steps
-				local m, rest = standIn(id, s0 + (s1 - s0) * k * k)
-				m.Parent = c.folder
-				cur = m
-				local parts, cfs = {}, {}
-				pose(rest, base * CFrame.Angles(0, 0, math.sin(i * 2.1) * 0.03 * (1 - k)), parts, cfs)
-				workspace:BulkMoveTo(parts, cfs)
-				for p in rest do
-					if p.Name == "Eye" or p.Name == "Lantern" or p.Name == "Core" then
-						p.Color = C3(255, 210, 120):Lerp(HOLLOW, k)
-					end
-				end
-				if i == 3 then
-					Audio.Play("Creak", c.at, 0.5)
-				end
-			end)
-		end
-		after(c, c.seconds * 0.55, function()
-			Audio.Play("BossRoar", c.at, 0.8)
+		spawnCutsceneBoss(c.folder, id, base * CFrame.new(0, 0, 6), HOLLOW)
+		local light = Instance.new("PointLight")
+		light.Color = HOLLOW
+		light.Range = 42
+		light.Brightness = 2.6
+		light.Parent = piece(c.folder, "ShadowLight", V(0.5, 0.5, 0.5), base * CFrame.new(0, 7, -4), HOLLOW, Enum.Material.Neon)
+		after(c, c.seconds * 0.35, function()
+			Audio.Play("BossRoar", c.at, 0.9)
 		end)
 	end)
-	-- 4: the reveal: the full-size boss in its home, purple eyes, a last roar
+	-- 4: full-scale boss reveal in its cave shrine
 	CutsceneSets.Add("UB_" .. id .. "_4", function(c: any)
-		local m, rest = standIn(id, 1.0)
-		m.Parent = c.folder
-		local parts, cfs = {}, {}
-		pose(rest, CFrame.lookAt(c.at, c.at + c.anchor.LookVector), parts, cfs)
-		workspace:BulkMoveTo(parts, cfs)
-		for p in rest do
-			if p.Name == "Eye" or p.Name == "Lantern" then
-				p.Color = HOLLOW
-			end
-		end
+		local base = CFrame.lookAt(c.at, c.at + c.anchor.LookVector)
+		spawnCutsceneBoss(c.folder, id, base, HOLLOW)
 		after(c, 0.6, function()
 			Audio.Play("BossRoar", c.at, 0.65)
 		end)
