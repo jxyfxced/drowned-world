@@ -33,6 +33,7 @@ local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ca
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
+local WaterReaction = require(script.Parent.Parent:WaitForChild("WaterReaction"))
 local SolidService = require(script.Parent:WaitForChild("SolidService"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local CombatFeelService = require(script.Parent:WaitForChild("CombatFeelService"))
@@ -1021,10 +1022,19 @@ function DogService.Start()
 		for _, dog in list do
 			if not dog.dead and dog.state ~= "Flee" then
 				dog.moving = false
+				local primary = dog.model.PrimaryPart
+				local wMult, drownDmg = 1.0, 0
+				if primary then
+					wMult, drownDmg = WaterReaction.Step(dog.model, primary, stepDt, "Drown")
+				end
+				if drownDmg > 0 and not dog.owner then
+					dog.health = math.max(1, dog.health - drownDmg)
+					dog.model:SetAttribute("Health", dog.health)
+				end
 				if dog.owner then
-					stepTame(dog, stepDt, now)
+					stepTame(dog, stepDt * wMult, now)
 				else
-					stepWild(dog, stepDt, now)
+					stepWild(dog, stepDt * wMult, now)
 				end
 			end
 		end

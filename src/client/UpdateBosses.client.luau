@@ -253,37 +253,28 @@ local function spawnCutsceneBoss(folder: Instance, id: string, baseCF: CFrame, g
 end
 
 for id in U.Bosses do
-	-- 1: eerie cave entrance & crystal beacons before the boss emerges
+	-- 1: player enters the cave mouth with a warm torch; the full-scale boss lurks ahead in the cavern
 	CutsceneSets.Add("UB_" .. id .. "_1", function(c: any)
 		local base = CFrame.lookAt(c.at, c.at + c.anchor.LookVector)
-		local beacon = piece(c.folder, "CaveBeacon", V(2.4, 7.5, 2.4), base * CFrame.new(0, 3.8, -6) * CFrame.Angles(0.2, 0.4, 0.15), HOLLOW, Enum.Material.Neon)
+		spawnCutsceneBoss(c.folder, id, base * CFrame.new(0, 0, 10), C3(255, 210, 120))
+		local torch = piece(c.folder, "ExplorerTorch", V(0.7, 3.6, 0.7), base * CFrame.new(-4, 2.2, -18), C3(110, 72, 42), Enum.Material.Wood)
+		local flame = piece(c.folder, "TorchFlame", V(1.1, 1.1, 1.1), torch.CFrame * CFrame.new(0, 2.1, 0), C3(255, 184, 88), Enum.Material.Neon, Enum.PartType.Ball)
 		local light = Instance.new("PointLight")
-		light.Color = HOLLOW
+		light.Color = C3(255, 184, 88)
 		light.Range = 36
-		light.Brightness = 2.0
-		light.Parent = beacon
+		light.Brightness = 2.2
+		light.Parent = flame
 		Audio.Play("Thunder", c.at)
 	end)
-	-- 2: the Hollow surge inside the cavern floor
+	-- 2: the full-scale boss spots the intruder and turns toward the cave entrance
 	CutsceneSets.Add("UB_" .. id .. "_2", function(c: any)
-		local pool = piece(c.folder, "Glow", V(0.35, 18, 18), CFrame.new(c.at + V(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)), HOLLOW, Enum.Material.Neon, Enum.PartType.Cylinder)
-		pool.Transparency = 1
-		TweenService:Create(pool, TweenInfo.new(c.seconds * 0.75), { Transparency = 0.25 }):Play()
+		local base = CFrame.lookAt(c.at, c.at + c.anchor.LookVector)
+		spawnCutsceneBoss(c.folder, id, base * CFrame.new(0, 0, 6), HOLLOW)
 		local light = Instance.new("PointLight")
 		light.Color = HOLLOW
-		light.Range = 28
-		light.Brightness = 0
-		light.Parent = pool
-		TweenService:Create(light, TweenInfo.new(c.seconds * 0.75), { Brightness = 3.5 }):Play()
-		local emit = Instance.new("ParticleEmitter")
-		emit.Color = ColorSequence.new(HOLLOW)
-		emit.LightEmission = 1
-		emit.Size = NumberSequence.new(0.6, 0)
-		emit.Speed = NumberRange.new(3, 6)
-		emit.Lifetime = NumberRange.new(1, 2)
-		emit.Rate = 40
-		emit.SpreadAngle = Vector2.new(45, 45)
-		emit.Parent = pool
+		light.Range = 34
+		light.Brightness = 2.6
+		light.Parent = piece(c.folder, "EyeGlint", V(0.6, 0.6, 0.6), base * CFrame.new(0, 8, -2), HOLLOW, Enum.Material.Neon)
 		Audio.Play("Splash", c.at, 0.75)
 	end)
 	-- 3: full-scale boss lunges out of the cave shadows (no small-to-big scaling!)
@@ -526,6 +517,18 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 		local spin = (move == "SailSpin" and t) or 0
 		local keeperSmall = look.id == "Keeper" and (move == "Death" or state == "Won")
+		local playerRoot = myRoot()
+		local lookYaw = 0
+		if playerRoot and state ~= "Won" and move ~= "Death" then
+			local toPlayer = (playerRoot.Position - groundedHome.Position) * Vector3.new(1, 0, 1)
+			if toPlayer.Magnitude > 0.5 then
+				local worldYaw = math.atan2(-toPlayer.X, -toPlayer.Z)
+				local _, bodyYaw = groundedHome:ToOrientation()
+				lookYaw = math.clamp(((worldYaw - bodyYaw + math.pi) % (2 * math.pi)) - math.pi, -0.75, 0.75)
+			end
+		end
+		local walkAmp = math.min(1, look.speed / 12)
+		local breathe = math.sin(now * 2.4) * 0.04
 		pose(look.rest, at, parts, cfs, function(p: BasePart, cf: CFrame): CFrame
 			if spin > 0 and p:GetAttribute("Sail") ~= nil then
 				local hub = at * CFrame.new(0, 15.8 * look.scale, -2.8 * look.scale)
@@ -534,6 +537,18 @@ RunService.RenderStepped:Connect(function(dt: number)
 			if keeperSmall then
 				local rel = at:ToObjectSpace(cf)
 				return at * CFrame.new(rel.Position * 0.55) * rel.Rotation
+			end
+			local n = p.Name
+			if n == "Head" or n == "Skull" or n == "Eye" or n == "EyeL" or n == "EyeR" or n == "Pupil" then
+				return cf * CFrame.Angles(breathe * 0.6, lookYaw, 0)
+			elseif n:find("Arm") or n:find("Wing") or n:find("Club") or n:find("Claw") or n:find("Tentacle") then
+				local side = if n:find("L") then 1 else -1
+				return cf * CFrame.Angles(math.sin(now * 6.5) * (0.14 + 0.25 * walkAmp) * side, breathe * side, math.cos(now * 3.2) * 0.08 * side)
+			elseif n:find("Leg") or n:find("Foot") or n:find("Wheel") then
+				local side = if n:find("L") then 1 else -1
+				return cf * CFrame.Angles(math.sin(now * 7.5) * 0.32 * walkAmp * side, 0, 0)
+			elseif n:find("Tail") or n:find("Jaw") then
+				return cf * CFrame.Angles(math.sin(now * 4.5) * 0.12, math.sin(now * 3.4) * 0.22, 0)
 			end
 			return cf
 		end)
@@ -565,6 +580,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 				elseif look.speed > 0.8 then "Walk"
 				else "Idle"
 			driveParams.speed = look.speed
+			driveParams.lookYaw = math.deg(lookYaw)
 			BlenderSkin.Drive(look.skin, boneState, now, driveParams, anchorCF)
 		end
 	end

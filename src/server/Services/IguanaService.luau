@@ -33,6 +33,7 @@ local LookRetry = require(Shared:WaitForChild("LookRetry"))
 local CanAct = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CanAct"))
 local Places = require(Shared:WaitForChild("Places"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
+local WaterReaction = require(script.Parent.Parent:WaitForChild("WaterReaction"))
 local MutationService = require(script.Parent:WaitForChild("MutationService"))
 local SolidService = require(script.Parent:WaitForChild("SolidService")) :: any
 local GearService = require(script.Parent:WaitForChild("GearService"))
@@ -1000,7 +1001,9 @@ function IguanaService.Start()
 		end
 		for _, ig in list do
 			if not ig.dead then
-				step(ig, stepDt, now)
+				local primary = ig.model.PrimaryPart
+				local wMult = if primary then WaterReaction.Step(ig.model, primary, stepDt, "Swim") else 1.0
+				step(ig, stepDt * wMult, now)
 			end
 		end
 	end)

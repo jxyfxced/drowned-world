@@ -178,7 +178,7 @@ function GearService.Hurt(humanoid: Humanoid, amount: number): number
 		return 0
 	end
 	local player = Players:GetPlayerFromCharacter(humanoid.Parent)
-	if player and GearService.IsSafe(player) then
+	if player and (GearService.IsSafe(player) or player:GetAttribute("InCutscene") ~= nil) then
 		return 0
 	end
 	if player and player:GetAttribute("Dodging") == true then

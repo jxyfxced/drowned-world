@@ -33,6 +33,7 @@ local GearService = require(script.Parent:WaitForChild("GearService"))
 local HitMarkerService = require(script.Parent:WaitForChild("HitMarkerService"))
 local ShotNow = require(script.Parent.Parent:WaitForChild("ShotNow"))
 local SoggyBody = require(script.Parent.Parent:WaitForChild("SoggyBody")) -- realism-6: the real waterlogged-human body
+local WaterReaction = require(script.Parent.Parent:WaitForChild("WaterReaction"))
 local InventoryService = require(script.Parent:WaitForChild("InventoryService"))
 local MutationService = require(script.Parent:WaitForChild("MutationService"))
 
@@ -860,6 +861,16 @@ local function tick(dt: number)
 			continue
 		end
 		local target, dist, hum = nearestPlayer(m)
+		local primary = m.model.PrimaryPart
+		local wMult, drownDmg = 1.0, 0
+		if primary then
+			wMult, drownDmg = WaterReaction.Step(m.model, primary, dt, "Drown")
+		end
+		if drownDmg > 0 then
+			m.health = math.max(1, m.health - drownDmg)
+			m.model:SetAttribute("Health", m.health)
+		end
+		local moveDt = dt * wMult
 		m.moving = false
 		if target then
 			m.awake += dt

@@ -1914,7 +1914,7 @@ local Config = {
 		-- Own clients (BigLid/Fin/Neon/RaiderNest), not JointRig: loaded and ready, not drawn yet (docs/tasks.md).
 		-- remake-fin: the bull shark from Blender (art/blender/scripts/real/fin.py + rmouth.py, ranim fish clips), drawn by
 		-- Fin.client (Config.FIN.Look). Old toy model (never drawn): 137047240913430 / 94013217695711.
-		Fin = { Model = 107147100084453, Texture = 73078063281935, Rig = {}, Profile = "Fin", Surface = "Fin", Shadow = true,
+		Fin = { Model = 116401238241515, Texture = 73078063281935, Rig = {}, Profile = "Fin", Surface = "Fin", Shadow = true,
 			Clips = { Idle = 131945668136326, Walk = 132239381870616, Attack = 136212000136324, Sweep = 102362490247537,
 				Hit = 74149396896939, Phase = 127181314734302, Roar = 108645130821022, Weak = 75822937623793,
 				Death = 133500988072619, Thrash = 77058995642641 } },
@@ -1944,11 +1944,11 @@ local Config = {
 			Clips = { Idle = 98981794427589, Walk = 130823031772241, Attack = 92634417245388, Hit = 108449937689000,
 				Phase = 79940858058012, Roar = 122672465022063, Weak = 91371749662318, Death = 122455283836164,
 				Charge = 129247394001916, Spin = 135382019720389, Hide = 111461564034733, Sleep = 131365539180984 } },
-		Gulp = { Model = 114814122175809, Texture = 92888601831123, Rig = {}, Surface = "Gulp", Shadow = true }, -- update boss (held; no clips yet)
+		Gulp = { Model = 139268451572190, Texture = 92888601831123, Rig = {}, Surface = "Gulp", Shadow = true }, -- update boss (rebuilt Gulp_fixed)
 		Pelly = { Model = 137175578066248, Texture = 108856463007580, Rig = {}, Surface = "Pelly", Shadow = true }, -- update boss (held; no clips yet)
 		PuttPutt = { Model = 95597040563698, Texture = 80242163620132, Rig = {}, Surface = "PuttPutt", Shadow = true }, -- update boss (held; no clips yet)
 		BigRed = { Model = 124074733315614, Texture = 121807203108985, Rig = {}, Surface = "BigRed", Shadow = true }, -- update boss (held; no clips yet)
-		Cartzilla = { Model = 139628808636041, Texture = 96546222885235, Rig = {}, Surface = "Cartzilla", Shadow = true }, -- update boss (held; no clips yet)
+		Cartzilla = { Model = 102180283292156, Texture = 96546222885235, Rig = {}, Surface = "Cartzilla", Shadow = true }, -- rebuilt Cartzilla_V2 true-3D PBR
 		Keeper = { Model = 92781513199010, Texture = 99990074400449, Rig = {}, Surface = "Keeper", Shadow = true }, -- update boss (held; no clips yet)
 		-- remake-sal: Big Sal the Super from Blender (art/blender/scripts/real/bigsal.py, ranim Sal clips), drawn by
 		-- BigSalSkin.client (Config.HOOD_BOSS.Look) over the server's old Studio AI rig (kept as hit body + fallback).
@@ -3165,7 +3165,7 @@ local Config = {
 		Place = "SnowBiome",
 		BossId = "Santa",
 		BossName = "Frostbite Santa",
-		ModelAssetId = 97141087726449,
+		ModelAssetId = 84746502698799,
 		CozyModelAssetId = 128186969275294,
 		Scale = 2.2,
 		PbrScale = 1.15, -- CreateMeshPartAsync mesh is already 18.19 studs tall (~20.9 studs at 1.15 vs 40 studs)
@@ -5535,10 +5535,12 @@ local Config = {
 				HpPerPlayer = 1100, MinHealth = 2400, MaxHealth = 4800, Difficulty = 2,
 				Moves = {
 					WaveMaker = { Kind = "Ring", Radius = 22, Damage = 22, Push = 42, Jumpable = true, Seconds = 0.9 },
-					SlideRush = { Kind = "Lane", Rush = true, Length = 60, Width = 10, Speed = 46, Damage = 28, Push = 48, Weak = true },
+					SlideRush = { Kind = "Lane", Rush = true, Length = 60, Width = 10, Speed = 46, Damage = 28, Push = 48, ComboNext = "TailWhip", Weak = true },
+					TailWhip = { Kind = "Ring", Radius = 19, Damage = 20, Push = 44, Seconds = 0.65 },
 					RollSnap = { Kind = "Spots", Radius = 7.5, Damage = 24, Leap = true },
+					SwampSurge = { Kind = "PowerUp", Henchmen = "Crab", Count = 2, Seconds = 1.4 },
 				},
-				Pattern = { "RollSnap", "SlideRush", "WaveMaker", "SlideRush" },
+				Pattern = { "RollSnap", "SlideRush", "SwampSurge", "WaveMaker", "TailWhip", "SlideRush" },
 				Reward = { Scrap = 14, Rope = 6, Medkit = 1, Coins = 45 },
 				LogEntry = "Splash Cove. Gulp, the wave-pool gator: beaten!",
 				ClueLog = "Splash Cove water log: MAR 14 2:30 PM pool turned purple. Deepwell truck pumped bay water IN.",
@@ -5551,11 +5553,13 @@ local Config = {
 				Color = Color3.fromRGB(150, 120, 90), TiredSeconds = 4,
 				HpPerPlayer = 950, MinHealth = 2200, MaxHealth = 4200, Difficulty = 2,
 				Moves = {
-					DiveBomb = { Kind = "Spots", Radius = 8.5, Damage = 26, Leap = true, Weak = true },
-					PouchScoop = { Kind = "Lane", Rush = true, Length = 50, Width = 8.5, Speed = 50, Damage = 18, Push = 62 },
+					DiveBomb = { Kind = "Spots", Radius = 8.5, Damage = 26, Leap = true, ComboNext = "WingGust", Weak = true },
+					PouchScoop = { Kind = "Lane", Rush = true, Length = 50, Width = 8.5, Speed = 50, Damage = 18, Push = 62, ComboNext = "BeakSnap" },
+					BeakSnap = { Kind = "Lane", Rush = false, Length = 34, Width = 12, Damage = 22, Push = 44, Seconds = 0.55 },
 					WingGust = { Kind = "Lane", Rush = false, Length = 42, Width = 18, Damage = 14, Push = 72, Seconds = 1.2 },
+					FrenzyCall = { Kind = "PowerUp", Henchmen = "Crab", Count = 2, Seconds = 1.4 },
 				},
-				Pattern = { "WingGust", "DiveBomb", "PouchScoop", "DiveBomb" },
+				Pattern = { "WingGust", "DiveBomb", "FrenzyCall", "PouchScoop", "DiveBomb" },
 				Reward = { Scrap = 10, Rope = 8, Sardine = 6, Coins = 40 },
 				LogEntry = "Shrimp Docks. Pelly, the giant pelican: beaten!",
 				ClueLog = "Shrimp boat log: DEEPWELL PAID US TO DUMP OUR CATCH IN THE BAY MAR 13.",
@@ -5568,11 +5572,13 @@ local Config = {
 				Color = Color3.fromRGB(90, 85, 60), TiredSeconds = 4.5,
 				HpPerPlayer = 1200, MinHealth = 2800, MaxHealth = 5200, Difficulty = 2,
 				Moves = {
-					Snap = { Kind = "Spots", Radius = 7.5, Damage = 30, Leap = true, Weak = true },
+					Snap = { Kind = "Spots", Radius = 7.5, Damage = 30, Leap = true, ComboNext = "SailSpin", Weak = true },
 					SailSpin = { Kind = "Ring", Radius = 21, Damage = 22, Push = 46, Jumpable = true, Seconds = 1.2 },
+					ShellCharge = { Kind = "Lane", Rush = true, Length = 56, Width = 11, Speed = 46, Damage = 26, Push = 52 },
 					BallBurp = { Kind = "Spots", Radius = 5.5, Damage = 18, Count = 4 },
+					Overdrive = { Kind = "PowerUp", Henchmen = "Raccoon", Count = 2, Seconds = 1.4 },
 				},
-				Pattern = { "BallBurp", "Snap", "SailSpin", "Snap" },
+				Pattern = { "BallBurp", "Snap", "Overdrive", "ShellCharge", "SailSpin", "Snap" },
 				Reward = { Scrap = 16, Rope = 4, Medkit = 1, Coins = 45 },
 				LogEntry = "Gator Golf. Putt-Putt, the windmill turtle: beaten!",
 				ClueLog = "Scorecard: PAR 3 · MAR 14 · Deepwell Fun Day team \"RIG 7\".",
@@ -5585,11 +5591,13 @@ local Config = {
 				Color = Color3.fromRGB(200, 60, 50), TiredSeconds = 4,
 				HpPerPlayer = 1150, MinHealth = 2600, MaxHealth = 5000, Difficulty = 2, HomeZ = 10,
 				Moves = {
-					HoseLash = { Kind = "Lane", Rush = false, Length = 48, Width = 7.5, Damage = 24, Push = 48, Seconds = 0.7 },
+					HoseLash = { Kind = "Lane", Rush = false, Length = 48, Width = 7.5, Damage = 24, Push = 48, Seconds = 0.7, ComboNext = "TentacleSlam" },
+					TentacleSlam = { Kind = "Ring", Radius = 20, Damage = 22, Push = 46, Seconds = 0.7 },
 					InkCloud = { Kind = "Cloud", Seconds = 3 },
 					LadderSlam = { Kind = "Lane", Rush = false, Length = 38, Width = 5.5, Damage = 30, Push = 34, Seconds = 0.4, Weak = true },
+					HydrantSurge = { Kind = "PowerUp", Henchmen = "Soggy", Count = 2, Seconds = 1.4 },
 				},
-				Pattern = { "HoseLash", "LadderSlam", "InkCloud", "HoseLash", "LadderSlam" },
+				Pattern = { "HoseLash", "LadderSlam", "HydrantSurge", "InkCloud", "HoseLash", "LadderSlam" },
 				Reward = { Scrap = 14, Rope = 8, Medkit = 1, Coins = 40 },
 				LogEntry = "Fire Station. Big Red, the hose-tower octopus: beaten!",
 				ClueLog = "Dispatch printout: DEEPWELL REQUESTS ALL UNITS AT PIER 1-5 PM. DO NOT RESPOND TO RIG 7.",
@@ -5602,11 +5610,13 @@ local Config = {
 				Color = Color3.fromRGB(180, 180, 185), TiredSeconds = 4.5,
 				HpPerPlayer = 1250, MinHealth = 3000, MaxHealth = 5400, Difficulty = 2,
 				Moves = {
-					CartStampede = { Kind = "Lane", Rush = false, Length = 60, Width = 14, Damage = 26, Push = 54, Seconds = 1.0, Weak = true },
+					CartStampede = { Kind = "Lane", Rush = false, Length = 60, Width = 14, Damage = 26, Push = 54, Seconds = 1.0, ComboNext = "AisleSmash", Weak = true },
+					AisleSmash = { Kind = "Ring", Radius = 18, Damage = 22, Push = 50, Seconds = 0.65 },
 					CorralCrush = { Kind = "Ring", Radius = 19, Damage = 24, Push = 48, Seconds = 0.6 },
 					PriceGun = { Kind = "Spots", Radius = 5.5, Damage = 14, Count = 4 },
+					CleanupCrew = { Kind = "PowerUp", Henchmen = "Soggy", Count = 2, Seconds = 1.4 },
 				},
-				Pattern = { "PriceGun", "CartStampede", "CorralCrush", "CartStampede" },
+				Pattern = { "PriceGun", "CartStampede", "CleanupCrew", "CorralCrush", "CartStampede" },
 				Reward = { FoodCan = 4, WaterBottle = 4, Medkit = 2, Coins = 50 },
 				LogEntry = "SuperMart. Cartzilla, the cart mimic: beaten!",
 				ClueLog = "Aid manifest: SENT EAST BY DEEPWELL: 400 PALLETS. LEFT FOR SUNNY BAY: 12.",
@@ -5619,11 +5629,13 @@ local Config = {
 				Color = Color3.fromRGB(110, 140, 120), TiredSeconds = 4,
 				HpPerPlayer = 1050, MinHealth = 2400, MaxHealth = 4400, Difficulty = 2,
 				Moves = {
-					LampSweep = { Kind = "Lane", Rush = false, Length = 52, Width = 8.5, Damage = 24, Push = 38, Seconds = 1.2, Weak = true },
+					LampSweep = { Kind = "Lane", Rush = false, Length = 52, Width = 8.5, Damage = 24, Push = 38, Seconds = 1.2, ComboNext = "HookLunge", Weak = true },
+					HookLunge = { Kind = "Lane", Rush = true, Length = 46, Width = 9, Speed = 48, Damage = 22, Push = 46 },
 					FogHorn = { Kind = "Ring", Radius = 19, Damage = 16, Push = 72, Seconds = 0.6 },
 					Lantern = { Kind = "Spots", Radius = 6.5, Damage = 20, Count = 3 },
+					BeaconOvercharge = { Kind = "PowerUp", Henchmen = "Soggy", Count = 2, Seconds = 1.4 },
 				},
-				Pattern = { "Lantern", "LampSweep", "FogHorn", "LampSweep" },
+				Pattern = { "Lantern", "LampSweep", "BeaconOvercharge", "FogHorn", "LampSweep" },
 				Reward = { Scrap = 10, Rope = 6, Medkit = 1, Coins = 40 },
 				LogEntry = "Lighthouse. The Keeper is old Walt again. The light shines!",
 				ClueLog = "Walt's log: Deepwell boats went EAST at 2:14 pm. They knew. Keep the light on for the rest.",

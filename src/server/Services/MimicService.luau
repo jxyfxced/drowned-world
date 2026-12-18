@@ -892,27 +892,33 @@ local function raiderBoat(raft: Model, count: number)
 	local told = raft:GetAttribute("RaidAngle")
 	local angle = if typeof(told) == "number" and told == told then told else math.random() * math.pi * 2
 	local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
-	local surface = Config.RAFT_DECK_Y + 0.2 -- the terrain sea rounds up to the deck's middle
-	-- far out where nobody sees it appear (brother A 2026-12-10 "from a distance where you cant just see them spawn")
+	local surface = Config.RAFT_DECK_Y + 0.25
 	local from = Vector3.new(core.X, surface, core.Z) + dir * Config.RAIDER_BOAT_FROM
-	local edge = Vector3.new(core.X, surface, core.Z) + dir * (ringRadius(raft, core) - Config.TORCH_KINDS.Torch.Radius + 4)
+	local edge = Vector3.new(core.X, surface, core.Z) + dir * math.max(18, ringRadius(raft, core) - 6)
+
 	local m = Instance.new("Model")
 	m.Name = "RaiderBoat"
+
+	-- Real multi-part Raider War Canoe / Skiff (tapered bow & stern, ribbed gunwales, benches, mast, lantern & visible raiders)
 	local hull = Instance.new("Part")
 	hull.Name = "Hull"
-	hull.Size = Vector3.new(5, 1.6, 11)
-	hull.Color = Color3.fromRGB(58, 48, 44)
+	hull.Size = Vector3.new(6.2, 1.4, 14)
+	hull.Color = Color3.fromRGB(78, 52, 36)
 	hull.Material = Enum.Material.WoodPlanks
 	hull.Anchored = true
 	hull.CanCollide = false
 	hull.CFrame = CFrame.lookAt(from, edge)
 	hull.Parent = m
-	local function stick(name: string, size: Vector3, off: CFrame, color: Color3)
+
+	local function attach(name: string, size: Vector3, off: CFrame, color: Color3, mat: Enum.Material?, shape: Enum.PartType?)
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Size = size
 		p.Color = color
-		p.Material = Enum.Material.Wood
+		p.Material = mat or Enum.Material.Wood
+		if shape then
+			p.Shape = shape
+		end
 		p.Anchored = false
 		p.CanCollide = false
 		p.Massless = true
@@ -922,11 +928,44 @@ local function raiderBoat(raft: Model, count: number)
 		w.Part0 = hull
 		w.Part1 = p
 		w.Parent = p
+		return p
 	end
-	stick("Rim", Vector3.new(5.4, 0.5, 11.4), CFrame.new(0, 0.9, 0), Color3.fromRGB(120, 30, 30))
-	stick("Oar", Vector3.new(0.3, 0.3, 7), CFrame.new(-3.4, 0.6, 0) * CFrame.Angles(0, math.rad(70), math.rad(-20)), Color3.fromRGB(110, 80, 50))
-	stick("Oar", Vector3.new(0.3, 0.3, 7), CFrame.new(3.4, 0.6, 0) * CFrame.Angles(0, math.rad(-70), math.rad(20)), Color3.fromRGB(110, 80, 50))
-	stick("Flag", Vector3.new(0.15, 2.2, 1.6), CFrame.new(0, 2.6, 4.5), Color3.fromRGB(200, 40, 40))
+
+	-- Tapered bow (-Z faces travel direction) & stern (+Z)
+	attach("BowProw", Vector3.new(6.0, 2.2, 5.2), CFrame.new(0, 0.4, -9.2) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(68, 44, 30), Enum.Material.WoodPlanks, Enum.PartType.Wedge)
+	attach("Stern", Vector3.new(6.0, 1.9, 4.0), CFrame.new(0, 0.25, 8.8), Color3.fromRGB(68, 44, 30), Enum.Material.WoodPlanks, Enum.PartType.Wedge)
+	-- Side gunwales + ribs
+	for _, sx in { -2.85, 2.85 } do
+		attach("Gunwale", Vector3.new(0.65, 1.5, 14.2), CFrame.new(sx, 0.95, 0), Color3.fromRGB(98, 66, 44), Enum.Material.WoodPlanks)
+		attach("Oar", Vector3.new(0.32, 0.32, 8.5), CFrame.new(sx * 1.45, 0.8, -1.2) * CFrame.Angles(0, math.rad(if sx < 0 then 64 else -64), math.rad(if sx < 0 then -22 else 22)), Color3.fromRGB(134, 96, 58), Enum.Material.Wood)
+	end
+	-- Cross benches
+	for _, bz in { -3.8, 0.5, 4.5 } do
+		attach("Bench", Vector3.new(5.2, 0.45, 1.4), CFrame.new(0, 0.85, bz), Color3.fromRGB(116, 78, 48), Enum.Material.WoodPlanks)
+	end
+	-- Raider mast, tattered crimson sail & glowing bow lantern
+	attach("Mast", Vector3.new(0.55, 8.5, 0.55), CFrame.new(0, 4.6, 1.5), Color3.fromRGB(64, 46, 32), Enum.Material.Wood)
+	attach("YardArm", Vector3.new(6.2, 0.35, 0.35), CFrame.new(0, 7.6, 1.3), Color3.fromRGB(64, 46, 32), Enum.Material.Wood)
+	attach("TatteredSail", Vector3.new(5.6, 4.8, 0.18), CFrame.new(0, 5.2, 1.15), Color3.fromRGB(154, 38, 38), Enum.Material.Fabric)
+	local bowLamp = attach("BowLantern", Vector3.new(0.9, 1.1, 0.9), CFrame.new(0, 2.2, -10.5), Color3.fromRGB(255, 140, 62), Enum.Material.Neon)
+	local pl = Instance.new("PointLight")
+	pl.Color = Color3.fromRGB(255, 130, 58)
+	pl.Range = 28
+	pl.Brightness = 1.6
+	pl.Shadows = false
+	pl.Parent = bowLamp
+
+	-- Visible raider crew riding in the canoe so it never looks like an empty plank
+	local passengers: { BasePart } = {}
+	local nCrew = math.clamp(count, 1, 3)
+	for ci = 1, nCrew do
+		local zOff = -3.8 + (ci - 1) * 4.0
+		local torso = attach("RaiderTorso", Vector3.new(1.9, 2.2, 1.3), CFrame.new((ci % 2 - 0.5) * 1.4, 2.2, zOff), Color3.fromRGB(62, 54, 48), Enum.Material.Fabric)
+		local head = attach("RaiderHead", Vector3.new(1.4, 1.4, 1.4), CFrame.new((ci % 2 - 0.5) * 1.4, 3.8, zOff), Color3.fromRGB(84, 96, 78), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+		table.insert(passengers, torso)
+		table.insert(passengers, head)
+	end
+
 	local splash = Instance.new("ParticleEmitter")
 	WaterLook.Spray(splash) -- real-looking water beads, no soft mist
 	splash.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0.12) })
@@ -938,7 +977,6 @@ local function raiderBoat(raft: Model, count: number)
 	splash.EmissionDirection = Enum.NormalId.Top
 	splash.Rate = 0
 	splash.Parent = hull
-	-- fade in out there (in the haze), then row all the way in
 	for _, part in m:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.Transparency = 1
@@ -948,14 +986,24 @@ local function raiderBoat(raft: Model, count: number)
 	m.Parent = workspace
 	table.insert(boats, m)
 	local seconds = (from - edge).Magnitude / Config.RAIDER_BOAT_SPEED
-	TweenService:Create(hull, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(edge, edge + dir * -1) }):Play()
+	TweenService:Create(hull, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(edge, Vector3.new(core.X, surface, core.Z)) }):Play()
 	task.delay(seconds, function()
 		if not m.Parent or not raft.Parent then
 			return
 		end
-		splash:Emit(60) -- they jump aboard
+		splash:Emit(60) -- raiders leap ashore
+		for _, p in passengers do
+			p:Destroy()
+		end
 		for i = 1, count do
-			spawnAt(raft, edge + Vector3.new(math.random(-3, 3), 0, math.random(-3, 3)) + dir * (i - 1) * 0.5, true)
+			local spawnPos = edge - dir * 1.5 + Vector3.new(math.random(-2, 2), 0, math.random(-2, 2))
+			local spawned = spawnAt(raft, spawnPos, true)
+			if spawned then
+				local rec = mimics[spawned]
+				if rec then
+					reveal(rec)
+				end
+			end
 		end
 	end)
 end

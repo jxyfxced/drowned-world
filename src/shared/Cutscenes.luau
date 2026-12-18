@@ -530,10 +530,10 @@ do
 		local Z = V(0, 0, 0)
 		Cutscenes.Defs["Origin" .. id] = {
 			Shots = {
-				withSet(shot(V(-26, 12, -34) * k, V(-20, 9, -27) * k, V(0, 2, 0) * k, 3), "UB_" .. id .. "_1", Z),
-				withSet(shot(V(7, 3, -9) * k, V(5, 2.4, -7) * k, V(0, 1.5, 0) * k, 3), "UB_" .. id .. "_2", Z, 50),
-				withSet(shot(V(0, 2, -16) * k, V(0, 4, -24) * k, V(0, 5, 0) * k, 3.6, nil, nil, "Shake"), "UB_" .. id .. "_3", Z),
-				withSet(shot(V(22, 22, -52) * k, V(15, 27, -62) * k, V(0, 8, 0) * k, 3), "UB_" .. id .. "_4", Z),
+				withSet(shot(V(-18, 8, -44) * k, V(-10, 6, -26) * k, V(0, 5, 4) * k, 2.8), "UB_" .. id .. "_1", Z),
+				withSet(shot(V(10, 4.5, -22) * k, V(6, 5, -14) * k, V(0, 6, 4) * k, 2.6), "UB_" .. id .. "_2", Z, 52),
+				withSet(shot(V(0, 3.5, -20) * k, V(0, 5.5, -28) * k, V(0, 7, 2) * k, 3.0, nil, nil, "Shake"), "UB_" .. id .. "_3", Z),
+				withSet(shot(V(18, 14, -36) * k, V(12, 16, -42) * k, V(0, 7, 0) * k, 2.6), "UB_" .. id .. "_4", Z),
 			},
 		}
 		Cutscenes.Defs["Intro" .. id] = {

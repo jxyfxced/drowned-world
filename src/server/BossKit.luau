@@ -29,7 +29,10 @@ local BossKit = {}
 function BossKit.CanHurt(humanoid: Humanoid): boolean
 	local char = humanoid.Parent
 	local player = if char and char:IsA("Model") then Players:GetPlayerFromCharacter(char) else nil
-	return not (player ~= nil and player:GetAttribute("Dodging") == true)
+	if player and (player:GetAttribute("Dodging") == true or player:GetAttribute("InCutscene") ~= nil) then
+		return false
+	end
+	return true
 end
 
 function BossKit.Tell(part: BasePart, seconds: number): number

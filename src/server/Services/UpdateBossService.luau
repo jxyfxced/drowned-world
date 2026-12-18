@@ -44,6 +44,7 @@ local ShipsLogService = require(Services:WaitForChild("ShipsLogService")) :: any
 local CutsceneService = require(Services:WaitForChild("CutsceneService")) :: any
 local HitMarkerService = require(Services:WaitForChild("HitMarkerService")) :: any
 local GearService = require(Services:WaitForChild("GearService")) :: any
+local MutantService = require(Services:WaitForChild("MutantService")) :: any
 local ShotNow = require((Services.Parent :: Instance):WaitForChild("ShotNow"))
 local BossKit = require((Services.Parent :: Instance):WaitForChild("BossKit"))
 local BiomeWorld = require((Services.Parent :: Instance):WaitForChild("BiomeWorld")) :: any
@@ -528,6 +529,58 @@ local function tired(b: Boss, my: number)
 	end
 end
 
+local function spawnEmergingHenchmen(b: Boss, line: string, count: number)
+	local area = { cf = b.centre, half = Vector2.new(math.max(18, b.half.X - 12), math.max(18, b.half.Y - 12)) }
+	local group = "UB_" .. b.raft.Name .. "_" .. b.id
+	for i = 1, count do
+		local ang = (i / math.max(1, count)) * math.pi * 2 + math.random() * 0.8
+		local off = Vector2.new(math.cos(ang) * 14, math.sin(ang) * 14)
+		local m = MutantService.Spawn(line, 1, area, group, off)
+		if m and m:IsA("Model") then
+			m:SetAttribute("PlayersOnly", true)
+			-- Emerge smoothly out of the cave floor/ground instead of popping into thin air
+			task.spawn(function()
+				local startCF = m:GetPivot()
+				m:PivotTo(startCF * CFrame.new(0, -4.5, 0))
+				for step = 1, 10 do
+					if not m.Parent then
+						return
+					end
+					m:PivotTo(startCF * CFrame.new(0, -4.5 * (1 - step / 10), 0))
+					task.wait(0.05)
+				end
+			end)
+		end
+	end
+end
+
+local function powerUp(b: Boss, my: number, m: any, key: string?)
+	local name = moveName(m, key)
+	setMove(b, name .. "Tell", tell(b))
+	fx(b, "Angry")
+	if not hold(b, my, tell(b)) then
+		return
+	end
+	setMove(b, "Roar", m.Seconds or 1.2)
+	b.model:SetAttribute("PoweredUp", true)
+	spawnEmergingHenchmen(b, m.Henchmen or "Crab", m.Count or 2)
+	hold(b, my, m.Seconds or 1.2)
+end
+
+local function executeMove(b: Boss, my: number, m: any, target: BasePart, moveKey: string)
+	if m.Kind == "Lane" then
+		lane(b, my, m, target, moveKey)
+	elseif m.Kind == "Ring" then
+		ring(b, my, m, moveKey)
+	elseif m.Kind == "Spots" then
+		spots(b, my, m, target, moveKey)
+	elseif m.Kind == "PowerUp" then
+		powerUp(b, my, m, moveKey)
+	else
+		cloud(b, my, m, moveKey)
+	end
+end
+
 local function attack(b: Boss)
 	local my = b.token
 	local target = pickTarget(b)
@@ -537,14 +590,14 @@ local function attack(b: Boss)
 		local moveKey = pattern[b.step]
 		local m = b.c.Moves[moveKey]
 		if m then
-			if m.Kind == "Lane" then
-				lane(b, my, m, target, moveKey)
-			elseif m.Kind == "Ring" then
-				ring(b, my, m, moveKey)
-			elseif m.Kind == "Spots" then
-				spots(b, my, m, target, moveKey)
-			else
-				cloud(b, my, m, moveKey)
+			executeMove(b, my, m, target, moveKey)
+			if b.token == my and m.ComboNext then
+				local nextKey = m.ComboNext
+				local nextMove = b.c.Moves[nextKey]
+				local t2 = pickTarget(b)
+				if nextMove and t2 and hold(b, my, 0.25) then
+					executeMove(b, my, nextMove, t2, nextKey)
+				end
 			end
 			if b.token == my and m.Weak then
 				tired(b, my)
