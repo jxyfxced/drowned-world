@@ -1267,8 +1267,8 @@ local Config = {
 		MarinaGenerator = "⚡ Powers Safe-Zone Ring & turrets",
 		BoathouseCabin = "🏠 Storm shelter + ladder to 2nd deck",
 		ArmoryBench = "🔫 Craft ammo & upgrade weapons",
-		HarpoonTurret = "🔱 Auto-fires harpoons when powered",
-		PlasmaTurret = "⚡ Auto-fires plasma when powered",
+		HarpoonTurret = "🔱 Auto-targets & fires harpoons",
+		PlasmaTurret = "⚡ Auto-targets & fires plasma",
 	} :: { [string]: string },
 
 	-- Boats (brother A 2026-12-10: "also transportation", then "couple different boats, something they have in Florida,
@@ -1817,6 +1817,17 @@ local Config = {
 			BigLid = { Energy = 1, JawOpen = 0.9, Habits = { "Huff", "LookBack" }, Chatter = 0.18,
 				Bones = { Hips = "Body", Jaw = "Lid" }, Sway = { "Tongue" }, SwayAmp = 0.2,
 				Legs = { { "Leg_FL" }, { "Leg_FR" }, { "Leg_BL" }, { "Leg_BR" } } },
+			Gulp = { Energy = 0.75, TailWag = 0.9, TailHz = 0.7, WalkHz = 1.3, RunHz = 2.2, Stride = 0.4, JawOpen = 0.85,
+				TellTime = 0.9, AttackTime = 0.7, Habits = { "Yawn", "LookBack", "Huff" } },
+			Pelly = { Energy = 0.9, WalkHz = 1.6, Stride = 0.35, JawOpen = 0.8, Sway = { "Wing_" }, SwayAmp = 0.16, SwayHz = 0.7,
+				Habits = { "LookBack", "Shake", "Huff" } },
+			PuttPutt = { Energy = 0.85, WalkHz = 1.8, Stride = 0.35, JawOpen = 0.65, Habits = { "LookBack", "Huff", "Shake" } },
+			BigRed = { Energy = 1.1, TailWag = 1.3, TailHz = 2.2, WalkHz = 1.8, RunHz = 2.8, Stride = 0.4, JawOpen = 0.75,
+				Habits = { "Huff", "LookBack", "Shake" } },
+			Cartzilla = { Energy = 0.8, WalkHz = 1.4, RunHz = 2.4, Stride = 0.35, JawOpen = 0.7, TellTime = 0.9,
+				Habits = { "Huff", "LookBack", "Shake" } },
+			Keeper = { Energy = 0.65, WalkHz = 1.2, Stride = 0.35, JawOpen = 0.6, Sway = { "Tentacle", "Arm" }, SwayAmp = 0.15, SwayHz = 0.5,
+				Habits = { "LookBack", "Huff" } },
 		},
 	},
 	-- Blender-made rigged models (uploaded 2026-12-12, docs/assets.md "Blender"): Model + Texture (Image) asset ids.
@@ -1944,12 +1955,12 @@ local Config = {
 			Clips = { Idle = 98981794427589, Walk = 130823031772241, Attack = 92634417245388, Hit = 108449937689000,
 				Phase = 79940858058012, Roar = 122672465022063, Weak = 91371749662318, Death = 122455283836164,
 				Charge = 129247394001916, Spin = 135382019720389, Hide = 111461564034733, Sleep = 131365539180984 } },
-		Gulp = { Model = 139268451572190, Texture = 92888601831123, Rig = {}, Surface = "Gulp", Shadow = true }, -- update boss (rebuilt Gulp_fixed)
-		Pelly = { Model = 137175578066248, Texture = 108856463007580, Rig = {}, Surface = "Pelly", Shadow = true }, -- update boss (held; no clips yet)
-		PuttPutt = { Model = 95597040563698, Texture = 80242163620132, Rig = {}, Surface = "PuttPutt", Shadow = true }, -- update boss (held; no clips yet)
-		BigRed = { Model = 124074733315614, Texture = 121807203108985, Rig = {}, Surface = "BigRed", Shadow = true }, -- update boss (held; no clips yet)
-		Cartzilla = { Model = 102180283292156, Texture = 96546222885235, Rig = {}, Surface = "Cartzilla", Shadow = true }, -- rebuilt Cartzilla_V2 true-3D PBR
-		Keeper = { Model = 92781513199010, Texture = 99990074400449, Rig = {}, Surface = "Keeper", Shadow = true }, -- update boss (held; no clips yet)
+		Gulp = { Model = 139268451572190, Texture = 92888601831123, Rig = {}, Profile = "Gulp", Surface = "Gulp", Shadow = true }, -- update boss (rebuilt Gulp_fixed)
+		Pelly = { Model = 137175578066248, Texture = 108856463007580, Rig = {}, Profile = "Pelly", Surface = "Pelly", Shadow = true }, -- update boss
+		PuttPutt = { Model = 95597040563698, Texture = 80242163620132, Rig = {}, Profile = "PuttPutt", Surface = "PuttPutt", Shadow = true }, -- update boss
+		BigRed = { Model = 124074733315614, Texture = 121807203108985, Rig = {}, Profile = "BigRed", Surface = "BigRed", Shadow = true }, -- update boss
+		Cartzilla = { Model = 102180283292156, Texture = 96546222885235, Rig = {}, Profile = "Cartzilla", Surface = "Cartzilla", Shadow = true }, -- rebuilt Cartzilla_V2 true-3D PBR
+		Keeper = { Model = 92781513199010, Texture = 99990074400449, Rig = {}, Profile = "Keeper", Surface = "Keeper", Shadow = true }, -- update boss
 		-- remake-sal: Big Sal the Super from Blender (art/blender/scripts/real/bigsal.py, ranim Sal clips), drawn by
 		-- BigSalSkin.client (Config.HOOD_BOSS.Look) over the server's old Studio AI rig (kept as hit body + fallback).
 		BigSal = { Model = 121900982698675, Texture = 117730248352080, Rig = {}, Surface = "BigSal", Shadow = true,
