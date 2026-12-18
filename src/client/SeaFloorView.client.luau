@@ -28,8 +28,8 @@ local IS_TOUCH_MOBILE = UserInputService.TouchEnabled
 	and not UserInputService.KeyboardEnabled
 	and not UserInputService.GamepadEnabled
 local MOBILE_SHARE = 0.55
-local DESKTOP_PART_BUDGET = 900
-local MOBILE_PART_BUDGET = math.floor(DESKTOP_PART_BUDGET * MOBILE_SHARE) -- ~495 parts (~55%)
+local DESKTOP_PART_BUDGET = 1250
+local MOBILE_PART_BUDGET = math.floor(DESKTOP_PART_BUDGET * MOBILE_SHARE) -- ~687 parts (~55%)
 local DESKTOP_ANIM_STEP = 0.12
 local MOBILE_ANIM_STEP = 0.25
 
@@ -133,26 +133,51 @@ local function mossy(c: Color3, f: number?): Color3
 	return c:Lerp(ALGAE, f or 0.2)
 end
 
-local CAR_COLORS = { Color3.fromRGB(220, 60, 50), Color3.fromRGB(60, 120, 220), Color3.fromRGB(250, 200, 60), Color3.fromRGB(240, 240, 240), Color3.fromRGB(80, 180, 120), Color3.fromRGB(255, 140, 60) }
+local RUST_COLORS = {
+	Color3.fromRGB(142, 66, 46),
+	Color3.fromRGB(72, 96, 118),
+	Color3.fromRGB(168, 128, 56),
+	Color3.fromRGB(132, 136, 132),
+	Color3.fromRGB(68, 106, 86),
+	Color3.fromRGB(122, 74, 62),
+}
 
 local builders: { [string]: (Instance, CFrame, Random) -> () } = {}
 
 builders.Car = function(p, cf, rng)
-	if mesh("Car", p, cf) then
-		return
+	local kind = rng:NextInteger(1, 4) -- 1=Compact Sedan, 2=Rusty Pickup, 3=Flooded Van, 4=Coastal SUV
+	local sc = rng:NextNumber(0.78, 1.32)
+	local col = mossy(RUST_COLORS[rng:NextInteger(1, #RUST_COLORS)], rng:NextNumber(0.2, 0.42))
+	local tilt = CFrame.Angles(math.rad(rng:NextNumber(-9, 9)), 0, math.rad(rng:NextNumber(-14, 14)))
+	local c = cf * CFrame.new(0, -0.35 * sc, 0) * tilt
+	local bodyMat = if rng:NextNumber() < 0.7 then Enum.Material.CorrodedMetal else Enum.Material.Metal
+	local glass = Color3.fromRGB(78, 128, 142)
+
+	if kind == 1 then -- Compact Sedan
+		part(p, Vector3.new(5.4, 2.0, 10.8) * sc, c * CFrame.new(0, 1.7 * sc, 0), col, bodyMat, true)
+		part(p, Vector3.new(4.8, 1.8, 5.4) * sc, c * CFrame.new(0, 3.5 * sc, 0.5 * sc), col, bodyMat)
+		part(p, Vector3.new(4.9, 1.4, 0.2) * sc, c * CFrame.new(0, 3.5 * sc, -2.25 * sc), glass, Enum.Material.Glass)
+	elseif kind == 2 then -- Rusty Pickup Truck with open flatbed
+		part(p, Vector3.new(6.2, 2.3, 13.4) * sc, c * CFrame.new(0, 1.95 * sc, 0), col, bodyMat, true)
+		part(p, Vector3.new(5.8, 2.4, 4.8) * sc, c * CFrame.new(0, 4.2 * sc, -1.6 * sc), col, bodyMat)
+		part(p, Vector3.new(5.4, 1.7, 0.2) * sc, c * CFrame.new(0, 4.2 * sc, -4.05 * sc), glass, Enum.Material.Glass)
+		part(p, Vector3.new(5.0, 0.9, 5.6) * sc, c * CFrame.new(0, 2.9 * sc, 3.6 * sc), Color3.fromRGB(76, 62, 50), Enum.Material.CorrodedMetal)
+	elseif kind == 3 then -- Flooded Delivery Van
+		part(p, Vector3.new(6.4, 4.8, 14.2) * sc, c * CFrame.new(0, 3.2 * sc, 0), col, bodyMat, true)
+		part(p, Vector3.new(5.8, 1.8, 0.2) * sc, c * CFrame.new(0, 4.1 * sc, -7.15 * sc), glass, Enum.Material.Glass)
+	else -- Wide Coastal SUV
+		part(p, Vector3.new(6.5, 2.4, 12.6) * sc, c * CFrame.new(0, 2.0 * sc, 0), col, bodyMat, true)
+		part(p, Vector3.new(6.0, 2.2, 7.6) * sc, c * CFrame.new(0, 4.2 * sc, 1.1 * sc), col, bodyMat)
+		part(p, Vector3.new(5.6, 1.6, 0.2) * sc, c * CFrame.new(0, 4.2 * sc, -2.75 * sc), glass, Enum.Material.Glass)
 	end
-	local col = mossy(CAR_COLORS[rng:NextInteger(1, #CAR_COLORS)], 0.15)
-	part(p, Vector3.new(6, 2.2, 12), cf * CFrame.new(0, 1.9, 0), col, Enum.Material.SmoothPlastic, true)
-	part(p, Vector3.new(5.4, 2, 6), cf * CFrame.new(0, 3.9, 0.6), col)
-	part(p, Vector3.new(5.5, 1.6, 0.2), cf * CFrame.new(0, 3.9, -2.45), Color3.fromRGB(120, 190, 220), Enum.Material.Glass)
-	for _, x in { -2.7, 2.7 } do
-		for _, z in { -3.8, 3.8 } do
-			local w = part(p, Vector3.new(1, 2.2, 2.2), cf * CFrame.new(x, 1.1, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(30, 30, 34))
+	local wheelZ = if kind >= 2 then 4.2 else 3.4
+	local wheelX = if kind == 1 then 2.4 else 2.9
+	for _, x in { -wheelX, wheelX } do
+		for _, z in { -wheelZ, wheelZ } do
+			local w = part(p, Vector3.new(0.95, 2.0, 2.0) * sc, c * CFrame.new(x * sc, 1.0 * sc, z * sc) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(28, 30, 34), Enum.Material.SmoothPlastic)
 			w.Shape = Enum.PartType.Cylinder
 		end
 	end
-	part(p, Vector3.new(1, 0.6, 0.2), cf * CFrame.new(-2, 2.4, -6.05), Color3.fromRGB(255, 240, 180), Enum.Material.Neon)
-	part(p, Vector3.new(1, 0.6, 0.2), cf * CFrame.new(2, 2.4, -6.05), Color3.fromRGB(255, 240, 180), Enum.Material.Neon)
 end
 
 builders.StreetLight = function(p, cf, rng)
@@ -426,6 +451,92 @@ local function seaLionSwim(p: Instance, at: Vector3, rng: Random)
 	})
 end
 
+local function mantaRay(p: Instance, at: Vector3, rng: Random)
+	local m = Instance.new("Model")
+	m.Name = "MantaRay"
+	local dark = Color3.fromRGB(42, 58, 76)
+	local belly = Color3.fromRGB(218, 226, 232)
+	local body = part(m, Vector3.new(2.6, 0.75, 4.2), CFrame.new(at), dark)
+	body.Shape = Enum.PartType.Ball
+	local under = part(m, Vector3.new(2.1, 0.4, 3.2), CFrame.new(at), belly)
+	under.Shape = Enum.PartType.Ball
+	local wingL = part(m, Vector3.new(3.8, 0.18, 2.2), CFrame.new(at), dark)
+	local wingR = part(m, Vector3.new(3.8, 0.18, 2.2), CFrame.new(at), dark)
+	local tail = part(m, Vector3.new(0.2, 0.2, 3.4), CFrame.new(at), dark)
+	m.Parent = p
+	table.insert(movers, {
+		model = m,
+		kind = "MantaRay",
+		centre = at,
+		r = rng:NextNumber(14, 24),
+		speed = rng:NextNumber(0.22, 0.36),
+		phase = rng:NextNumber(0, 6.28),
+		parts = { body, under, wingL, wingR, tail },
+		offsets = { CFrame.new(), CFrame.new(0, -0.25, 0), CFrame.new(-2.4, 0, 0.2), CFrame.new(2.4, 0, 0.2), CFrame.new(0, 0, 3.3) },
+		roles = { "Body", "Under", "WingL", "WingR", "Tail" },
+	})
+end
+
+local function seaTurtle(p: Instance, at: Vector3, rng: Random)
+	local m = Instance.new("Model")
+	m.Name = "SeaTurtle"
+	local shell = part(m, Vector3.new(2.4, 1.0, 2.8), CFrame.new(at), Color3.fromRGB(68, 108, 62), Enum.Material.Pebble)
+	shell.Shape = Enum.PartType.Ball
+	local head = part(m, Vector3.new(0.85, 0.75, 1.1), CFrame.new(at), Color3.fromRGB(92, 134, 78))
+	head.Shape = Enum.PartType.Ball
+	local flL = part(m, Vector3.new(1.8, 0.18, 0.8), CFrame.new(at), Color3.fromRGB(82, 122, 70))
+	local flR = part(m, Vector3.new(1.8, 0.18, 0.8), CFrame.new(at), Color3.fromRGB(82, 122, 70))
+	m.Parent = p
+	table.insert(movers, {
+		model = m,
+		kind = "SeaTurtle",
+		centre = at,
+		r = rng:NextNumber(7, 13),
+		speed = rng:NextNumber(0.20, 0.32),
+		phase = rng:NextNumber(0, 6.28),
+		parts = { shell, head, flL, flR },
+		offsets = { CFrame.new(), CFrame.new(0, 0.1, -1.65), CFrame.new(-1.4, -0.1, -0.7), CFrame.new(1.4, -0.1, -0.7) },
+		roles = { "Shell", "Head", "FlipperL", "FlipperR" },
+	})
+end
+
+local function patrolShark(p: Instance, at: Vector3, rng: Random)
+	local m = Instance.new("Model")
+	m.Name = "PatrolShark"
+	local grey = Color3.fromRGB(82, 104, 118)
+	local body = part(m, Vector3.new(2.0, 1.9, 6.4), CFrame.new(at), grey)
+	body.Shape = Enum.PartType.Ball
+	local fin = part(m, Vector3.new(0.28, 1.8, 1.3), CFrame.new(at), grey)
+	local tail = part(m, Vector3.new(0.28, 2.0, 1.6), CFrame.new(at), grey)
+	m.Parent = p
+	table.insert(movers, {
+		model = m,
+		kind = "PatrolShark",
+		centre = at,
+		r = rng:NextNumber(18, 30),
+		speed = rng:NextNumber(0.28, 0.42),
+		phase = rng:NextNumber(0, 6.28),
+		parts = { body, fin, tail },
+		offsets = { CFrame.new(), CFrame.new(0, 1.25, -0.2), CFrame.new(0, 0.2, 3.3) },
+		roles = { "Body", "Fin", "Tail" },
+	})
+end
+
+local function bubbleVent(p: Instance, at: Vector3)
+	local vent = part(p, Vector3.new(3.2, 0.8, 3.2), CFrame.new(at + Vector3.new(0, 0.3, 0)), Color3.fromRGB(68, 76, 72), Enum.Material.Rock)
+	vent.Shape = Enum.PartType.Ball
+	local emit = Instance.new("ParticleEmitter")
+	emit.Color = ColorSequence.new(Color3.fromRGB(205, 245, 255))
+	emit.Size = NumberSequence.new(0.22, 0.45)
+	emit.Transparency = NumberSequence.new(0.2, 0.85)
+	emit.Lifetime = NumberRange.new(3.5, 6.5)
+	emit.Rate = 10
+	emit.Speed = NumberRange.new(3.5, 6.0)
+	emit.EmissionDirection = Enum.NormalId.Top
+	emit.SpreadAngle = Vector2.new(12, 12)
+	emit.Parent = vent
+end
+
 -- What each place leaves on the street round it (brother A: "based on area in city").
 local AREA: { [string]: { things: { string }, life: { string } } } = {
 	GasStation = { things = { "OilDrum", "OilDrum", "GasPump", "Car" }, life = { "Crab", "School" } },
@@ -454,7 +565,15 @@ local function lifeAt(p: Instance, kind: string, at: Vector3, rng: Random)
 	elseif kind == "Coral" then
 		coralGarden(p, at, rng)
 	elseif kind == "SeaLion" then
-		seaLionSwim(p, Vector3.new(at.X, SURFACE - rng:NextNumber(12, 24), at.Z), rng)
+		seaLionSwim(p, Vector3.new(at.X, SURFACE - rng:NextNumber(10, 22), at.Z), rng)
+	elseif kind == "MantaRay" then
+		mantaRay(p, Vector3.new(at.X, SURFACE - rng:NextNumber(14, 28), at.Z), rng)
+	elseif kind == "SeaTurtle" then
+		seaTurtle(p, Vector3.new(at.X, SURFACE - rng:NextNumber(8, 20), at.Z), rng)
+	elseif kind == "PatrolShark" then
+		patrolShark(p, Vector3.new(at.X, SURFACE - rng:NextNumber(6, 18), at.Z), rng)
+	elseif kind == "BubbleVent" then
+		bubbleVent(p, at)
 	end
 end
 
@@ -569,9 +688,9 @@ local function placeThings(origin: Vector3, rng: Random, lite: boolean, radius: 
 		end
 		task.wait()
 	end
-	-- Vibrant Golden Kelp, Brain/Staghorn Coral, Seagrass & Playful Sea Lions streaming cleanly around camera/player!
-	local ambientCount = if lite then 12 else 22
-	local kinds = { "School", "Coral", "Coral", "Seaweed", "Seaweed", "SeaLion", "Crab", "Jelly", "Starfish" }
+	-- Vibrant Golden Kelp, Brain/Staghorn Coral, Seagrass, Playful Sea Lions, Manta Rays, Turtles, Sharks & Bubble Vents!
+	local ambientCount = if lite then 16 else 32
+	local kinds = { "School", "School", "Coral", "Coral", "Seaweed", "Seaweed", "SeaLion", "MantaRay", "SeaTurtle", "PatrolShark", "BubbleVent", "Crab", "Jelly", "Starfish" }
 	for _ = 1, ambientCount do
 		if partsBuilt >= partBudget then
 			break
@@ -695,6 +814,41 @@ RunService.Heartbeat:Connect(function(dt)
 					p.CFrame = base * m.offsets[i] * CFrame.Angles(0, 0.35, -0.2 + flap)
 				elseif role == "FlipperR" then
 					p.CFrame = base * m.offsets[i] * CFrame.Angles(0, -0.35, 0.2 - flap)
+				else
+					p.CFrame = base * m.offsets[i]
+				end
+			end
+		elseif m.kind == "MantaRay" or m.kind == "SeaTurtle" then
+			local ox = math.cos(a) * m.r
+			local oz = math.sin(a) * m.r
+			local oy = math.sin(a * 1.6) * 2.0
+			local nx = math.cos(a + 0.08) * m.r
+			local nz = math.sin(a + 0.08) * m.r
+			local ny = math.sin((a + 0.08) * 1.6) * 2.0
+			base = CFrame.lookAt(m.centre + Vector3.new(ox, oy, oz), m.centre + Vector3.new(nx, ny, nz))
+			local flap = math.sin(t * 2.8 + m.phase) * 0.28
+			local roles = m.roles or {}
+			for i, p in m.parts do
+				local role = roles[i]
+				if role == "WingL" or role == "FlipperL" then
+					p.CFrame = base * m.offsets[i] * CFrame.Angles(0, 0, flap)
+				elseif role == "WingR" or role == "FlipperR" then
+					p.CFrame = base * m.offsets[i] * CFrame.Angles(0, 0, -flap)
+				else
+					p.CFrame = base * m.offsets[i]
+				end
+			end
+		elseif m.kind == "PatrolShark" then
+			local ox = math.cos(a) * m.r
+			local oz = math.sin(a) * m.r
+			local nx = math.cos(a + 0.08) * m.r
+			local nz = math.sin(a + 0.08) * m.r
+			base = CFrame.lookAt(m.centre + Vector3.new(ox, 0, oz), m.centre + Vector3.new(nx, 0, nz))
+			local wag = math.sin(t * 5.0 + m.phase) * 0.25
+			local roles = m.roles or {}
+			for i, p in m.parts do
+				if roles[i] == "Tail" then
+					p.CFrame = base * m.offsets[i] * CFrame.Angles(0, wag, 0)
 				else
 					p.CFrame = base * m.offsets[i]
 				end

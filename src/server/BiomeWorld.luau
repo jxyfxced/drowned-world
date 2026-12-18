@@ -733,6 +733,38 @@ local function buildSeaLion(parent: Instance, cf: CFrame, s: number)
 	m.Parent = parent
 end
 
+local function buildRustyCarWreck(parent: Instance, cf: CFrame, kind: number, scale: number, seed: number)
+	local m = Instance.new("Model")
+	m.Name = "RustyUnderwaterCar"
+	local cols = {
+		Color3.fromRGB(128, 64, 46),
+		Color3.fromRGB(72, 92, 108),
+		Color3.fromRGB(148, 114, 58),
+		Color3.fromRGB(98, 108, 92),
+	}
+	local col = cols[seed % #cols + 1]
+	local tilt = cf * CFrame.Angles(math.rad((seed % 7) - 3), 0, math.rad(((seed * 3) % 13) - 6))
+	if kind == 1 then -- Compact Sedan
+		mkPart(m, "Chassis", Vector3.new(5.4, 2.0, 10.6) * scale, tilt * CFrame.new(0, 1.5 * scale, 0), col, Enum.Material.CorrodedMetal, true)
+		mkPart(m, "Cabin", Vector3.new(4.8, 1.8, 5.2) * scale, tilt * CFrame.new(0, 3.2 * scale, 0.5 * scale), col, Enum.Material.CorrodedMetal, true)
+	elseif kind == 2 then -- Rusty Pickup Truck
+		mkPart(m, "Chassis", Vector3.new(6.2, 2.3, 13.2) * scale, tilt * CFrame.new(0, 1.7 * scale, 0), col, Enum.Material.CorrodedMetal, true)
+		mkPart(m, "Cab", Vector3.new(5.8, 2.4, 4.8) * scale, tilt * CFrame.new(0, 3.9 * scale, -1.6 * scale), col, Enum.Material.CorrodedMetal, true)
+	elseif kind == 3 then -- Flooded Van
+		mkPart(m, "VanBody", Vector3.new(6.4, 4.6, 14.0) * scale, tilt * CFrame.new(0, 2.8 * scale, 0), col, Enum.Material.CorrodedMetal, true)
+	else -- Coastal SUV
+		mkPart(m, "Chassis", Vector3.new(6.5, 2.4, 12.4) * scale, tilt * CFrame.new(0, 1.8 * scale, 0), col, Enum.Material.CorrodedMetal, true)
+		mkPart(m, "Cabin", Vector3.new(6.0, 2.2, 7.4) * scale, tilt * CFrame.new(0, 3.9 * scale, 1.0 * scale), col, Enum.Material.CorrodedMetal, true)
+	end
+	for _, x in { -2.7, 2.7 } do
+		for _, z in { -3.8, 3.8 } do
+			local w = mkPart(m, "Wheel", Vector3.new(0.95, 2.0, 2.0) * scale, tilt * CFrame.new(x * scale, 0.9 * scale, z * scale) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(32, 34, 38), Enum.Material.SmoothPlastic, false)
+			w.Shape = Enum.PartType.Cylinder
+		end
+	end
+	m.Parent = parent
+end
+
 local builtUnderwater: { [string]: boolean } = {}
 function BiomeWorld.BuildUnderwaterWorld(originXZ: Vector3, seaY: number)
 	local key = string.format("%d,%d", math.floor(originXZ.X), math.floor(originXZ.Z))
@@ -774,7 +806,7 @@ function BiomeWorld.BuildUnderwaterWorld(originXZ: Vector3, seaY: number)
 		buildMonumentalRockArch(world, CFrame.new(archAt.X, seabedY, archAt.Z) * CFrame.Angles(0, math.rad(spec[4]), 0), spec[3])
 	end
 
-	-- 4. FLOODED SUNKEN CHURCH & NEIGHBORHOOD TOWN (Ref #8: gothic church steeple + flooded homes & streetlamps)
+	-- 4. FLOODED SUNKEN CHURCH & NEIGHBORHOOD TOWN (Ref #8: gothic church steeple + flooded homes & varied rusty cars!)
 	local townAt = originXZ + Places.Offset(25, 420)
 	buildSunkenChurch(world, CFrame.new(townAt.X, seabedY, townAt.Z) * CFrame.Angles(0, math.rad(-20), 0), 1.15)
 	for ti = 1, 4 do
@@ -782,15 +814,17 @@ function BiomeWorld.BuildUnderwaterWorld(originXZ: Vector3, seaY: number)
 		local hx = townAt.X + math.cos(ang) * 38
 		local hz = townAt.Z + math.sin(ang) * 38
 		buildGableBuilding(world, CFrame.new(hx, seabedY, hz) * CFrame.Angles(0, ang + math.pi * 0.5, 0), 18, 14, 10, Color3.fromRGB(168, 178, 168), Enum.Material.WoodPlanks, Color3.fromRGB(92, 98, 94), Color3.fromRGB(150, 224, 210), false)
+		buildRustyCarWreck(world, CFrame.new(townAt.X + math.cos(ang + 0.35) * 24, seabedY, townAt.Z + math.sin(ang + 0.35) * 24) * CFrame.Angles(0, ang * 1.3, 0), (ti % 4) + 1, 0.8 + (ti % 3) * 0.22, ti * 13)
 	end
 
-	-- 5. DEEP SUNKEN METROPOLIS SKYLINE (Ref #10: stepped high-rises emerging from misty seafloor ridge)
+	-- 5. DEEP SUNKEN METROPOLIS SKYLINE (Ref #10: stepped high-rises + rusty street vehicles emerging from misty seafloor ridge)
 	local metroAt = originXZ + Places.Offset(145, 760)
 	sculptSeabedPlateau(metroAt, 95, seaY - 40, seaY, Enum.Material.Slate, Enum.Material.Rock, 1010)
 	for mi, sp in {
 		{ 0, 0, 32, 16 }, { -28, 18, 28, 13 }, { 26, -22, 34, 15 }, { -22, -26, 24, 12 }, { 32, 24, 26, 13 }, { 48, -6, 22, 11 },
 	} do
 		buildSunkenSkyscraper(world, CFrame.new(metroAt.X + sp[1], seabedY, metroAt.Z + sp[2]) * CFrame.Angles(0, math.rad(mi * 18), 0), sp[3], sp[4])
+		buildRustyCarWreck(world, CFrame.new(metroAt.X + sp[1] * 0.6 + 10, seabedY + 1, metroAt.Z + sp[2] * 0.6 - 8) * CFrame.Angles(0, mi * 0.9, 0), ((mi + 1) % 4) + 1, 0.85 + (mi % 4) * 0.16, mi * 29)
 	end
 
 	-- 6..10. NEARBY GOLDEN KELP GROVES, CORAL GARDENS & PLAYFUL SEA LIONS surrounding Crew Starting Ocean!
