@@ -87,14 +87,24 @@ local function onSay(id: string, at: BasePart?, opts: any)
 		cast = "Player_" .. g
 	end
 	-- the recorded take: the helper's own (opts.take), the speaker's story voice (_F/_M/_N), or the plain id
+	local keys: { string } = {}
+	if opts.take then
+		table.insert(keys, opts.take)
+	end
+	table.insert(keys, id .. "_" .. g)
+	table.insert(keys, id)
 	local played = false
-	for _, key in { opts.take, id .. "_" .. g, id } do
-		if key and hasTake(key) then
+	for _, key in keys do
+		if hasTake(key) then
+			Voice.Stop()
 			played = CineSound.Line(key, at, line.Radio == true)
-			break
+			if played then
+				break
+			end
 		end
 	end
 	if not played then
+		CineSound.StopLine()
 		Voice.Say(cast, Voice.Fill(line.Say), { priority = 2, at = at, crackle = line.Radio == true, maxWait = 3 })
 	end
 	local name = if line.Radio then (if cast == "Lou" then "Captain Lou" else cast) .. " · radio" else opts.who or ""

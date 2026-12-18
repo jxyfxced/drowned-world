@@ -57,15 +57,9 @@ btn.Size, btn.Position, btn.AnchorPoint = UDim2.fromOffset(72, 72), UDim2.new(1,
 btn.BackgroundColor3, btn.BackgroundTransparency, btn.Text = Color3.fromRGB(20, 26, 36), 0.35, "AIM"
 btn.TextColor3, btn.Font, btn.TextSize, btn.Visible, btn.Parent = Color3.new(1, 1, 1), Enum.Font.GothamBold, 18, false, gui
 Instance.new("UICorner", btn).CornerRadius = UDim.new(1, 0)
-btn.InputBegan:Connect(function(i)
-	if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-		touchAim = true
-	end
-end)
-btn.InputEnded:Connect(function(i)
-	if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-		touchAim = false
-	end
+btn.Activated:Connect(function()
+	touchAim = not touchAim
+	btn.BackgroundColor3 = if touchAim then Color3.fromRGB(45, 130, 220) else Color3.fromRGB(20, 26, 36)
 end)
 
 UIS.InputBegan:Connect(function(i) if i.KeyCode == Enum.KeyCode.ButtonL2 then l2Held = true end end)

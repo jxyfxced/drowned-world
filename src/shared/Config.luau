@@ -3792,13 +3792,36 @@ local Config = {
 	-- when empty, the film's breath/grunt sounds play instead.
 	CINEMA = {
 		Voice = {
-			mo_hi = "", mom_dinner = "", phone_alert = "", joe_run = "",
-			you_mom_F = "", you_mom_M = "", you_mom_N = "",
-			mom_run = "", mom_hand = "",
-			mom_goback_F = "", mom_goback_M = "", mom_goback_N = "",
-			mom_radio = "rbxassetid://124537129014621", lou_raft = "", -- mom_radio: ElevenLabs v4 "Ms. Harris" Take 1 (boss's pick 2026-12-13)
+			mo_hi = "rbxassetid://85912631579578",
+			mom_dinner = "rbxassetid://139388812589347",
+			phone_alert = "rbxassetid://87910480288524",
+			joe_run = "rbxassetid://139972052312138",
+			you_mom_F = "rbxassetid://73027123620471",
+			you_mom_M = "rbxassetid://111611439541919",
+			you_mom_N = "rbxassetid://93144291010623",
+			mom_run = "rbxassetid://112974295290320",
+			mom_hand = "rbxassetid://73990005950531",
+			mom_goback_F = "rbxassetid://127804814722308",
+			mom_goback_M = "rbxassetid://136468805682947",
+			mom_goback_N = "rbxassetid://79432441893308",
+			mom_radio = "rbxassetid://124537129014621",
+			lou_raft = "rbxassetid://97254255763381",
 			you_quake_grunt_F = "", you_quake_grunt_M = "", you_quake_grunt_N = "",
 			you_surface_gasp_F = "", you_surface_gasp_M = "", you_surface_gasp_N = "",
+			-- GoalTalk ElevenLabs v3 takes
+			gt_mom_30 = "rbxassetid://136608392600119",
+			gt_mom_70 = "rbxassetid://85631041947156",
+			gt_mom_90 = "rbxassetid://93117443327816",
+			gt_mom_99 = "rbxassetid://124242550752486",
+			gt_lou_25 = "rbxassetid://138161295461343",
+			gt_lou_50 = "rbxassetid://94216409098713",
+			gt_lou_75 = "rbxassetid://72472173978800",
+			gt_juno_mom = "rbxassetid://128996883405901",
+			tk_tasha_1 = "rbxassetid://95118207639160",
+			tk_tasha_2 = "rbxassetid://86339193572107",
+			gt_told_you_F = "rbxassetid://112931035762405",
+			gt_told_you_M = "rbxassetid://75017750436652",
+			gt_told_you_N = "rbxassetid://87720497653961",
 		},
 		VoiceVolume = 1, -- recorded lines' level on the film's bus
 		-- Recorded radio lines (a "· radio" speaker, or a GoalTalk Radio line) sound like a radio: band-pass Low..High Hz
@@ -4138,12 +4161,12 @@ local Config = {
 			BusHorn = { Id = "rbxassetid://9113467357", Volume = 0.5, Pitch = 1.5 }, -- Lou's horn, higher: a bus honk
 			Claws = { Id = "rbxassetid://9113957586", Volume = 0.6 }, -- PSE crab claw clicks (also keys rattling, pitched up)
 			Hiss = { Id = "rbxassetid://95722591785076", Volume = 0.5 }, -- lizard hiss / propane hiss
-			Creak = { Id = "rbxassetid://9120839010", Volume = 0.5, Pitch = 0.8 }, -- PSE wood creak
+			Creak = { Id = "rbxassetid://125221257614505", Volume = 0.5 }, -- ElevenLabs SFX v3 raft creak
 			Growl = { Id = "rbxassetid://9113980319", Volume = 0.6 }, -- PSE giant crab monster growl
 			Splash = { Id = "rbxassetid://9120585252", Volume = 0.6 }, -- PSE big splash
 			Knock = { Id = "rbxassetid://9113225986", Volume = 0.8, Pitch = 0.7 }, -- deep thud: something knocking on the hull
 			FireWhoosh = { Id = "rbxassetid://9114446852", Volume = 0.7 }, -- PSE fire whoosh
-			Zap = { Id = "rbxassetid://9126069838", Volume = 0.5, Pitch = 1.2 }, -- PSE lightning crack
+			Zap = { Id = "rbxassetid://76772371343860", Volume = 0.5, Pitch = 1.1 }, -- ElevenLabs SFX v3 lightning crack
 			Glow = { Id = "rbxassetid://9116394876", Volume = 0.6, Pitch = 0.6 }, -- PSE magic chime, low: the Hollow glow pulses
 		},
 	},
@@ -4862,9 +4885,10 @@ local Config = {
 		UiClose = { Id = "rbxassetid://10066914500", Volume = 0.8 }, -- Roblox "RBLX UI Back": a menu closes
 		UiDelete = { Id = "rbxassetid://15675075163", Volume = 0.35 }, -- Roblox "Roblox_UI_Delete": thrown away / dropped
 		Bell = { Id = "rbxassetid://9114059123", Volume = 0.6, Seconds = 2 }, -- PSE "Desk Bell Rings 11": a meal is ready
-		Hit = { Id = "rbxassetid://9113502506", Volume = 0.45 }, -- PSE "Body Hits 8": your swing lands
-		HitBig = { Id = "rbxassetid://9113502506", Volume = 0.7, Pitch = 0.8 }, -- the same, deeper: combo finisher
-		Swing = { Id = "rbxassetid://9119738197", Ids = { "rbxassetid://9119738197", "rbxassetid://9119738827", "rbxassetid://9119739198", "rbxassetid://9119741246", "rbxassetid://9119741493" }, Volume = 0.4 }, -- PSE "Swoosh Pack High End 4/12/1/5/8": your weapon swing
+		Hit = { Id = "rbxassetid://80147004921276", Ids = { "rbxassetid://80147004921276", "rbxassetid://114450505588638", "rbxassetid://104361471058931" }, Volume = 0.55 }, -- ElevenLabs SFX v3 melee hits
+		HitBig = { Id = "rbxassetid://92353905665216", Volume = 0.75 }, -- ElevenLabs SFX v3 crunchy shell finisher
+		Swing = { Id = "rbxassetid://92416361559435", Ids = { "rbxassetid://92416361559435", "rbxassetid://136986878381261" }, Volume = 0.4 }, -- ElevenLabs SFX v3 plank whooshes
+		Whiff = { Id = "rbxassetid://92416361559435", Ids = { "rbxassetid://92416361559435", "rbxassetid://136986878381261" }, Volume = 0.4 }, -- ElevenLabs SFX v3 swing miss whooshes
 		Hurt = { Id = "rbxassetid://9120417141", Ids = { "rbxassetid://9120417141", "rbxassetid://9120417632", "rbxassetid://9120416464", "rbxassetid://9120417581" }, Volume = 0.9 }, -- PSE "Video Game Effects 21/25/12/23": you get hurt
 		Eat = { Id = "rbxassetid://9113138415", Volume = 1.5, Seconds = 1 }, -- PSE "Apple Chew 2" (the first second)
 		Drink = { Id = "rbxassetid://9114172109", Ids = { "rbxassetid://9114172109", "rbxassetid://9114172114", "rbxassetid://9114171960", "rbxassetid://9114171955" }, Volume = 0.45 }, -- PSE "Drinking Cu Gulping 6/7/5/3"
@@ -4877,10 +4901,13 @@ local Config = {
 		Sparkle = { Id = "rbxassetid://9116394876", Volume = 1.5 }, -- PSE "Magic Glows ... Chiming Hits 2": a new / rare catch
 		Revive = { Id = "rbxassetid://9116395089", Volume = 2 }, -- PSE "Magic Glows ... Chiming Hits 4": back up after being down
 		Gull = { Id = "rbxassetid://9118858259", Ids = { "rbxassetid://9118858279", "rbxassetid://9118858265", "rbxassetid://9118858259" }, Volume = 0.8, Seconds = 2.5 }, -- PSE "Seagull Squawks 1/2/3"
-		Creak = { Id = "rbxassetid://9120839010", Ids = { "rbxassetid://9120839010", "rbxassetid://9120839174" }, Volume = 0.3, Pitch = 0.8 }, -- PSE "Wood Door Creak Squeak 2/3": the raft creaks now and then
+		Creak = { Id = "rbxassetid://125221257614505", Volume = 0.35 }, -- ElevenLabs SFX v3 raft planks creaking
 		Craft = { Id = "rbxassetid://9114769979", Ids = { "rbxassetid://9114769979", "rbxassetid://9114770237" }, Volume = 0.35, Seconds = 1.1 }, -- PSE "Handsaw Cuts Wood 6/4"
 		CraftDone = { Id = "rbxassetid://9116785204", Volume = 1.2 }, -- PSE "Metal Ratchet Small Ratchet Clicks 13"
-		Bolt = { Id = "rbxassetid://9126069838", Volume = 0.8, Seconds = 3 }, -- PSE "Synth Lightning Crack Sharp": a storm strike
+		Bolt = { Id = "rbxassetid://76772371343860", Volume = 0.8, Seconds = 3.3 }, -- ElevenLabs SFX v3 close lightning strike
+		NightFar = { Id = "rbxassetid://91911220808373", Volume = 0.35 }, -- ElevenLabs SFX v3 distant night sea dread
+		Enemy_Soggy = { Id = "rbxassetid://112606901883794", Ids = { "rbxassetid://112606901883794", "rbxassetid://99759966441541" }, Volume = 0.65 }, -- ElevenLabs SFX v3 soggy groans
+		Enemy_Deepling = { Id = "rbxassetid://124031124945506", Ids = { "rbxassetid://124031124945506", "rbxassetid://86770600406604", "rbxassetid://127041118907578" }, Volume = 0.6 }, -- ElevenLabs SFX v3 deepling chirps
 		Thunder = { Id = "rbxassetid://9120018411", Volume = 0.6, Seconds = 6 }, -- PSE "Thunder Distant Rumble 1"
 		Alarm = { Id = "rbxassetid://9113584742", Volume = 0.35, Seconds = 3 }, -- PSE "Brass Hand Bell 1": raiders coming
 		RadioStatic = { Id = "rbxassetid://14145843513", Volume = 0.35, Seconds = 1.5 }, -- the same radio static as CUTSCENE_SFX.Radio: the raft radio (radio call event)
@@ -4924,7 +4951,6 @@ local Config = {
 		-- Boss fights (2026-12-11 "better sfx", "fights first"; BossLife.client). Same licensed sounds, retuned:
 		BossTell = { Id = "rbxassetid://9040280284", Volume = 0.45, Pitch = 0.7, Seconds = 1.4 }, -- deep wind-up whoosh: a red warning starts
 		BossImpact = { Id = "rbxassetid://9112775165", Volume = 0.7, Pitch = 1.3, Seconds = 1.1 }, -- PSE earthquake rumble, short: the attack lands
-		BossRoar = { Id = "rbxassetid://82717166507256", Volume = 0.8, Pitch = 0.55 }, -- the growl, deep: a new phase
 		BossStagger = { Id = "rbxassetid://9116659157", Volume = 0.6, Pitch = 0.7 }, -- steel plate hit, low: 3 hits in a row
 		BossZap = { Id = "rbxassetid://9126069838", Volume = 0.5, Pitch = 1.5, Seconds = 0.8 }, -- lightning crack, high: the saucer's beam
 		BossWave = { Id = "rbxassetid://9120585530", Volume = 0.6, Pitch = 0.7 }, -- big splash, low: a water ring / shockwave
@@ -4933,11 +4959,11 @@ local Config = {
 		-- to load in Studio. FightSfx.Cue plays them with pitch wobble + cooldowns (Config.FIGHT_SFX). Ids in docs/assets.md.
 		SwingLight = { Id = "rbxassetid://9119738197", Ids = { "rbxassetid://9119738197", "rbxassetid://9119738827", "rbxassetid://9119739198" }, Volume = 0.3, Pitch = 1.3 }, -- PSE swooshes, high: butter knife
 		SwingHeavy = { Id = "rbxassetid://9119741246", Ids = { "rbxassetid://9119741246", "rbxassetid://9119741493", "rbxassetid://9119738197" }, Volume = 0.5, Pitch = 0.72 }, -- PSE swooshes, low: crowbar, wrench, a Soggy's oar
-		HitFlesh = { Id = "rbxassetid://9120413351", Ids = { "rbxassetid://9120413351", "rbxassetid://9120415601", "rbxassetid://9113502495" }, Volume = 0.5, Seconds = 0.8 }, -- PSE "Video Game Effects 9 / 12" punches, "Body Hits 7"
+		HitFlesh = { Id = "rbxassetid://80147004921276", Ids = { "rbxassetid://80147004921276", "rbxassetid://114450505588638", "rbxassetid://104361471058931" }, Volume = 0.55 }, -- ElevenLabs SFX v3 oar-on-creature hits
 		HitShell = { Id = "rbxassetid://9120490790", Ids = { "rbxassetid://9120490790", "rbxassetid://9120490666" }, Volume = 0.55, Seconds = 0.7 }, -- PSE "Walnuts Crunch Shell Crack Break 7 / 5": crabs
 		HitWood = { Id = "rbxassetid://9120888980", Ids = { "rbxassetid://9120888980", "rbxassetid://9120888847", "rbxassetid://9120888730" }, Volume = 0.55 }, -- PSE "Wood Hits Board Impacts On Fence Post 7/5/3": mimics
 		HitMetal = { Id = "rbxassetid://9118269934", Ids = { "rbxassetid://9118269934", "rbxassetid://9125819216" }, Volume = 0.45, Seconds = 0.9 }, -- PSE "Robot Impact Hollow Metal Hits Golf Club 3", "Robot Impact ... Metal Clangs 4" (comic): bosses
-		HitFinisher = { Id = "rbxassetid://9113225986", Ids = { "rbxassetid://9113225986", "rbxassetid://9113225734" }, Volume = 0.6 }, -- PSE "Axe Impact Giant Thuddy Hits 5 / 2": the 3rd combo smash, on top of the hit
+		HitFinisher = { Id = "rbxassetid://92353905665216", Volume = 0.7 }, -- ElevenLabs SFX v3 crunchy combo smash
 		HitCrit = { Id = "rbxassetid://84561671025592", Volume = 0.35, Seconds = 1.1 }, -- APM "Fun Adventure - Hit2" (music hit): a big number
 		Dodge = { Id = "rbxassetid://15675028888", Ids = { "rbxassetid://15675028888", "rbxassetid://15674975792" }, Volume = 0.45, Seconds = 0.6 }, -- Roblox "Roblox_UI_Whoosh_02 / 03": a dodge roll
 		KnockDown = { Id = "rbxassetid://9113525391", Volume = 0.45 }, -- PSE "Body Impact 1" (big slams): you hit the deck
@@ -4950,7 +4976,7 @@ local Config = {
 		GatorHiss = { Id = "rbxassetid://95722591785076", Volume = 0.55, Pitch = 0.7, Seconds = 1.2 }, -- the Hiss, deeper (gators, when they come)
 		GlowjawGrowl = { Id = "rbxassetid://9125467848", Ids = { "rbxassetid://9125467848", "rbxassetid://9125475729" }, Volume = 0.55 }, -- PSE "Creature Growls Lion ... 3", "Creature Vocal Spider Growl ... 3": Glowjaw winds up
 		GlowjawBite = { Id = "rbxassetid://9120490790", Volume = 0.65, Pitch = 0.7, Seconds = 0.6 }, -- the shell crunch, low: Glowjaw's jaw snaps
-		BossRoar = { Id = "rbxassetid://9113980319", Volume = 0.6, Seconds = 2.4 }, -- PSE "Creature Mix Giant Crab Monster Roar Growl 1"
+		BossRoar = { Id = "rbxassetid://132465554154633", Volume = 0.7, Seconds = 2.4 }, -- ElevenLabs SFX v3 giant crab boss roar
 		BossSlam = { Id = "rbxassetid://9113225986", Ids = { "rbxassetid://9113225986", "rbxassetid://9113525391" }, Volume = 0.85, Pitch = 0.65 }, -- PSE giant axe thud / body slam, deep: a boss smash lands
 		-- Shooters (GUNS): existing sounds, re-pitched.
 		GunNail = { Id = "rbxassetid://9114756916", Volume = 0.35, Pitch = 1.9, Seconds = 0.3 }, -- the hammer tap, high and short: a nail pops out
@@ -7630,6 +7656,10 @@ local Config = {
 				Ids = { "rbxassetid://127535679679925", "rbxassetid://131880769929031", "rbxassetid://96891952448950" },
 				Volume = 0.8,
 			}, -- "Water Footstep 1-3" (MaxedPerfection)
+			Wet = {
+				Ids = { "rbxassetid://98772482753024", "rbxassetid://108154489692324", "rbxassetid://90146335498049" },
+				Volume = 0.85,
+			}, -- ElevenLabs SFX v3 wet deck footsteps
 		},
 		-- Enum.Material name -> set. Anything not listed uses Default.
 		Materials = {

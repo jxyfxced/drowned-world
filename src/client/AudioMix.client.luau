@@ -366,3 +366,14 @@ task.spawn(function()
 		end
 	end
 end)
+task.spawn(function()
+	while true do
+		task.wait(math.random(45, 95))
+		local def = (Config.AUDIO_SFX :: any).NightFar
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if def and def.Id ~= "" and root and atSea() and workspace:GetAttribute("IsNight") == true and not cameraUnderwater() then
+			local a = math.random() * math.pi * 2
+			Audio.Play("NightFar", root.Position + Vector3.new(math.cos(a) * 70, -2, math.sin(a) * 70))
+		end
+	end
+end)

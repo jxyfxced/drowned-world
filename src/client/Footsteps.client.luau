@@ -11,6 +11,8 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Audio = require(script.Parent:WaitForChild("Audio")) :: any
 
+local player = Players.LocalPlayer
+
 local CFG = (Config :: any).FOOTSTEPS
 if not CFG or not CFG.Enabled then
 	return
@@ -50,7 +52,14 @@ local function surface(track: Track): string?
 	if hit then
 		material = hit.Material
 	end
-	return CFG.Materials[material.Name] or CFG.Default
+	local setName = CFG.Materials[material.Name] or CFG.Default
+	if (setName == "Wood" or setName == "Stone") and player:GetAttribute("StormNight") == true then
+		local wet = CFG.Sets and CFG.Sets.Wet
+		if wet and wet.Ids and #wet.Ids > 0 then
+			return "Wet"
+		end
+	end
+	return setName
 end
 
 local function playStep(track: Track, setName: string)

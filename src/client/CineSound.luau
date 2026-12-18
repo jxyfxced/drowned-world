@@ -10,6 +10,7 @@
 --   CineSound.Under(on, seconds?)                muffle everything (under water)
 --   CineSound.Music(level, fade?, track?)        the cutscene music (Cutscene.client's sound): level 0..1, new track
 --   CineSound.StopAll(fade?)                     every loop off, muffle off (the film ended or was skipped)
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
@@ -47,12 +48,24 @@ local fader = Instance.new("AudioFader")
 fader.Name = "Bus"
 fader.Volume = CFG.BusVolume
 fader.Parent = folder
+local masterFader = Instance.new("AudioFader")
+masterFader.Name = "Master"
+masterFader.Parent = folder
+local function syncSounds()
+	local lp = Players.LocalPlayer
+	masterFader.Volume = if not lp or lp:GetAttribute("SetSounds") ~= false then 1 else 0
+end
+if Players.LocalPlayer then
+	Players.LocalPlayer:GetAttributeChangedSignal("SetSounds"):Connect(syncSounds)
+end
+syncSounds()
 local out = Instance.new("AudioDeviceOutput")
 out.Name = "Out"
 out.Parent = folder
 wire(filter, reverb)
 wire(reverb, fader)
-wire(fader, out)
+wire(fader, masterFader)
+wire(masterFader, out)
 
 -- 3D: sounds that happen somewhere (a car alarm down the street, the rig far out at sea, Mom on the porch) come from
 -- there, quieter with distance; our own ears on the camera hear only the film's emitters (group "Cine3D").
@@ -246,7 +259,7 @@ lineVerb.Parent = folder
 pcall(function()
 	lineVerb.DecayTime, lineVerb.WetLevel, lineVerb.DryLevel = 0.6, -24, 0
 end)
-wire(lineVerb, out)
+wire(lineVerb, masterFader)
 local lineEars = Instance.new("AudioListener")
 lineEars.Name = "CineLineEars"
 lineEars.AudioInteractionGroup = "CineLine"

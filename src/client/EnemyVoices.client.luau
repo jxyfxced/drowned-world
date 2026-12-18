@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config")) :: any
 local EnemyVoices = require(Shared:WaitForChild("EnemyVoices"))
+local Audio = require(script.Parent:WaitForChild("Audio"))
 local Voice = require(script.Parent:WaitForChild("Voice"))
 
 local E = Config.ENEMY_VOICE
@@ -40,7 +41,18 @@ local function say(model: Model, kind: string?, moment: string)
 	if moment == "Hurt" and math.random() > E.HurtChance then
 		return
 	end
-	if Voice.Grunt("Enemy_" .. kind, lines[math.random(1, #lines)], at) then
+	local sfxKey = "Enemy_" .. kind
+	local sfxDef = (Config.AUDIO_SFX :: any)[sfxKey]
+	if sfxDef and sfxDef.Id and sfxDef.Id ~= "" and at:IsA("BasePart") then
+		local cam = workspace.CurrentCamera
+		if cam and (cam.CFrame.Position - (at :: BasePart).Position).Magnitude <= E.Range then
+			Audio.Play(sfxKey, (at :: BasePart).Position)
+			lastByModel[model] = now
+			lastByKind[kindKey] = now
+		end
+		return
+	end
+	if Voice.Grunt(sfxKey, lines[math.random(1, #lines)], at) then
 		lastByModel[model] = now
 		lastByKind[kindKey] = now
 	end

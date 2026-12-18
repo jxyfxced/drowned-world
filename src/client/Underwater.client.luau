@@ -84,6 +84,8 @@ local function setUnder(on: boolean)
 	Lighting:SetAttribute("CamUnderwater", on) -- Look.client thins the air while this is set
 	if not on then
 		workspace.Terrain.WaterTransparency = Config.LOOK_WATER_TRANSPARENCY
+		workspace.Terrain.WaterReflectance = Config.LOOK_WATER_REFLECTANCE or 0.4
+		blur.Size = U.Blur
 		for _, sh in shafts do
 			sh.part.Transparency = 1
 		end
@@ -109,19 +111,25 @@ RunService.RenderStepped:Connect(function()
 	local t = os.clock()
 	local clock = Lighting.ClockTime % 24
 	local night = clock >= 18.7 or clock < 5.6
-	grade.TintColor = if night then U.NightTint else U.Tint
-	grade.Brightness = if night then U.NightBrightness else U.DayBrightness
+	local algae = math.clamp(math.noise(cam.X * 0.004, cam.Z * 0.004, 17) * 0.9 + 0.35, 0, 1)
+	local lookUp = math.clamp(camera.CFrame.LookVector.Y, 0, 1)
+	local baseTint = if night then U.NightTint else U.Tint
+	grade.TintColor = baseTint:Lerp(Color3.fromRGB(165, 222, 185), if night then algae * 0.35 else algae * 0.65)
+	grade.Brightness = if night then U.NightBrightness else (U.DayBrightness + (1 - algae) * 0.03)
 	grade.Saturation = U.Saturation
 	local wob = math.sin(t * U.RippleHz * 6.283) * U.Ripple
 	grade.Brightness += wob
 	grade.Contrast = U.Contrast + wob
-	workspace.Terrain.WaterTransparency = if night then U.NightWaterTransparency else U.WaterTransparency
+	blur.Size = U.Blur + algae * 1.2
+	local baseTrans = if night then U.NightWaterTransparency else U.WaterTransparency
+	workspace.Terrain.WaterTransparency = math.clamp(baseTrans - algae * 0.14 + lookUp * 0.12, 0.2, 0.85)
+	workspace.Terrain.WaterReflectance = math.clamp(0.4 + lookUp * 0.55, 0, 1)
 	anchor.Position = cam
-	-- Shafts hang from the surface around you; by night they fade out (no sun).
+	-- Shafts hang from the surface around you; by night they fade out (no sun), clearer in sunlit pockets.
 	for _, sh in shafts do
 		local sway = math.sin(t * 0.4 + sh.phase) * 6
 		local top = Vector3.new(cam.X + sh.off.X, SURFACE - 1, cam.Z + sh.off.Z)
 		sh.part.CFrame = CFrame.new(top) * CFrame.Angles(0, sh.phase, math.rad(12 + sway)) * CFrame.new(0, -30, 0)
-		sh.part.Transparency = if night then 1 else 0.95 + math.sin(t * 0.7 + sh.phase) * 0.02
+		sh.part.Transparency = if night then 1 else math.clamp(0.92 + algae * 0.06 + math.sin(t * 0.7 + sh.phase) * 0.02, 0.88, 0.99)
 	end
 end)

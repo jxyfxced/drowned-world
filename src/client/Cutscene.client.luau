@@ -271,6 +271,8 @@ local function finish(token: number)
 		return
 	end
 	currentToken = nil
+	Voice.Stop()
+	CineSound.StopLine()
 	clearSet()
 	ProximityPromptService.Enabled = true
 	cutFade.BackgroundTransparency = 1
