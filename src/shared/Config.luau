@@ -6352,6 +6352,14 @@ local Config = {
 		Walk = 8, -- sidewalk width each side
 		LotShare = 0.35, -- share of blocks that are parking lots instead of yards
 		ViewRadius = 360, -- studs round your raft the client paints lines and puts street things (wide non-crowded spread)
+		PartBudget = 4500, -- max client seafloor decorative/prop parts on desktop (zero lag)
+		MobileShare = 0.55, -- LiteMode / mobile scale for part budget, ViewRadius, and prop density
+		AmbientCount = 220, -- 10x underwater ecosystem clusters across ViewRadius (desktop)
+		LiteAmbientCount = 90, -- mobile / LiteMode ecosystem cluster count
+		AnimStep = 0.12, -- seconds between ambient sea-life animation ticks (desktop)
+		MobileAnimStep = 0.25, -- mobile / LiteMode animation step
+		AnimReach = 175, -- studs from camera where ambient sea life animates (desktop)
+		LiteAnimReach = 85, -- mobile / LiteMode animation cull radius
 	},
 	-- Studio AI meshes for sea-floor things (SeaFloorView.client); "" = built from parts. Size = studs.
 	SEA_PROP_MESHES = {

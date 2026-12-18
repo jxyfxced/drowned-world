@@ -27,11 +27,11 @@ local C = Config.SEA_CITY
 local IS_TOUCH_MOBILE = UserInputService.TouchEnabled
 	and not UserInputService.KeyboardEnabled
 	and not UserInputService.GamepadEnabled
-local MOBILE_SHARE = 0.55
-local DESKTOP_PART_BUDGET = 4500
-local MOBILE_PART_BUDGET = math.floor(DESKTOP_PART_BUDGET * MOBILE_SHARE) -- ~687 parts (~55%)
-local DESKTOP_ANIM_STEP = 0.12
-local MOBILE_ANIM_STEP = 0.25
+local MOBILE_SHARE = C.MobileShare or 0.55
+local DESKTOP_PART_BUDGET = C.PartBudget or 4500
+local MOBILE_PART_BUDGET = math.floor(DESKTOP_PART_BUDGET * MOBILE_SHARE)
+local DESKTOP_ANIM_STEP = C.AnimStep or 0.12
+local MOBILE_ANIM_STEP = C.MobileAnimStep or 0.25
 
 local function isMobileOrLite(): boolean
 	return workspace:GetAttribute("LiteMode") == true or IS_TOUCH_MOBILE
@@ -40,20 +40,35 @@ end
 local partsBuilt = 0
 local partBudget = DESKTOP_PART_BUDGET
 local SURFACE = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
--- Terrain is built in 4-stud voxels (SeaService), so the real street top is the water floor rounded up to 4.
--- The real top is measured once per build (a ray down at the raft's spot); this is the guess before that.
-local FLOOR = math.ceil((SURFACE - Config.LOOK_WATER_DEPTH) / 4) * 4 + 2
+-- Baseline ocean floor depth (Terrain is quantized in 4-stud voxels; cached per-XZ raycast keeps all props grounded!).
+local BASE_FLOOR = SURFACE - (Config.LOOK_WATER_DEPTH or 40)
+local FLOOR = BASE_FLOOR
+local floorCache: { [string]: number } = {}
+local floorRayParams = RaycastParams.new()
+floorRayParams.FilterType = Enum.RaycastFilterType.Include
+floorRayParams.FilterDescendantsInstances = { workspace.Terrain }
+floorRayParams.IgnoreWater = true
+
+local function floorAt(x: number, z: number): number
+	local gx = math.floor(x / 4 + 0.5) * 4
+	local gz = math.floor(z / 4 + 0.5) * 4
+	local k = `{gx},{gz}`
+	local cached = floorCache[k]
+	if cached then
+		return cached
+	end
+	local hit = workspace:Raycast(Vector3.new(gx, SURFACE + 16, gz), Vector3.new(0, -(Config.LOOK_WATER_DEPTH or 40) - 44, 0), floorRayParams)
+	local y = if hit and hit.Material ~= Enum.Material.Water then hit.Position.Y else BASE_FLOOR
+	floorCache[k] = y
+	return y
+end
+
 local function measureFloor(origin: Vector3)
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Include
-	rp.FilterDescendantsInstances = { workspace.Terrain }
-	rp.IgnoreWater = true
-	for _, off in { Vector3.zero, Vector3.new(60, 0, 0), Vector3.new(0, 0, 60), Vector3.new(-60, 0, -60) } do
-		local hit = workspace:Raycast(origin + off + Vector3.new(0, SURFACE, 0), Vector3.new(0, -Config.LOOK_WATER_DEPTH - 20, 0), rp)
-		if hit and hit.Position.Y < SURFACE - 10 then
-			FLOOR = hit.Position.Y
-			return
-		end
+	table.clear(floorCache)
+	FLOOR = BASE_FLOOR
+	local sample = floorAt(origin.X, origin.Z)
+	if sample < SURFACE - 18 and sample >= BASE_FLOOR - 12 then
+		FLOOR = sample
 	end
 end
 
@@ -104,6 +119,7 @@ local function mesh(kind: string, parent: Instance, cf: CFrame): boolean
 			m.Anchored = true
 			m.CanCollide = false
 			m.CanQuery = false
+			m.CanTouch = false
 			m.CastShadow = false
 			meshCache[kind] = m
 		else
@@ -415,12 +431,23 @@ local function seaweed(p: Instance, at: Vector3, rng: Random)
 end
 
 local function coralGarden(p: Instance, at: Vector3, rng: Random)
-	-- Ridged Brain Coral mound + vibrant Pink Staghorn & Magenta-Teal Shelf Coral (Refs #2 & #3)
-	local brain = part(p, Vector3.new(3.2, 2.2, 3.0), CFrame.new(at + Vector3.new(0, 0.9, 0)), if rng:NextNumber() < 0.5 then Color3.fromRGB(56, 176, 154) else Color3.fromRGB(214, 168, 64), Enum.Material.Pebble, true)
+	-- Ridged Brain Coral mound + vibrant Pink Staghorn & Magenta-Teal Shelf Coral grounded cleanly onto seabed
+	local brain = part(p, Vector3.new(3.2, 2.2, 3.0), CFrame.new(at + Vector3.new(0, 0.55, 0)), if rng:NextNumber() < 0.5 then Color3.fromRGB(56, 176, 154) else Color3.fromRGB(214, 168, 64), Enum.Material.Pebble, false)
 	brain.Shape = Enum.PartType.Ball
 	local col = if rng:NextNumber() < 0.4 then Color3.fromRGB(242, 104, 114) elseif rng:NextNumber() < 0.7 then Color3.fromRGB(218, 78, 154) else Color3.fromRGB(62, 204, 212)
 	for b = 1, 3 do
-		part(p, Vector3.new(0.85, rng:NextNumber(2.2, 4.4), 0.85), CFrame.new(at + Vector3.new(b * 1.1 - 2.2, 1.8, (b % 2) * 0.8)) * CFrame.Angles(rng:NextNumber(-0.35, 0.35), b, rng:NextNumber(-0.35, 0.35)), col, Enum.Material.SmoothPlastic)
+		part(p, Vector3.new(0.85, rng:NextNumber(2.2, 4.4), 0.85), CFrame.new(at + Vector3.new(b * 1.1 - 2.2, 1.4, (b % 2) * 0.8)) * CFrame.Angles(rng:NextNumber(-0.35, 0.35), b, rng:NextNumber(-0.35, 0.35)), col, Enum.Material.SmoothPlastic)
+	end
+end
+
+local function algaePatch(p: Instance, at: Vector3, rng: Random)
+	-- Lush emerald/teal benthic algae mat & billowing fronds anchored flush into the seabed
+	local matCol = if rng:NextNumber() < 0.5 then Color3.fromRGB(48, 112, 68) else Color3.fromRGB(56, 134, 88)
+	local pad = part(p, Vector3.new(rng:NextNumber(4.5, 7.5), 0.45, rng:NextNumber(4.0, 6.8)), CFrame.new(at + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), matCol, Enum.Material.Grass)
+	pad.Shape = Enum.PartType.Cylinder
+	for i = 1, 2 do
+		local h = rng:NextNumber(2.5, 5.5)
+		part(p, Vector3.new(1.1, h, 0.35), CFrame.new(at + Vector3.new((i - 1.5) * 1.6, h * 0.45, rng:NextNumber(-1, 1))) * CFrame.Angles(rng:NextNumber(-0.22, 0.22), rng:NextNumber(0, 6.28), rng:NextNumber(-0.22, 0.22)), matCol, Enum.Material.Grass)
 	end
 end
 
@@ -578,42 +605,94 @@ local AREA: { [string]: { things: { string }, life: { string } } } = {
 	Gardens = { things = { "Planter", "Planter", "Bench" }, life = { "School", "Seaweed", "Seaweed", "Starfish" } },
 }
 
+local function mutantPuffer(p: Instance, at: Vector3, rng: Random)
+	local m = Instance.new("Model")
+	m.Name = "MutantPuffer"
+	local body = part(m, Vector3.new(1.7, 1.6, 1.9), CFrame.new(at), Color3.fromRGB(110, 235, 155), Enum.Material.SmoothPlastic)
+	body.Shape = Enum.PartType.Ball
+	local belly = part(m, Vector3.new(1.2, 0.7, 1.3), CFrame.new(at), Color3.fromRGB(196, 255, 148), Enum.Material.Neon)
+	belly.Shape = Enum.PartType.Ball
+	local finL = part(m, Vector3.new(0.75, 0.25, 0.55), CFrame.new(at), Color3.fromRGB(80, 195, 130), Enum.Material.SmoothPlastic)
+	local finR = part(m, Vector3.new(0.75, 0.25, 0.55), CFrame.new(at), Color3.fromRGB(80, 195, 130), Enum.Material.SmoothPlastic)
+	local tail = part(m, Vector3.new(0.35, 0.85, 0.65), CFrame.new(at), Color3.fromRGB(80, 195, 130), Enum.Material.SmoothPlastic)
+	m.PrimaryPart = body
+	m.Parent = p
+	table.insert(movers, {
+		model = m,
+		kind = "MutantPuffer",
+		centre = at,
+		r = rng:NextNumber(4, 9),
+		speed = rng:NextNumber(0.45, 0.85),
+		phase = rng:NextNumber(0, 6.28),
+		parts = { body, belly, finL, finR, tail },
+		offsets = { CFrame.new(), CFrame.new(0, -0.35, -0.1), CFrame.new(-0.95, 0, -0.1), CFrame.new(0.95, 0, -0.1), CFrame.new(0, 0.05, 1.05) },
+		roles = { "Body", "Glow", "WingL", "WingR", "Tail" },
+	})
+end
+
+local function glowingSnapper(p: Instance, at: Vector3, rng: Random)
+	local m = Instance.new("Model")
+	m.Name = "GlowingSnapper"
+	local bodyCol = if rng:NextNumber() < 0.5 then Color3.fromRGB(58, 226, 206) else Color3.fromRGB(168, 245, 92)
+	local body = part(m, Vector3.new(0.85, 1.15, 2.3), CFrame.new(at), Color3.fromRGB(48, 128, 146), Enum.Material.SmoothPlastic)
+	body.Shape = Enum.PartType.Ball
+	local crest = part(m, Vector3.new(0.28, 0.55, 1.5), CFrame.new(at), bodyCol, Enum.Material.Neon)
+	local tail = part(m, Vector3.new(0.22, 0.95, 0.75), CFrame.new(at), bodyCol, Enum.Material.Neon)
+	m.PrimaryPart = body
+	m.Parent = p
+	table.insert(movers, {
+		model = m,
+		kind = "GlowingSnapper",
+		centre = at,
+		r = rng:NextNumber(7, 15),
+		speed = rng:NextNumber(0.55, 0.95),
+		phase = rng:NextNumber(0, 6.28),
+		parts = { body, crest, tail },
+		offsets = { CFrame.new(), CFrame.new(0, 0.6, 0.1), CFrame.new(0, 0, 1.35) },
+		roles = { "Body", "Crest", "Tail" },
+	})
+end
+
 local function lifeAt(p: Instance, kind: string, at: Vector3, rng: Random)
+	local groundY = floorAt(at.X, at.Z)
+	local maxSwimY = SURFACE - 3.5
+	local minSwimY = math.min(maxSwimY - 1, groundY + 3.5)
+	local function swimPos(minOff: number, maxOff: number): Vector3
+		local y = math.clamp(groundY + rng:NextNumber(minOff, maxOff), minSwimY, maxSwimY)
+		return Vector3.new(at.X, y, at.Z)
+	end
+	local floorPos = Vector3.new(at.X, groundY, at.Z)
+
 	if kind == "School" then
-		fishSchool(p, at + Vector3.new(0, rng:NextNumber(6, 22), 0), rng)
+		fishSchool(p, swimPos(6, 22), rng)
 	elseif kind == "Crab" then
-		crab(p, at, rng)
+		crab(p, floorPos, rng)
 	elseif kind == "Jelly" then
-		jelly(p, Vector3.new(at.X, SURFACE - rng:NextNumber(4, 14), at.Z), rng)
+		jelly(p, swimPos(10, 30), rng)
 	elseif kind == "Starfish" then
-		starfish(p, at, rng)
+		starfish(p, floorPos, rng)
 	elseif kind == "Seaweed" then
-		seaweed(p, at, rng)
+		seaweed(p, floorPos - Vector3.new(0, 0.2, 0), rng)
 	elseif kind == "Coral" then
-		coralGarden(p, at, rng)
+		coralGarden(p, floorPos - Vector3.new(0, 0.2, 0), rng)
+	elseif kind == "Algae" then
+		algaePatch(p, floorPos, rng)
 	elseif kind == "SeaLion" then
-		seaLionSwim(p, Vector3.new(at.X, SURFACE - rng:NextNumber(10, 22), at.Z), rng)
+		seaLionSwim(p, swimPos(12, 26), rng)
 	elseif kind == "MantaRay" then
-		mantaRay(p, Vector3.new(at.X, SURFACE - rng:NextNumber(14, 28), at.Z), rng)
+		mantaRay(p, swimPos(8, 22), rng)
 	elseif kind == "SeaTurtle" then
-		seaTurtle(p, Vector3.new(at.X, SURFACE - rng:NextNumber(8, 20), at.Z), rng)
+		seaTurtle(p, swimPos(12, 28), rng)
 	elseif kind == "PatrolShark" then
-		patrolShark(p, Vector3.new(at.X, SURFACE - rng:NextNumber(6, 18), at.Z), rng)
+		patrolShark(p, swimPos(14, 30), rng)
 	elseif kind == "AbyssalMonster" then
-		underwaterMonster(p, Vector3.new(at.X, SURFACE - rng:NextNumber(16, 32), at.Z), rng)
+		underwaterMonster(p, swimPos(6, 18), rng)
 	elseif kind == "BubbleVent" then
-		bubbleVent(p, at)
+		bubbleVent(p, floorPos)
 	elseif kind == "MutantPuffer" then
-		local m = Instance.new("Model")
-		m.Name = "MutantPuffer"
-		local body = part(m, Vector3.new(1.5, 1.4, 1.7), CFrame.new(at + Vector3.new(0, rng:NextNumber(5, 14), 0)), Color3.fromRGB(110, 235, 155), Enum.Material.SmoothPlastic)
-		body.Shape = Enum.PartType.Ball
-		part(m, Vector3.new(0.4, 0.7, 0.5), body.CFrame * CFrame.new(0, 0, 0.9), Color3.fromRGB(80, 195, 130), Enum.Material.SmoothPlastic)
-		m.PrimaryPart = body
-		m.Parent = p
-		table.insert(movers, { model = m, kind = "Jelly", centre = body.Position, r = rng:NextNumber(3, 7), speed = rng:NextNumber(0.5, 1.2), phase = rng:NextNumber(0, 6.28), baseY = body.Position.Y, parts = { body } })
+		mutantPuffer(p, swimPos(5, 16), rng)
 	elseif kind == "GlowingSnapper" then
-		fishSchool(p, at + Vector3.new(0, rng:NextNumber(4, 16), 0), rng)
+		glowingSnapper(p, swimPos(5, 18), rng)
 	end
 end
 
@@ -634,6 +713,13 @@ local function paintRoads(origin: Vector3, rng: Random, lite: boolean, radius: n
 			for seg = if axis == 1 then k0z else k0x, (if axis == 1 then k1z else k1x) - 1 do
 				local a0, a1 = seg * B + walk, (seg + 1) * B - walk
 				local mid, len = (a0 + a1) / 2, a1 - a0
+				local midX = if axis == 1 then roadAt else mid
+				local midZ = if axis == 1 then mid else roadAt
+				local segFloor = floorAt(midX, midZ)
+				if math.abs(segFloor - BASE_FLOOR) > 3.5 then
+					continue -- skip raised plateaus, islands & Atlantis terraces so road lines never float or bury
+				end
+				y = segFloor + 0.08
 				local function at(off: number, h: number): CFrame
 					return if axis == 1 then CFrame.new(roadAt + off, y + h, mid) else CFrame.new(mid, y + h, roadAt + off) * CFrame.Angles(0, math.rad(90), 0)
 				end
@@ -663,23 +749,34 @@ local function paintRoads(origin: Vector3, rng: Random, lite: boolean, radius: n
 			if partsBuilt >= partBudget then
 				break
 			end
-			local corner = Vector3.new(i * B + walk - 3, FLOOR, j * B + walk - 3)
+			local cx, cz = i * B + walk - 3, j * B + walk - 3
+			local cornerY = floorAt(cx, cz)
+			if cornerY > SURFACE - 10 then
+				continue -- skip dry/shallow island slopes
+			end
+			local corner = Vector3.new(cx, cornerY, cz)
 			if rng:NextNumber() < 0.8 * prob then
 				builders.StreetLight(things, CFrame.new(corner) * CFrame.Angles(0, math.rad(45), 0), rng)
 			end
 			if rng:NextNumber() < 0.4 * prob then
-				builders.Hydrant(things, CFrame.new(corner + Vector3.new(6, 0, 0)), rng)
+				local hx, hz = cx + 6, cz
+				builders.Hydrant(things, CFrame.new(hx, floorAt(hx, hz), hz), rng)
 			end
 			if rng:NextNumber() < 0.35 * prob then
-				builders.StopSign(things, CFrame.new(corner + Vector3.new(0, 0, 7)), rng)
+				local sx, sz = cx, cz + 7
+				builders.StopSign(things, CFrame.new(sx, floorAt(sx, sz), sz), rng)
 			end
 			if rng:NextNumber() < 0.5 * prob then
-				-- Parked along the road, nose down the street (some swept across it).
 				local swept = rng:NextNumber() < 0.3
-				builders.Car(things, CFrame.new(i * B + half - 4, FLOOR, j * B + B / 2) * CFrame.Angles(0, if swept then rng:NextNumber(0, 6.28) else 0, 0), rng)
+				local px, pz = i * B + half - 4, j * B + B / 2
+				local py = floorAt(px, pz)
+				if py <= SURFACE - 10 then
+					builders.Car(things, CFrame.new(px, py, pz) * CFrame.Angles(0, if swept then rng:NextNumber(0, 6.28) else 0, 0), rng)
+				end
 			end
 			if rng:NextNumber() < 0.3 * prob then
-				builders.TrashCan(things, CFrame.new(corner + Vector3.new(2, 0, 12)), rng)
+				local tx, tz = cx + 2, cz + 12
+				builders.TrashCan(things, CFrame.new(tx, floorAt(tx, tz), tz), rng)
 			end
 		end
 		if partsBuilt >= partBudget then
@@ -715,13 +812,17 @@ local function placeThings(origin: Vector3, rng: Random, lite: boolean, radius: 
 			end
 			local a = rng:NextNumber(0, math.pi * 2)
 			local d = ring + rng:NextNumber(0, 40)
-			local at = Vector3.new(centre.X + math.cos(a) * d, FLOOR, centre.Z + math.sin(a) * d)
+			local ax, az = centre.X + math.cos(a) * d, centre.Z + math.sin(a) * d
+			local ay = floorAt(ax, az)
+			local at = Vector3.new(ax, ay, az)
 			if (Vector3.new(at.X, 0, at.Z) - Vector3.new(origin.X, 0, origin.Z)).Magnitude < 40 then
 				continue -- not right under the raft
 			end
 			if n <= thingCut then
-				local kind = theme.things[rng:NextInteger(1, #theme.things)]
-				builders[kind](folder, CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng)
+				if ay <= SURFACE - 10 then
+					local kind = theme.things[rng:NextInteger(1, #theme.things)]
+					builders[kind](folder, CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), rng)
+				end
 			else
 				lifeAt(folder, theme.life[rng:NextInteger(1, #theme.life)], at, rng)
 			end
@@ -729,14 +830,15 @@ local function placeThings(origin: Vector3, rng: Random, lite: boolean, radius: 
 		task.wait()
 	end
 	-- Vibrant Golden Kelp, Brain/Staghorn Coral, Algae, Seagrass, Sea Lions, Manta Rays, Turtles, Sharks, Mutated Sea Critters & Bubble Vents!
-	local ambientCount = if lite then 90 else 220
-	local kinds = { "School", "School", "Coral", "Coral", "Seaweed", "Seaweed", "SeaLion", "MantaRay", "SeaTurtle", "PatrolShark", "AbyssalMonster", "BubbleVent", "Crab", "Jelly", "Starfish", "MutantPuffer", "GlowingSnapper" }
+	local ambientCount = if lite then (C.LiteAmbientCount or 90) else (C.AmbientCount or 220)
+	local kinds = { "School", "School", "Coral", "Coral", "Algae", "Algae", "Seaweed", "Seaweed", "SeaLion", "MantaRay", "SeaTurtle", "PatrolShark", "AbyssalMonster", "BubbleVent", "Crab", "Jelly", "Starfish", "MutantPuffer", "GlowingSnapper" }
 	for _ = 1, ambientCount do
 		if partsBuilt >= partBudget then
 			break
 		end
 		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(26, radius)
-		local at = Vector3.new(origin.X + math.cos(a) * d, FLOOR, origin.Z + math.sin(a) * d)
+		local ax, az = origin.X + math.cos(a) * d, origin.Z + math.sin(a) * d
+		local at = Vector3.new(ax, floorAt(ax, az), az)
 		lifeAt(folder, kinds[rng:NextInteger(1, #kinds)], at, rng)
 	end
 end
@@ -793,11 +895,16 @@ RunService.Heartbeat:Connect(function(dt)
 		return
 	end
 	local here = cam.CFrame.Position
-	local reach = if lite then 75 else 160
+	local reach = if lite then (C.LiteAnimReach or 85) else (C.AnimReach or 175)
+	local reachSq = reach * reach
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local me = if root then root.Position else here
 	for _, m in movers do
-		if (m.centre - here).Magnitude > reach then
+		if m.model.Parent == nil or not m.offsets then
+			continue
+		end
+		local diff = m.centre - here
+		if diff.X * diff.X + diff.Y * diff.Y + diff.Z * diff.Z > reachSq then
 			continue
 		end
 		local a = m.phase + t * m.speed
@@ -878,17 +985,25 @@ RunService.Heartbeat:Connect(function(dt)
 					p.CFrame = base * m.offsets[i]
 				end
 			end
-		elseif m.kind == "PatrolShark" then
+		elseif m.kind == "PatrolShark" or m.kind == "GlowingSnapper" or m.kind == "MutantPuffer" then
 			local ox = math.cos(a) * m.r
 			local oz = math.sin(a) * m.r
+			local bob = if m.kind == "MutantPuffer" then math.sin(a * 2.2) * 1.4 else 0
 			local nx = math.cos(a + 0.08) * m.r
 			local nz = math.sin(a + 0.08) * m.r
-			base = CFrame.lookAt(m.centre + Vector3.new(ox, 0, oz), m.centre + Vector3.new(nx, 0, nz))
-			local wag = math.sin(t * 5.0 + m.phase) * 0.25
+			local nbob = if m.kind == "MutantPuffer" then math.sin((a + 0.08) * 2.2) * 1.4 else 0
+			base = CFrame.lookAt(m.centre + Vector3.new(ox, bob, oz), m.centre + Vector3.new(nx, nbob, nz))
+			local wag = math.sin(t * 5.0 + m.phase) * 0.28
+			local flap = math.sin(t * 4.0 + m.phase) * 0.25
 			local roles = m.roles or {}
 			for i, p in m.parts do
-				if roles[i] == "Tail" then
+				local role = roles[i]
+				if role == "Tail" then
 					p.CFrame = base * m.offsets[i] * CFrame.Angles(0, wag, 0)
+				elseif role == "WingL" then
+					p.CFrame = base * m.offsets[i] * CFrame.Angles(0, flap, 0)
+				elseif role == "WingR" then
+					p.CFrame = base * m.offsets[i] * CFrame.Angles(0, -flap, 0)
 				else
 					p.CFrame = base * m.offsets[i]
 				end

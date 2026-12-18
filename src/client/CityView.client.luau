@@ -201,6 +201,22 @@ local function build()
 	local nRoads, nLamps, nSigns, nPalms, nBuildings, nSpans, nJunk = 0, 0, 0, 0, 0, 0, 0
 	local mapRects: { CityData.Rect } = {}
 
+	local FLOOR_Y = SEA - (Config.LOOK_WATER_DEPTH or 40)
+	local ANCHOR_Y = SEA - math.max((Config.LOOK_WATER_DEPTH or 40) + 6, 46)
+	local terrainParams = RaycastParams.new()
+	terrainParams.FilterType = Enum.RaycastFilterType.Include
+	terrainParams.FilterDescendantsInstances = { workspace.Terrain }
+	terrainParams.IgnoreWater = true
+
+	local function raycastSolidTerrain(e: number, n: number): RaycastResult?
+		local wp = g(e, SEA + 140, n).Position
+		local hit = workspace:Raycast(wp, Vector3.new(0, -240, 0), terrainParams)
+		if hit and hit.Material ~= Enum.Material.Water then
+			return hit
+		end
+		return nil
+	end
+
 	local function lamp(e: number, n: number, faceE: number, faceN: number)
 		local m = blockAt(e, n)
 		local stormBent = (nLamps % 5 == 1 or nLamps % 5 == 3)
@@ -222,31 +238,43 @@ local function build()
 		nLamps += 1
 	end
 
-	-- Solid, thick, ringed-bark coastal palm tree (zero thin/hollow trunks; auto-binds ReplicatedStorage.Assets.CoastalPalm)
+	-- Solid, thick, ringed-bark coastal palm tree anchored cleanly onto terrain or a seabed planter piling (Y <= -42)
 	local function palm(e: number, n: number)
 		local m = blockAt(e, n)
 		local yaw = rng:NextNumber(0, math.pi * 2)
 		local lean = CFrame.Angles(math.rad(rng:NextNumber(-7, 7)), yaw, math.rad(rng:NextNumber(-7, 7)))
 		local h = rng:NextNumber(22, 28)
+		local hit = raycastSolidTerrain(e, n)
+		local groundedY = if hit and hit.Position.Y > SEA - 12 then hit.Position.Y - 1.5 else SEA - 6
+		if not (hit and hit.Position.Y > SEA - 12) then
+			local colH = math.max(8, (SEA - 5) - ANCHOR_Y)
+			local col = part(m, "PalmSeabedPlanter", Vector3.new(colH, 4.4, 4.4), g(e, ANCHOR_Y + colH * 0.5, n) * CFrame.Angles(0, 0, math.rad(90)), CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Cylinder)
+			local _ = col
+		end
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
 		local importedPalm = assets and (assets:FindFirstChild("StormCoastalPalm") or assets:FindFirstChild("CoastalPalm"))
 		if importedPalm then
 			local c = importedPalm:Clone()
 			c.Name = importedPalm.Name
 			if c:IsA("Model") then
-				c:PivotTo(g(e, SEA - 6, n) * lean)
+				c:PivotTo(g(e, groundedY, n) * lean)
 				for _, d in c:GetDescendants() do
 					if d:IsA("BasePart") then
+						local isTrunk = d.Name:find("Trunk") ~= nil
 						d.Anchored = true
-						d.CastShadow = true
-						d.CanCollide = d.Name:find("Trunk") ~= nil
+						d.CastShadow = isTrunk
+						d.CanCollide = isTrunk
+						d.CanQuery = isTrunk
+						d.CanTouch = false
 					end
 				end
 			elseif c:IsA("BasePart") then
 				c.Anchored = true
 				c.CastShadow = true
 				c.CanCollide = true
-				c.CFrame = g(e, SEA - 6 + c.Size.Y / 2, n) * lean
+				c.CanQuery = true
+				c.CanTouch = false
+				c.CFrame = g(e, groundedY + c.Size.Y / 2, n) * lean
 			end
 			c.Parent = m
 			nPalms += 1
@@ -256,14 +284,19 @@ local function build()
 		if leafyTrees then
 			local yawCF = CFrame.Angles(0, yaw, 0)
 			local t = if U.OakEvery > 0 and nPalms % U.OakEvery == U.OakEvery - 1
-				then TreeLook.Place("Oak", g(e, SEA - 1.5, n) * yawCF, rng:NextNumber(18, 22), m, 0)
-				else TreeLook.Place("Palm", g(e, SEA - 6, n) * yawCF, h * 1.18, m, 0)
+				then TreeLook.Place("Oak", g(e, math.max(groundedY, SEA - 1.5), n) * yawCF, rng:NextNumber(18, 22), m, 0)
+				else TreeLook.Place("Palm", g(e, groundedY, n) * yawCF, h * 1.18, m, 0)
 			if t then
 				t.Name = "StreetTree"
-				-- Guarantee thick solid trunk collision so player & camera can never clip inside a palm
 				for _, d in t:GetDescendants() do
-					if d:IsA("BasePart") and string.find(string.lower(d.Name), "trunk") then
-						d.CanCollide = true
+					if d:IsA("BasePart") then
+						local isTrunk = string.find(string.lower(d.Name), "trunk") ~= nil
+						d.CanCollide = isTrunk
+						d.CanQuery = isTrunk
+						d.CanTouch = false
+						if not isTrunk then
+							d.CastShadow = false
+						end
 					end
 				end
 				nPalms += 1
@@ -271,7 +304,7 @@ local function build()
 			end
 		end
 		-- Thick, sturdy, solid ringed coastal palm trunk (closed manifold segments, CanCollide = true) + layered fronds
-		local root = g(e, SEA - 8, n) * lean
+		local root = g(e, groundedY - 2, n) * lean
 		local segs = 7
 		local segH = (h + 2) / segs
 		local topCF = root
@@ -335,6 +368,8 @@ local function build()
 				cf *= CFrame.Angles(0, math.rad(90), 0)
 			end
 			part(m, "LeveeTop", Vector3.new(top, tall, step), cf, GRASS, Enum.Material.Grass, true)
+			local footH = math.max(8, (SEA - depth) - ANCHOR_Y)
+			part(m, "LeveeSeabedBase", Vector3.new(top + slope * 1.2, footH, step), cf * CFrame.new(0, -(tall / 2 + footH / 2), 0), BANK, Enum.Material.Rock, true)
 			for _, side in { -1, 1 } do
 				part(m, "LeveeBank", Vector3.new(step, tall, slope), cf * CFrame.new(side * (top / 2 + slope / 2), 0, 0) * CFrame.Angles(0, math.rad(-side * 90), 0), BANK, Enum.Material.Ground, true, Enum.PartType.Wedge)
 			end
@@ -459,20 +494,6 @@ local function build()
 	-- ORGANIC FLOODED COASTAL TOWN (Sunny Bay Harbor quality: textured architecture + real 3D PBR meshes)
 	-- ====================================================================================================
 	local TOWN = (Config :: any).COASTAL_TOWN
-	local FLOOR_Y = SEA - (Config.LOOK_WATER_DEPTH or 40)
-	local terrainParams = RaycastParams.new()
-	terrainParams.FilterType = Enum.RaycastFilterType.Include
-	terrainParams.FilterDescendantsInstances = { workspace.Terrain }
-	terrainParams.IgnoreWater = true
-
-	local function raycastSolidTerrain(e: number, n: number): RaycastResult?
-		local wp = g(e, SEA + 140, n).Position
-		local hit = workspace:Raycast(wp, Vector3.new(0, -240, 0), terrainParams)
-		if hit and hit.Material ~= Enum.Material.Water then
-			return hit
-		end
-		return nil
-	end
 	local ALGAE = Color3.fromRGB(58, 76, 52)
 	local KELP = Color3.fromRGB(46, 98, 56)
 	local RUST = Color3.fromRGB(128, 72, 46)
@@ -728,7 +749,7 @@ local function build()
 		part(m, "WaterlineAlgae", Vector3.new(W0 + 1.6, 3.6, D0 + 1.6), cf * CFrame.new(0, 0.35, 0), ALGAE, Enum.Material.Grass, false)
 		for _, bx in { -W0 * 0.45, 0, W0 * 0.45 } do
 			part(m, "Barnacles", Vector3.new(4.4, 2.4, 1.4), cf * CFrame.new(bx, -2.4, -D0 / 2 - 0.5), BARNACLE, Enum.Material.Slate, false)
-			part(m, "SeafloorKelp", Vector3.new(1.1, 12, 0.4), cf * CFrame.new(bx + 2.5, -14, -D0 / 2 - 2.2), KELP, Enum.Material.Grass, false)
+			part(m, "SeafloorKelp", Vector3.new(1.1, subDepth * 0.55, 0.4), cf * CFrame.new(bx + 2.5, -subDepth * 0.72, -D0 / 2 - 1.2), KELP, Enum.Material.Grass, false)
 		end
 
 		-- Walkable interior plank floor + timber front porch on heavy dock pilings + railing + entry ramp
@@ -736,9 +757,10 @@ local function build()
 		local porchW, porchD = W0 * 0.72, 10
 		part(m, "FrontPorch", Vector3.new(porchW, 0.9, porchD), cf * CFrame.new(0, floorY - 0.6, -D0 / 2 - porchD / 2), PLANK_WARM:Lerp(TIMBER, 0.18), Enum.Material.WoodPlanks, true)
 		part(m, "PorchTrim", Vector3.new(porchW + 0.6, 1.2, 0.7), cf * CFrame.new(0, floorY - 0.6, -D0 / 2 - porchD - 0.2), TIMBER, Enum.Material.Wood, false)
+		local pilingH = subDepth + 4
 		for _, px in { -porchW / 2 + 1.2, -doorW / 2 - 1.5, doorW / 2 + 1.5, porchW / 2 - 1.2 } do
-			-- Heavy timber pilings running all the way down to the seafloor (-46) + porch roof columns
-			part(m, "PorchPiling", Vector3.new(2.0, 48, 2.0), cf * CFrame.new(px, -22.5, -D0 / 2 - porchD + 1.2), TIMBER, Enum.Material.Wood, true)
+			-- Heavy timber pilings running all the way down into the seabed (Y <= -42) + porch roof columns
+			part(m, "PorchPiling", Vector3.new(2.0, pilingH, 2.0), cf * CFrame.new(px, floorY - pilingH / 2, -D0 / 2 - porchD + 1.2), TIMBER, Enum.Material.Wood, true)
 			part(m, "PorchColumn", Vector3.new(1.1, 10.5, 1.1), cf * CFrame.new(px, floorY + 5.25, -D0 / 2 - porchD + 1.2), TRIM_CREAM, Enum.Material.Wood, true)
 		end
 		-- Porch side railings leaving wide central ramp entrance open
@@ -796,7 +818,9 @@ local function build()
 					if d:IsA("BasePart") then
 						d.Anchored = true
 						d.CanCollide = false
-						d.CastShadow = true
+						d.CanTouch = false
+						d.CanQuery = false
+						d.CastShadow = false
 					end
 				end
 				fc:PivotTo(cf * CFrame.new(sx * (W0 / 2 + 0.55), floorY + fBottomOff, 0) * CFrame.Angles(0, math.rad(if sx > 0 then -90 else 90), 0))
@@ -838,19 +862,38 @@ local function build()
 			local tornRoofTpl = assetsFolder and assetsFolder:FindFirstChild("CoastalTornRoof")
 			if tornRoofTpl and tornRoofTpl:IsA("Model") then
 				local rc = tornRoofTpl:Clone()
-				local _, rSz = rc:GetBoundingBox()
-				local rScale = math.clamp((W0 + 4.5) / math.max(rSz.X, 1), 1.4, 4.2)
-				rc:ScaleTo(rc:GetScale() * rScale)
-				local rBB, rScaledSz = rc:GetBoundingBox()
-				local rBottomOff = rc:GetPivot().Position.Y - (rBB.Position.Y - rScaledSz.Y * 0.5)
+				-- Reset slanted PrimaryPart pivot (RoofFront_L is angled ~50 deg) so the roof sits upright & flush on RoofEaves!
+				rc.PrimaryPart = nil
+				local minX, maxX, minY, minZ, maxZ = math.huge, -math.huge, math.huge, math.huge, -math.huge
 				for _, d in rc:GetDescendants() do
 					if d:IsA("BasePart") then
 						d.Anchored = true
 						d.CanCollide = true
-						d.CastShadow = true
+						d.CanTouch = false
+						d.CanQuery = true
+						d.CastShadow = false
+						local hs = d.Size * 0.5
+						local pcf = d.CFrame
+						for _, sx in { -1, 1 } do
+							for _, sy in { -1, 1 } do
+								for _, sz in { -1, 1 } do
+									local wp = pcf:PointToWorldSpace(Vector3.new(sx * hs.X, sy * hs.Y, sz * hs.Z))
+									if wp.X < minX then minX = wp.X end
+									if wp.X > maxX then maxX = wp.X end
+									if wp.Y < minY then minY = wp.Y end
+									if wp.Z < minZ then minZ = wp.Z end
+									if wp.Z > maxZ then maxZ = wp.Z end
+								end
+							end
+						end
 					end
 				end
-				rc:PivotTo(cf * CFrame.new(0, roofBaseY + 1.0 + rBottomOff, 0) * CFrame.Angles(0, math.rad(if idx % 2 == 0 then 0 else 180), 0))
+				if minX < maxX then
+					rc.WorldPivot = CFrame.new((minX + maxX) * 0.5, minY, (minZ + maxZ) * 0.5)
+					local rScale = math.clamp((W0 + 4.5) / math.max(maxX - minX, 1), 1.4, 4.2)
+					rc:ScaleTo(rc:GetScale() * rScale)
+				end
+				rc:PivotTo(cf * CFrame.new(0, roofBaseY + 0.9, 0) * CFrame.Angles(0, math.rad(if idx % 2 == 0 then 0 else 180), 0))
 				rc.Parent = m
 			else
 				local pitchH = 9.5
@@ -864,13 +907,21 @@ local function build()
 				end
 			end
 		else
-			part(m, "RoofDeck", Vector3.new(W0 + 2.2, 1.3, D0 + 2.2), cf * CFrame.new(0, roofBaseY + 1.2, 0), roofCol, Enum.Material.Concrete, true)
-			part(m, "RoofParapetF", Vector3.new(W0 + 2.8, 2.2, 1.0), cf * CFrame.new(0, roofBaseY + 2.4, -D0 / 2 - 0.8), TRIM_CREAM, Enum.Material.Concrete, true)
-			part(m, "RoofParapetB", Vector3.new(W0 + 2.8, 2.2, 1.0), cf * CFrame.new(0, roofBaseY + 2.4, D0 / 2 + 0.8), TRIM_CREAM, Enum.Material.Concrete, true)
+			if stormState == 2 then
+				-- Heavily wrecked tsunami tier: caved roof opening, collapsed tilted roof slab & shattered parapet
+				part(m, "RoofDeck", Vector3.new(W0 * 0.56, 1.3, D0 + 2.2), cf * CFrame.new(-W0 * 0.22, roofBaseY + 1.2, 0), roofCol, Enum.Material.Concrete, true)
+				part(m, "CollapsedRoofSlab", Vector3.new(W0 * 0.44, 1.1, D0 * 0.65), cf * CFrame.new(W0 * 0.26, roofBaseY - 2.6, 0) * CFrame.Angles(math.rad(14), 0, math.rad(-28)), roofCol:Lerp(TIMBER, 0.2), Enum.Material.Concrete, true)
+				part(m, "RoofParapetB", Vector3.new(W0 * 0.72, 2.2, 1.0), cf * CFrame.new(-W0 * 0.14, roofBaseY + 2.4, D0 / 2 + 0.8), TRIM_CREAM, Enum.Material.Concrete, true)
+			else
+				part(m, "RoofDeck", Vector3.new(W0 + 2.2, 1.3, D0 + 2.2), cf * CFrame.new(0, roofBaseY + 1.2, 0), roofCol, Enum.Material.Concrete, true)
+				part(m, "RoofParapetF", Vector3.new(if stormState == 1 then W0 * 0.7 else W0 + 2.8, 2.2, 1.0), cf * CFrame.new(if stormState == 1 then -W0 * 0.12 else 0, roofBaseY + 2.4, -D0 / 2 - 0.8), TRIM_CREAM, Enum.Material.Concrete, true)
+				part(m, "RoofParapetB", Vector3.new(W0 + 2.8, 2.2, 1.0), cf * CFrame.new(0, roofBaseY + 2.4, D0 / 2 + 0.8), TRIM_CREAM, Enum.Material.Concrete, true)
+			end
 			-- Fallen roof scrap / splintered planks & real 3D Blender PBR rooftop AC & Satellite Dish / Water Tank
 			part(m, "FallenRoofScrap", Vector3.new(9, 0.4, 5.5), cf * CFrame.new(-W0 * 0.18, floorY + 0.4, -D0 / 2 - 4.2) * CFrame.Angles(math.rad(6), math.rad(19), math.rad(-4)), roofCol:Lerp(TIMBER, 0.3), Enum.Material.CorrodedMetal, false)
-			if not placeRealMesh(m, "AC", cf * CFrame.new(W0 * 0.22, roofBaseY + 3.6, D0 * 0.16), 1.1, true) then
-				part(m, "ACUnit", Vector3.new(5.5, 3.2, 4.2), cf * CFrame.new(W0 * 0.22, roofBaseY + 3.2, D0 * 0.16), AC, Enum.Material.DiamondPlate, true)
+			local acCF = cf * CFrame.new(if stormState == 2 then -W0 * 0.2 else W0 * 0.22, roofBaseY + 3.6, D0 * 0.16) * (if stormState >= 1 then CFrame.Angles(0, 0, math.rad(-10 * stormState)) else CFrame.identity)
+			if not placeRealMesh(m, "AC", acCF, 1.1, true) then
+				part(m, "ACUnit", Vector3.new(5.5, 3.2, 4.2), acCF, AC, Enum.Material.DiamondPlate, true)
 			end
 			placeRealMesh(m, if idx % 2 == 0 then "Dish" else "Tank", cf * CFrame.new(-W0 * 0.26, roofBaseY + 4.4, D0 * 0.2), 1.0, false)
 		end
