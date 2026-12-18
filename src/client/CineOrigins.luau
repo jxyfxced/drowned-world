@@ -1432,37 +1432,71 @@ Sets.Add("OriginSanta", function(c: any)
 	local ICE = C3(185, 238, 255)
 	local Assets = ReplicatedStorage:FindFirstChild("Assets")
 
-	local function spawnAsset(assetName: string, assetId: number, cf: CFrame, targetH: number, colFn: ((Model) -> ())?): Model?
+	local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")) :: any
+	local SB = Config.SANTA_BOSS
+	local santaId = (SB and SB.ModelAssetId) or 137507447932633
+	local cozyId = (SB and SB.CozyModelAssetId) or 128186969275294
+
+	local function groundOffset(mod: Model): number
+		local bbCF, bbSz = mod:GetBoundingBox()
+		return mod:GetPivot().Position.Y - (bbCF.Position.Y - bbSz.Y * 0.5)
+	end
+
+	local function spawnAsset(assetName: string, assetId: number, cf: CFrame, targetH: number, colFn: ((Model) -> ())?, groundY: number?): Model?
 		local src: Instance? = Assets and Assets:FindFirstChild(assetName)
+		local tempLoaded: Instance? = nil
 		if not src then
 			local InsertService = game:GetService("InsertService")
 			local ok, loaded = pcall(function()
 				return InsertService:LoadAsset(assetId)
 			end)
 			if ok and loaded then
-				src = loaded:FindFirstChildWhichIsA("Model", true)
-				if not src then
-					src = loaded
-				end
+				tempLoaded = loaded
+				src = loaded:FindFirstChildWhichIsA("Model", true) or loaded
 			end
 		end
 		if not (src and src:IsA("Model")) then
+			if tempLoaded then
+				tempLoaded:Destroy()
+			end
 			return nil
 		end
 		local clone = src:Clone()
+		if tempLoaded then
+			tempLoaded:Destroy()
+		end
+		if clone.PrimaryPart then
+			clone.PrimaryPart.PivotOffset = CFrame.identity
+		end
+		clone.WorldPivot = CFrame.identity
 		for _, p in clone:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.Anchored = true
 				p.CanCollide = false
 				p.CanQuery = false
 				p.CanTouch = false
+				if p.Color.G > p.Color.R * 1.22 and p.Color.G > p.Color.B * 1.12 then
+					p.Color = FROST
+				end
+			elseif p:IsA("PointLight") or p:IsA("SpotLight") or p:IsA("SurfaceLight") then
+				if p.Color.G > p.Color.R * 1.22 and p.Color.G > p.Color.B * 1.12 then
+					p.Color = FROST
+				end
+			elseif p:IsA("ParticleEmitter") then
+				p.Color = ColorSequence.new(ICE, FROST)
 			end
 		end
 		local _, sz = clone:GetBoundingBox()
 		if sz.Y > 0.1 then
-			clone:ScaleTo(targetH / sz.Y)
+			clone:ScaleTo(clone:GetScale() * (targetH / sz.Y))
 		end
-		clone:PivotTo(cf)
+		if groundY then
+			local offY = groundOffset(clone)
+			local curPos = (c.stage:ToObjectSpace(cf)).Position
+			clone:PivotTo(at(c, curPos.X, groundY + offY, curPos.Z) * (c.stage.Rotation:ToObjectSpace(cf.Rotation)))
+		else
+			clone:PivotTo(cf)
+		end
 		clone.Parent = c.folder
 		if colFn then
 			colFn(clone)
@@ -1528,11 +1562,13 @@ Sets.Add("OriginSanta", function(c: any)
 	-- Deepwell floor coolant pipe running behind the rug
 	local pipe = P(c, V(1.2, 1.2, 12), 1.5, 0.6, -4.5, C3(76, 86, 94), Enum.Material.DiamondPlate, V(0, 90, 0), Enum.PartType.Cylinder)
 
-	-- CozySanta sneaking gently from hearth (-2, 2.6, -8) toward the Christmas tree (3.8, 2.6, -5.0)
-	local cozy = spawnAsset("CozySanta", 128186969275294, at(c, -0.5, 2.6, -7.8, 145), 5.2)
+	-- CozySanta sneaking gently from hearth (-0.5, 0, -7.8) toward the Christmas tree (3.6, 0, -5.0), grounded at y = 0.04
+	local cozy = spawnAsset("CozySanta", cozyId, at(c, -0.5, 0.04, -7.8, 145), 5.2, nil, 0.04)
 	K.after(c, 0.15, function()
 		if cozy then
-			local targetCF = at(c, 3.6, 2.6, -5.0, 120)
+			local cozyOffY = groundOffset(cozy)
+			local startAt = at(c, -0.5, 0.04 + cozyOffY, -7.8, 145)
+			local targetCF = at(c, 3.6, 0.04 + cozyOffY, -5.0, 120)
 			local t0 = os.clock()
 			local conn: RBXScriptConnection
 			conn = RunService.RenderStepped:Connect(function()
@@ -1542,7 +1578,7 @@ Sets.Add("OriginSanta", function(c: any)
 				end
 				local p = math.clamp((os.clock() - t0) / 2.4, 0, 1)
 				local bob = math.abs(math.sin(p * math.pi * 6)) * 0.22
-				local lerpCF = at(c, -0.5, 2.6, -7.8, 145):Lerp(targetCF, p) * CFrame.new(0, bob, 0) * CFrame.Angles(0, 0, math.sin(p * math.pi * 6) * 0.06)
+				local lerpCF = startAt:Lerp(targetCF, p) * CFrame.new(0, bob, 0) * CFrame.Angles(0, 0, math.sin(p * math.pi * 6) * 0.06)
 				cozy:PivotTo(lerpCF)
 				if p >= 1 then
 					conn:Disconnect()
@@ -1568,6 +1604,7 @@ Sets.Add("OriginSanta", function(c: any)
 			gp.Material = Enum.Material.Ice
 		end
 		if cozy then
+			local cozyOffY = groundOffset(cozy)
 			local shake0 = os.clock()
 			local conn2: RBXScriptConnection
 			conn2 = RunService.RenderStepped:Connect(function()
@@ -1576,7 +1613,7 @@ Sets.Add("OriginSanta", function(c: any)
 					return
 				end
 				local dt = os.clock() - shake0
-				cozy:PivotTo(at(c, 3.6, 2.6, -5.0, 120) * CFrame.new(math.sin(dt * 38) * 0.22, 0, math.cos(dt * 42) * 0.18))
+				cozy:PivotTo(at(c, 3.6, 0.04 + cozyOffY, -5.0, 120) * CFrame.new(math.sin(dt * 38) * 0.22, 0, math.cos(dt * 42) * 0.18))
 			end)
 		end
 	end)
@@ -1591,13 +1628,15 @@ Sets.Add("OriginSanta", function(c: any)
 			cozy:Destroy()
 		end
 		winPane:Destroy()
-		local mut = spawnAsset("RadiationSanta", 137507447932633, at(c, 3.5, 4.4, -4.8, 130), 6.0, function(mod)
+		local mut = spawnAsset("RadiationSanta", santaId, at(c, 3.5, 0.04, -4.8, 130), 6.2, function(_mod)
 			local g = P(c, V(1.5, 1.5, 1.5), 3.5, 4.8, -4.8, FROST, Enum.Material.Ice, nil, Enum.PartType.Ball)
 			g.Transparency = 1
 			glow(g, FROST, 32, 5.0)
 			specks(g, ICE, 70, 7, true)
-		end)
+		end, 0.04)
 		if mut then
+			local scale0 = mut:GetScale()
+			local off0 = groundOffset(mut)
 			local riseT0 = os.clock()
 			local conn3: RBXScriptConnection
 			conn3 = RunService.RenderStepped:Connect(function()
@@ -1606,10 +1645,9 @@ Sets.Add("OriginSanta", function(c: any)
 					return
 				end
 				local alpha = math.clamp((os.clock() - riseT0) / 1.8, 0, 1)
-				local sc = 0.85 + alpha * 0.9
-				mut:ScaleTo(sc)
-				local _, sz = mut:GetBoundingBox()
-				mut:PivotTo(at(c, 3.5, sz.Y * 0.5, -4.8, 130 + math.sin(alpha * math.pi) * 18))
+				local mult = 1 + alpha * 0.48
+				mut:ScaleTo(scale0 * mult)
+				mut:PivotTo(at(c, 3.5, 0.04 + off0 * mult, -4.8, 130 + math.sin(alpha * math.pi) * 18))
 			end)
 		end
 	end)
@@ -1618,7 +1656,7 @@ Sets.Add("OriginSanta", function(c: any)
 	snd(c, m[3] + 0.3, "BossRoar", 1.0, 0.85)
 	snd(c, m[3] + 0.6, "Zap", 0.75, 0.65)
 
-	-- Shot 4 (m[4]): Snowy cliffside reveal at (-90, 0, 0) in Frostbite Cove snowstorm
+	-- Shot 4 (m[4]): Snowy cliffside reveal at (-90, 0, 0) in Frostbite Cove snowstorm (cliff top sits at y = 4.0)
 	K.after(c, m[4], function()
 		cc.TintColor = ICE
 		cc.Brightness = 0.04
@@ -1629,7 +1667,7 @@ Sets.Add("OriginSanta", function(c: any)
 			P(c, V(1.6, 5, 1.6), -90 + off.X, 2.5, off.Z, C3(92, 62, 42), Enum.Material.Wood)
 			P(c, V(8, 7, 8), -90 + off.X, 7, off.Z, C3(220, 242, 248), Enum.Material.Snow)
 		end
-		local boss = spawnAsset("RadiationSanta", 137507447932633, at(c, -90, 10.2, 0, 20), 12.5)
+		local boss = spawnAsset("RadiationSanta", santaId, at(c, -90, 4.0, 0, 20), 12.5, nil, 4.0)
 		if boss then
 			local snow = Instance.new("ParticleEmitter")
 			snow.Color = ColorSequence.new(Color3.new(1, 1, 1))

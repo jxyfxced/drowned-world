@@ -103,7 +103,7 @@ end
 local function crewOf(raft: Model): { Player }
 	local out = {}
 	for _, p in Players:GetPlayers() do
-		if p.Parent == Players and RaftService.GetPlayRaft(p) == raft then
+		if p.Parent == Players and p:GetAttribute("InLobby") ~= true and RaftService.GetPlayRaft(p) == raft then
 			table.insert(out, p)
 		end
 	end
@@ -280,11 +280,11 @@ local function hurtPlayer(a: Arena, p: Player, dmg: number, push: Vector3, hitSe
 		hitSet[p] = true
 	end
 	local r, hum = aliveRoot(p)
-	if not (r and hum and BossKit.CanHurt(hum)) then
+	if not (r and hum and BossKit.CanHurt(hum) and not GearService.IsSafe(p)) then
 		return
 	end
-	pcall(GearService.Hurt, p, dmg, "Boss")
-	if remote and push.Magnitude > 0.1 then
+	local dealt = GearService.Hurt(hum, dmg)
+	if dealt > 0 and Config.PLAYER_KNOCKBACK and remote and push.Magnitude > 0.1 then
 		remote:FireClient(p, "Push", push)
 	end
 end
@@ -322,8 +322,18 @@ local function setHenchmanState(h: Henchman, state: string)
 	h.model:SetAttribute("StateAt", workspace:GetServerTimeNow())
 end
 
+local function aliveHenchmenCount(a: Arena): number
+	local n = 0
+	for _, h in a.henchmen do
+		if h.model.Parent and h.state ~= "Beaten" then
+			n += 1
+		end
+	end
+	return n
+end
+
 local function spawnSnowCrab(a: Arena, atPos: Vector3)
-	if #a.henchmen >= 4 then
+	if aliveHenchmenCount(a) >= 4 then
 		return
 	end
 	local crab = Instance.new("Model")
@@ -634,7 +644,7 @@ local function attackCryoCrabSummon(a: Arena, my: number)
 	local speedMult = if a.phase >= 3 then 1.25 elseif a.phase == 2 then 1.1 else 1
 	local tell = (C.Telegraph * 0.85) / speedMult
 	local want = if a.phase >= 2 then 3 else 2
-	local slots = math.max(0, 4 - #a.henchmen)
+	local slots = math.max(0, 4 - aliveHenchmenCount(a))
 	local count = math.min(want, slots)
 	if count <= 0 then
 		attackFrostGifts(a, my)
@@ -655,6 +665,7 @@ local function attackCryoCrabSummon(a: Arena, my: number)
 	end
 
 	clearTelegraphs(a)
+	a.boss:SetAttribute("PoweredUp", true)
 	setMove(a, "Summon", 0.65)
 	fx(a, "Blizzard", a.pos)
 	for _, pt in spots do
@@ -702,11 +713,15 @@ local function win(a: Arena)
 	setWeak(a, false)
 	a.health = 0
 	a.boss:SetAttribute("Health", 0)
+	a.boss:SetAttribute("PoweredUp", nil)
 	setState(a, "Won")
 	setMove(a, "Won")
 	fx(a, "Win", a.pos)
 
 	a.raft:SetAttribute("Beat_Santa", true)
+	for _, p in crewOf(a.raft) do
+		GearService.GrantPostBossShield(p)
+	end
 	for p in a.fighters do
 		if p.Parent == Players then
 			pcall(SaveService.AddPearls, p, C.RewardPearls)
@@ -740,6 +755,8 @@ local function resetArena(a: Arena)
 	place(a)
 	a.boss:SetAttribute("Health", a.health)
 	a.boss:SetAttribute("Angry", nil)
+	a.boss:SetAttribute("PoweredUp", nil)
+	table.clear(a.fighters)
 	setState(a, "Idle")
 	setMove(a, "Idle")
 	a.retryAt = os.clock() + (C.RetrySeconds or 18)
@@ -765,7 +782,14 @@ local function damageHenchman(a: Arena, h: Henchman, player: Player)
 	end
 end
 
-local function onHit(player: Player, target: Instance?, _shotAt: Vector3?)
+local function isFiniteVec3(v: any): boolean
+	if typeof(v) ~= "Vector3" then
+		return false
+	end
+	return v.X == v.X and v.Y == v.Y and v.Z == v.Z and v.Magnitude < 1e6
+end
+
+local function onHit(player: Player, target: Instance?, shotAt: Vector3?)
 	local gun = ShotNow.Gun(player)
 	if not gun then
 		local now = os.clock()
@@ -774,7 +798,7 @@ local function onHit(player: Player, target: Instance?, _shotAt: Vector3?)
 		end
 		lastHit[player] = now
 	end
-	if not CanAct.Check(player) then
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil or not CanAct.Check(player) then
 		return
 	end
 	local raft = RaftService.GetPlayRaft(player)
@@ -800,15 +824,17 @@ local function onHit(player: Player, target: Instance?, _shotAt: Vector3?)
 		return
 	end
 
-	local mult = if a.weakOpen then 1.0 else 0.35 -- weak spot takes full damage; body armor takes 35% chip so players are never stuck!
+	local hitPos = if isFiniteVec3(shotAt) then shotAt else (if a.weakOpen then a.weak.Position else a.body.Position)
+	local directWeak = a.weakOpen and (target == a.weak or (hitPos - a.weak.Position).Magnitude <= C.WeakSize.Magnitude * 0.65)
+	local mult = if a.weakOpen then (if directWeak then 1.25 else 1.0) else 0.35 -- weak spot takes full/bonus damage; body armor takes 35% chip so players are never stuck!
 	local baseDmg = if a.weakOpen then 3 else 1.2
 	local raw = GearService.Damage(player, baseDmg, "Boss")
 	local dmg = math.max(1, math.round(raw * mult))
 	a.health = math.max(0, a.health - dmg)
 	a.boss:SetAttribute("Health", a.health)
-	HitMarkerService.Show(player, if a.weakOpen then a.weak.Position else a.body.Position, dmg, nil, a.weakOpen)
+	HitMarkerService.Show(player, hitPos, dmg, nil, a.weakOpen)
 	if remote then
-		remote:FireClient(player, "Hit", a.weakOpen, if a.weakOpen then "weak" else "chip")
+		remote:FireClient(player, "Hit", a.weakOpen, if directWeak then "weak" elseif a.weakOpen then "hit" else "chip")
 	end
 
 	if a.health <= 0 then
@@ -859,10 +885,19 @@ local function wake(a: Arena, by: Player)
 	if firstTime then
 		a.raft:SetAttribute("Seen_SantaOrigin", true)
 		a.boss:SetAttribute("Origin", true)
+		-- Reveal the real Frostbite Santa as soon as the living-room origin film ends and the arena intro begins
+		local originLen = Cutscenes.Length("OriginSanta")
+		if originLen > 0 then
+			task.delay(originLen, function()
+				if a.biome.Parent then
+					a.boss:SetAttribute("Origin", nil)
+				end
+			end)
+		end
 	end
 	local len = Cutscenes.Length(cutId)
 	CutsceneService.PlayForCrew(by, cutId, a.centre)
-	task.delay(math.max(1, len - 0.3), function()
+	task.delay(math.max(1, len), function()
 		if a.biome.Parent then
 			a.boss:SetAttribute("Origin", nil)
 			if a.state == "Intro" then
@@ -1113,8 +1148,11 @@ local function buildArena(raft: Model): Arena?
 				if now >= nextCheck then
 					nextCheck = now + 0.5
 					local near = nearPlayers(arena, C.WakeRange)
-					if #near > 0 then
-						wake(arena, near[1])
+					for _, p in near do
+						if p:GetAttribute("InCutscene") == nil then
+							wake(arena, p)
+							break
+						end
 					end
 				end
 				task.wait(0.25)
@@ -1147,8 +1185,19 @@ local function buildArena(raft: Model): Arena?
 						place(arena)
 					end
 					if now >= arena.nextAttack then
-						arena.busy = true
-						task.spawn(runAttack, arena)
+						local anyReady = false
+						for p in arena.fighters do
+							if p.Parent == Players and p:GetAttribute("InCutscene") == nil then
+								anyReady = true
+								break
+							end
+						end
+						if anyReady then
+							arena.busy = true
+							task.spawn(runAttack, arena)
+						else
+							arena.nextAttack = now + 0.25
+						end
 					end
 				end
 				updateHenchmen(arena, dt)

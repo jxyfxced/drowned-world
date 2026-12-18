@@ -93,6 +93,7 @@ type SantaLook = {
 	eyes: { BasePart },
 	eyeRels: { CFrame },
 	eyeY: number,
+	headPivotY: number,
 	crystals: { Part },
 	sackGlow: PointLight?,
 	flash: Highlight?,
@@ -129,9 +130,9 @@ local crabLooks: { [Model]: CrabLook } = {}
 
 local function roleOfPart(name: string): string
 	local n = string.lower(name)
-	if string.find(n, "right_arm") or string.find(n, "r_arm") or string.find(n, "rightarm") then
+	if n == "armr" or string.find(n, "right_arm") or string.find(n, "r_arm") or string.find(n, "rightarm") or string.find(n, "arm_r") then
 		return "rArm"
-	elseif string.find(n, "left_arm") or string.find(n, "l_arm") or string.find(n, "leftarm") then
+	elseif n == "arml" or string.find(n, "left_arm") or string.find(n, "l_arm") or string.find(n, "leftarm") or string.find(n, "arm_l") then
 		return "lArm"
 	elseif string.find(n, "hammer") or string.find(n, "weapon") or string.find(n, "candy") then
 		return "weapon"
@@ -139,9 +140,9 @@ local function roleOfPart(name: string): string
 		return "head"
 	elseif string.find(n, "cape") or string.find(n, "cloak") or string.find(n, "coat") or string.find(n, "scarf") or string.find(n, "sack") then
 		return "cape"
-	elseif string.find(n, "left_leg") or string.find(n, "l_leg") or string.find(n, "leftleg") then
+	elseif n == "legl" or string.find(n, "left_leg") or string.find(n, "l_leg") or string.find(n, "leftleg") or string.find(n, "leg_l") then
 		return "lLeg"
-	elseif string.find(n, "right_leg") or string.find(n, "r_leg") or string.find(n, "rightleg") then
+	elseif n == "legr" or string.find(n, "right_leg") or string.find(n, "r_leg") or string.find(n, "rightleg") or string.find(n, "leg_r") then
 		return "rLeg"
 	end
 	return "body"
@@ -158,12 +159,21 @@ local function cloneSkin(rec: SantaLook)
 	rec.skinTry = os.clock() + 1
 	local clone = template:Clone()
 	clone.Name = "SantaSkin"
-	local isPbr = template:GetAttribute("IsPbrMesh") == true
+	-- Clear FBX Z-up -90 deg PrimaryPart.PivotOffset so bounding-box height & footBase stay upright and world-aligned
+	if clone.PrimaryPart then
+		clone.PrimaryPart.PivotOffset = CFrame.identity
+	end
+	clone.WorldPivot = CFrame.identity
+	local _, rawSz = clone:GetBoundingBox()
+	local targetH = C.BodySize.Y * (C.PbrScale or 1.15)
+	if rawSz.Y > 0.1 then
+		clone:ScaleTo(clone:GetScale() * (targetH / rawSz.Y))
+	end
+	local isPbr = template:GetAttribute("IsPbrMesh") == true or clone:FindFirstChildWhichIsA("Bone", true) ~= nil
 	rec.isPbr = isPbr
-	local scale = if isPbr then (C.PbrScale or 1.15) else (C.Scale or 2.2)
-	clone:ScaleTo(scale)
 	local pcf = clone:GetPivot()
 	local _, sz = clone:GetBoundingBox()
+	rec.headPivotY = sz.Y * 0.72
 	-- Record each segmented mesh part relative to bottom center of model & sanitize any green/radiation visuals
 	local minY = math.huge
 	for _, d in clone:GetDescendants() do
@@ -417,6 +427,7 @@ local function scanBosses()
 				eyes = {},
 				eyeRels = {},
 				eyeY = 12,
+				headPivotY = 14,
 				crystals = {},
 				sackGlow = nil,
 				flash = nil,
@@ -722,6 +733,7 @@ RunService.RenderStepped:Connect(function(rawDt: number)
 			table.insert(listCF, rootCF * localCF)
 		end
 		-- Also articulate skinned Bone rigs (e.g. single-mesh FBX) so every skeletal limb & eye socket tracks cleanly
+		local hasHeadBone = false
 		for _, br in rec.bones do
 			local euler = CFrame.identity
 			if br.role == "rArm" or br.role == "weapon" then
@@ -729,6 +741,7 @@ RunService.RenderStepped:Connect(function(rawDt: number)
 			elseif br.role == "lArm" then
 				euler = lArmRot
 			elseif br.role == "head" then
+				hasHeadBone = true
 				euler = headRot
 			elseif br.role == "cape" then
 				euler = capeRot
@@ -745,6 +758,7 @@ RunService.RenderStepped:Connect(function(rawDt: number)
 			local eyeShift = CFrame.new(math.sin(rec.lookYaw) * 0.12, math.sin(rec.lookPitch) * 0.08, 0)
 			local eyeBase = if headPartRec
 				then rootCF * CFrame.new(headPartRec.pivot) * headRot * CFrame.new(-headPartRec.pivot)
+				elseif hasHeadBone then rootCF * CFrame.new(0, rec.headPivotY, 0) * headRot * CFrame.new(0, -rec.headPivotY, 0)
 				else rootCF
 			table.insert(listP, eye)
 			table.insert(listCF, eyeBase * rec.eyeRels[i] * eyeShift)

@@ -109,6 +109,7 @@ export type Params = {
 	stateAt: number?, -- when the state last changed
 	happy: boolean?, -- tame: a faster wag, sits when you stop, playful hops
 	lookYaw: number?, -- degrees from its nose to you (+ = its left); the head turns to you when calm
+	lookPitch: number?, -- degrees vertically toward you (+ = up, - = down)
 	move: string?, -- bosses: the attack being warned about / struck (Sweep, Slam, TailSweep, ClawSnap ...)
 	open: number?, -- the saucer: hatch 0 (shut) .. 1 (open)
 	clip: string?, -- remake-shellback: the Blender clip to play (BlenderSkin.Drive), clipKey restarts it, clipSpeed
@@ -573,7 +574,7 @@ local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, h
 		if look and abs(look) < 120 then -- you are close: it watches you (and tilts its head now and then)
 			g.hy = clamp(look, -55, 55)
 			g.hr = -clamp(look * 0.12, -8, 8)
-			g.hp = 6 + sin(ts * 0.4) * 3
+			g.hp = (if p.lookPitch then clamp(p.lookPitch, -20, 26) else 6) + sin(ts * 0.4) * 3
 		else
 			g.hy = sin(ts * 0.55) * 22 + sin(ts * 1.3) * 8
 			g.hp = sin(ts * 0.4) * 5
@@ -581,7 +582,7 @@ local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, h
 	elseif state == "Sniff" then -- it smells your fish: nose up at you, sniffing, the whole back end wagging
 		local look = p.lookYaw
 		g.hy = if look then clamp(look, -55, 55) else 0
-		g.hp = 14
+		g.hp = if p.lookPitch then clamp(p.lookPitch + 8, -10, 28) else 14
 		f.hp += sin(t * 18) * 3
 		f.hr += sin(ts * 1.1) * 6 -- (the server already sways the whole body side to side while it sniffs)
 	elseif alert then
@@ -589,7 +590,7 @@ local function quad(rig: Rig, state: string, t: number, p: Params, ak: number, h
 			g.hy = clamp(p.lookYaw, -45, 45)
 			g.hr = -clamp(p.lookYaw * 0.15, -10, 10)
 		end
-		g.hp = -6 -- head down, eyes on you
+		g.hp = if p.lookPitch then clamp(p.lookPitch - 4, -22, 22) else -6 -- head down, eyes on you
 		g.tp = 20
 	end
 	-- the tail: a happy wag, a slow gator sweep, stiff when it is about to strike
@@ -793,7 +794,7 @@ local function crab(rig: Rig, state: string, t: number, p: Params, ak: number, h
 	g.amp = moveFrac * 24
 	if moveFrac > 0.15 and state ~= "Tell" and ak <= 0 and not rig.boss then
 		g.byaw = 70 * rig.walkSide * smooth((moveFrac - 0.15) / 0.3)
-	elseif state == "Idle" and p.lookYaw and abs(p.lookYaw) < 120 and not rig.boss then
+	elseif (state == "Idle" or alert) and p.lookYaw and abs(p.lookYaw) < 120 and not rig.boss then
 		g.byaw = clamp(p.lookYaw * 0.45, -28, 28)
 	end
 	f.br += sin(rig.phase * 2) * 3 * moveFrac
@@ -886,11 +887,17 @@ local function biped(rig: Rig, state: string, t: number, p: Params, ak: number, 
 		if look and abs(look) < 120 then
 			g.hy = clamp(look, -50, 50)
 			g.hr = -clamp(look * 0.14, -10, 10)
+			if p.lookPitch then
+				g.hp = clamp(p.lookPitch, -20, 25)
+			end
 		else
 			g.hy = sin(ts * 0.45) * 15
 		end
 	elseif (alert or state == "Tell") and p.lookYaw then
 		g.hy = clamp(p.lookYaw, -45, 45)
+		if p.lookPitch then
+			g.hp = clamp(p.lookPitch, -20, 22)
+		end
 	end
 	-- walk: legs, arms against legs, a waddle
 	g.amp = moveFrac * (if brute then 24 else 30)
@@ -909,8 +916,8 @@ local function biped(rig: Rig, state: string, t: number, p: Params, ak: number, 
 		g.armLo, g.armRo = -15, -15
 	end
 	if state == "Tell" and not custom then
-		if brute then -- both arms up over its head, leaning back
-			g.armL, g.armR = 160, 160
+		if brute then -- both arms up over its head, leaning back within shoulder joint limit
+			g.armL, g.armR = 122, 122
 			g.armLo, g.armRo = 12, 12
 			g.bp = 14
 			g.bz = 0.08
@@ -969,8 +976,8 @@ local function biped(rig: Rig, state: string, t: number, p: Params, ak: number, 
 	end
 	if habit then
 		local e = hold(hp)
-		if habit == "Stretch" then -- arms way up, leaning back
-			g.armL, g.armR = 170 * e, 170 * e
+		if habit == "Stretch" then -- arms way up, leaning back within anatomical shoulder range
+			g.armL, g.armR = 122 * e, 122 * e
 			g.armLo, g.armRo = 15 * e, 15 * e
 			g.bp = 10 * e
 			g.hp = 15 * e
@@ -983,9 +990,10 @@ local function biped(rig: Rig, state: string, t: number, p: Params, ak: number, 
 			f.armR += sin(t * 16 + PI) * 25 * e
 			g.bp = 6 * e
 			g.hp = 12 * e
-		elseif habit == "Wave" then -- one arm up, waving hello
-			g.armRo = 150 * e
-			f.armR += sin(t * 14) * 20 * e
+		elseif habit == "Wave" then -- one arm raised comfortably at the shoulder, waving hello
+			g.armR = 112 * e
+			g.armRo = 32 * e
+			f.armR += sin(t * 14) * 16 * e
 			g.hr = 12 * e
 			g.hy = -20 * e
 		end
@@ -1002,6 +1010,9 @@ local function shellback(rig: Rig, state: string, t: number, p: Params, a: numbe
 	local s = (t - (p.stateAt or t)) * (C.PoseResponse or 1)
 	local look = p.lookYaw
 	g.stalkY = if look then clamp(look, -50, 50) else sin(ts * 0.5) * 25
+	if p.lookPitch then
+		g.stalkP = clamp(p.lookPitch, -24, 24)
+	end
 	f.stalkP += sin(ts * 1.7) * 5
 	f.stalkY += sin(ts * 2.3) * 4
 	f.ja += (sin(ts * 3.1) * 0.5 + 0.5) * 10
@@ -1064,6 +1075,9 @@ local function iggy(rig: Rig, state: string, t: number, p: Params, a: number, ak
 	g.tp = 5
 	if look and state ~= "Taunt" then
 		g.hy = clamp(look * 0.6, -35, 35)
+		if p.lookPitch then
+			g.hp = clamp(p.lookPitch, -18, 22)
+		end
 	end
 	f.ja += (sin(ts * 0.8) * 0.5 + 0.5) * 4
 	local mv = p.move
@@ -1361,9 +1375,19 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 	local neck = rig.neck
 	if neck then
 		local np = neck * sc
-		neckCF = bodyCF * CFrame.new(np) * CFrame.Angles(rad(v.hp), rad(v.hy), rad(v.hr)) * CFrame.new(-np)
+		local hPitch = clamp(v.hp, -55, 55)
+		local hYaw = clamp(v.hy, -58, 58)
+		local hRoll = clamp(v.hr, -38, 38)
+		neckCF = bodyCF * CFrame.new(np) * CFrame.Angles(rad(hPitch), rad(hYaw), rad(hRoll)) * CFrame.new(-np)
 	end
 	local legSit, amp, phase = v.legSit, v.amp, rig.phase
+	local jawAngle = clamp(v.ja, 0, C.AngleLimits.ja or 65)
+	local armMax = C.AngleLimits.armL or 125
+	local armOutMax = C.AngleLimits.armLo or 75
+	local legMax = C.AngleLimits.legSit or 85
+	local crabLegMax = C.AngleLimits.crabLeg or 72
+	local clawMax = C.AngleLimits.clawL or 80
+	local clawOutMax = C.AngleLimits.clawLo or 65
 	for _, j in rig.joints do
 		local role = j.role
 		local at = j.at * sc
@@ -1374,7 +1398,7 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 			cf = neckCF * CFrame.new(at)
 		elseif role == "jaw" then
 			local jp = j.pivot * sc
-			cf = neckCF * CFrame.new(jp) * CFrame.Angles(-rad(v.ja), 0, 0) * CFrame.new(at - jp)
+			cf = neckCF * CFrame.new(jp) * CFrame.Angles(-rad(jawAngle), 0, 0) * CFrame.new(at - jp)
 		elseif role == "dome" then
 			cf = bodyCF * CFrame.new(0, v.dome * H, 0) * CFrame.new(at)
 		else
@@ -1390,31 +1414,42 @@ function JointRig.Pose(rig: Rig, rootCF: CFrame, state: string, t: number, dt: n
 				elseif rig.kind == "Quad" and j.front then
 					ang -= v.legBack * 0.3
 				end
-				rot = CFrame.Angles(rad(ang), rad(j.side * v.br * 0.25), rad(j.side * (abs(v.br) * 0.2 + hk * 12)))
+				-- Strict summed hip/knee limit so overlapping walk + sit + recoil never over-bends a leg
+				ang = clamp(ang, -legMax, legMax)
+				local ry = clamp(j.side * v.br * 0.25, -24, 24)
+				local rz = clamp(j.side * (abs(v.br) * 0.2 + hk * 12), -26, 26)
+				rot = CFrame.Angles(rad(ang), rad(ry), rad(rz))
 			elseif role == "crablegs" then
-				local tick = sin(phase * 2 + j.phase) * amp + legSit
-				rot = CFrame.Angles(0, rad(sin(phase + j.phase) * amp * 0.4), rad(j.side * tick))
+				local tick = clamp(sin(phase * 2 + j.phase) * amp + legSit, -crabLegMax, crabLegMax)
+				local ry = clamp(sin(phase + j.phase) * amp * 0.4, -28, 28)
+				rot = CFrame.Angles(0, rad(ry), rad(j.side * tick))
 			elseif role == "arm" then
-				local pitch = if j.side < 0 then v.armL else v.armR
-				local out = if j.side < 0 then v.armLo else v.armRo
-				local yawTwist = -j.side * clamp(pitch * 0.12, -14, 14) + sin(phase + j.phase) * amp * 0.15
+				local rawPitch = if j.side < 0 then v.armL else v.armR
+				local rawOut = if j.side < 0 then v.armLo else v.armRo
+				local pitch = clamp(rawPitch, -armMax, armMax)
+				local out = clamp(rawOut, -armOutMax, armOutMax)
+				local yawTwist = clamp(-j.side * clamp(pitch * 0.12, -14, 14) + sin(phase + j.phase) * amp * 0.15, -24, 24)
 				rot = CFrame.Angles(rad(pitch), rad(yawTwist), rad(j.side * out))
 			elseif role == "claw" then
-				local pitch = if j.side < 0 then v.clawL else v.clawR
-				local spread = if j.side < 0 then v.clawLo else v.clawRo
+				local pitch = clamp(if j.side < 0 then v.clawL else v.clawR, -clawMax, clawMax)
+				local spread = clamp(if j.side < 0 then v.clawLo else v.clawRo, -clawOutMax, clawOutMax)
 				rot = CFrame.Angles(rad(pitch), rad(-j.side * spread), rad(j.side * spread * 0.22))
 			elseif role == "tail" then
-				rot = CFrame.Angles(-rad(v.tp), rad(v.ty), rad(v.ty * 0.25))
+				local tp = clamp(v.tp, -(C.AngleLimits.tp or 55), C.AngleLimits.tp or 55)
+				local ty = clamp(v.ty, -(C.AngleLimits.ty or 75), C.AngleLimits.ty or 75)
+				rot = CFrame.Angles(-rad(tp), rad(ty), rad(clamp(ty * 0.25, -22, 22)))
 			elseif role == "stalk" then -- both look the same way, a little splayed
-				rot = CFrame.Angles(rad(v.stalkP), rad(v.stalkY), rad(-j.side * 6))
+				local sp = clamp(v.stalkP, -(C.AngleLimits.stalkP or 55), C.AngleLimits.stalkP or 55)
+				local sy = clamp(v.stalkY, -(C.AngleLimits.stalkY or 60), C.AngleLimits.stalkY or 60)
+				rot = CFrame.Angles(rad(sp), rad(sy), rad(-j.side * 6))
 			elseif role == "lure" then
-				rot = CFrame.Angles(rad(v.lure), rad(v.lureY), 0)
+				rot = CFrame.Angles(rad(clamp(v.lure, -65, 65)), rad(clamp(v.lureY, -60, 60)), 0)
 			elseif role == "fin" then -- + = up and out on both sides
-				rot = CFrame.Angles(0, 0, rad(j.side * v.fin))
+				rot = CFrame.Angles(0, 0, rad(j.side * clamp(v.fin, -55, 55)))
 			elseif role == "rim" then
 				rot = CFrame.Angles(0, rig.spin, 0)
 			elseif role == "hatch" then -- swings down on its hinge
-				rot = CFrame.Angles(0, 0, -rad(v.hatch))
+				rot = CFrame.Angles(0, 0, -rad(clamp(v.hatch, 0, 100)))
 			else
 				rot = CFrame.identity
 			end

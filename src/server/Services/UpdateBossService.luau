@@ -271,14 +271,15 @@ local function telegraph(b: Boss, size: Vector3, cf: CFrame, shape: Enum.PartTyp
 end
 
 local function circle(b: Boss, at: Vector3, radius: number): BasePart
-	return telegraph(b, Vector3.new(0.2, radius * 2, radius * 2), CFrame.new(at.X, b.top + 0.12, at.Z) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
+	local y = floorTopAt(b, at) + 0.14
+	return telegraph(b, Vector3.new(0.2, radius * 2, radius * 2), CFrame.new(at.X, y, at.Z) * CFrame.Angles(0, 0, math.rad(90)), Enum.PartType.Cylinder)
 end
 
 local function strip(b: Boss, from: Vector3, to: Vector3, width: number): BasePart
 	local a, c = flat(from), flat(to)
 	local len = math.max(1, (c - a).Magnitude)
 	local mid = (a + c) / 2
-	local y = b.top + 0.12
+	local y = math.max(floorTopAt(b, from), floorTopAt(b, to)) + 0.14
 	return telegraph(b, Vector3.new(width, 0.2, len), CFrame.lookAt(Vector3.new(mid.X, y, mid.Z), Vector3.new(c.X, y, c.Z) + Vector3.new(0, 0, 1e-3)), Enum.PartType.Block)
 end
 
@@ -301,8 +302,8 @@ local function hurt(b: Boss, p: Player, amount: number, push: Vector3, hitSet: {
 		return
 	end
 	hitSet[p] = true
-	GearService.Hurt(hum, amount)
-	if remote then
+	local dealt = GearService.Hurt(hum, amount)
+	if dealt > 0 and Config.PLAYER_KNOCKBACK and remote and push.Magnitude > 0.1 then
 		(remote :: RemoteEvent):FireClient(p, "Push", push)
 	end
 end
@@ -491,10 +492,22 @@ local function spots(b: Boss, my: number, m: any, target: BasePart, key: string?
 	end
 	clearTelegraphs(b)
 	setMove(b, name)
-	if m.Leap then -- the boss itself lands on the first spot (Pelly's dive, Big Red's ladder, the Snap)
-		local d = flat(list[1] - b.pos)
+	if m.Leap then -- the boss physically leaps onto the first spot (Pelly's dive, Big Red's ladder, the Snap)
+		local startPos = b.pos
+		local d = flat(list[1] - startPos)
 		if d.Magnitude > 6 then
-			b.pos = clampIn(b, Vector3.new(list[1].X, b.top, list[1].Z) - d.Unit * 6, 4)
+			local landPos = clampIn(b, Vector3.new(list[1].X, b.top, list[1].Z) - d.Unit * 6, 4)
+			b.yaw = yawOf(d.Unit)
+			local t0 = os.clock()
+			local leapDur = 0.28
+			if not hold(b, my, leapDur, function()
+				local alpha = math.clamp((os.clock() - t0) / leapDur, 0, 1)
+				b.pos = clampIn(b, startPos:Lerp(landPos, alpha), 4)
+			end) then
+				return
+			end
+			b.pos = landPos
+			place(b)
 		end
 	end
 	local hitSet: { [Player]: boolean } = {}
@@ -529,26 +542,45 @@ local function tired(b: Boss, my: number)
 	end
 end
 
+local function henchmanGroup(b: Boss): string
+	return "UB_" .. b.raft.Name .. "_" .. b.id
+end
+
 local function spawnEmergingHenchmen(b: Boss, line: string, count: number)
-	local area = { cf = b.centre, half = Vector2.new(math.max(18, b.half.X - 12), math.max(18, b.half.Y - 12)) }
-	local group = "UB_" .. b.raft.Name .. "_" .. b.id
-	for i = 1, count do
-		local ang = (i / math.max(1, count)) * math.pi * 2 + math.random() * 0.8
-		local off = Vector2.new(math.cos(ang) * 14, math.sin(ang) * 14)
+	local group = henchmanGroup(b)
+	local slots = math.max(0, 4 - MutantService.Alive(group))
+	local spawnCount = math.min(count, slots)
+	if spawnCount <= 0 then
+		return
+	end
+	local myTok = b.token
+	for i = 1, spawnCount do
+		local ang = b.yaw + (i / math.max(1, spawnCount)) * math.pi * 2 + math.random() * 0.6
+		local targetWorld = clampIn(b, b.pos + Vector3.new(math.cos(ang) * 16, 0, math.sin(ang) * 16), 4)
+		local floorY = floorTopAt(b, targetWorld)
+		local loc = toLocal(b, targetWorld)
+		local off = Vector2.new(loc.X, loc.Z)
+		local baseAreaCF = CFrame.new(b.centre.Position.X, floorY, b.centre.Position.Z) * b.centre.Rotation
+		local area = {
+			cf = baseAreaCF * CFrame.new(0, -4.5, 0),
+			half = Vector2.new(math.max(18, b.half.X - 12), math.max(18, b.half.Y - 12)),
+		}
+		circle(b, targetWorld, 3.8)
 		local m = MutantService.Spawn(line, 1, area, group, off)
 		if m and m:IsA("Model") then
 			m:SetAttribute("PlayersOnly", true)
-			-- Emerge smoothly out of the cave floor/ground instead of popping into thin air
+			-- Emerge smoothly upward out of the cave floor via area.cf so MutantService step placement doesn't fight PivotTo
 			task.spawn(function()
-				local startCF = m:GetPivot()
-				m:PivotTo(startCF * CFrame.new(0, -4.5, 0))
-				for step = 1, 10 do
-					if not m.Parent then
+				for step = 1, 11 do
+					if not m.Parent or b.token ~= myTok then
 						return
 					end
-					m:PivotTo(startCF * CFrame.new(0, -4.5 * (1 - step / 10), 0))
+					local alpha = step / 11
+					local ease = 1 - (1 - alpha) ^ 3
+					area.cf = baseAreaCF * CFrame.new(0, -4.5 * (1 - ease), 0)
 					task.wait(0.05)
 				end
+				area.cf = baseAreaCF
 			end)
 		end
 	end
@@ -561,6 +593,7 @@ local function powerUp(b: Boss, my: number, m: any, key: string?)
 	if not hold(b, my, tell(b)) then
 		return
 	end
+	clearTelegraphs(b)
 	setMove(b, "Roar", m.Seconds or 1.2)
 	b.model:SetAttribute("PoweredUp", true)
 	spawnEmergingHenchmen(b, m.Henchmen or "Crab", m.Count or 2)
@@ -591,15 +624,20 @@ local function attack(b: Boss)
 		local m = b.c.Moves[moveKey]
 		if m then
 			executeMove(b, my, m, target, moveKey)
+			local comboWeak = false
 			if b.token == my and m.ComboNext then
 				local nextKey = m.ComboNext
 				local nextMove = b.c.Moves[nextKey]
-				local t2 = pickTarget(b)
-				if nextMove and t2 and hold(b, my, 0.25) then
-					executeMove(b, my, nextMove, t2, nextKey)
+				local pause = if b.model:GetAttribute("Angry") == true then 0.18 else 0.25
+				if nextMove and hold(b, my, pause) then
+					local t2 = pickTarget(b) or (if target.Parent then target else nil)
+					if t2 then
+						executeMove(b, my, nextMove, t2, nextKey)
+						comboWeak = nextMove.Weak == true
+					end
 				end
 			end
-			if b.token == my and m.Weak then
+			if b.token == my and (m.Weak or comboWeak) then
 				tired(b, my)
 			end
 		end
@@ -646,11 +684,14 @@ end
 local function win(b: Boss)
 	b.token += 1
 	clearTelegraphs(b)
+	MutantService.Clear(henchmanGroup(b))
 	b.weak:SetAttribute("Open", false)
 	b.busy = true
 	b.health = 0
 	setState(b, "Won")
 	b.model:SetAttribute("Angry", nil)
+	b.model:SetAttribute("PoweredUp", nil)
+	b.model:SetAttribute("Mood", nil)
 	setMove(b, "Death")
 	fx(b, "Beaten")
 	b.raft:SetAttribute("Beat_" .. b.id, true) -- trophy (TrophyService, Config.BOSS_TROPHY)
@@ -726,14 +767,24 @@ local function onHit(player: Player, id: any, hitPart: Instance?, hitPos: Vector
 		elseif staggerAccum[b.model] >= math.max(120, b.maxHealth * 0.35) then
 			staggerAccum[b.model] = 0
 			b.token += 1 -- cancel any in-flight attack/charge-up coroutine cleanly
+			local stagTok = b.token
 			clearTelegraphs(b)
 			b.weak:SetAttribute("Open", false)
-			b.busy = false
-			b.nextAttack = os.clock() + 1.0
+			b.busy = true
+			b.nextAttack = os.clock() + 1.05
 			b.model:SetAttribute("Mood", "Stagger")
 			b.model:SetAttribute("MoodAt", workspace:GetServerTimeNow())
 			setMove(b, "Hurt")
 			fx(b, "Stagger", hitAt)
+			task.delay(0.85, function()
+				if b.token == stagTok and b.lair.Parent then
+					b.model:SetAttribute("Mood", nil)
+					if b.state == "Fight" then
+						b.busy = false
+						setMove(b, "Idle")
+					end
+				end
+			end)
 		elseif b.health <= b.maxHealth * U.AngryShare and b.model:GetAttribute("Angry") ~= true then
 			b.model:SetAttribute("Angry", true)
 			fx(b, "Angry")
@@ -747,11 +798,14 @@ local function reset(b: Boss)
 	b.token += 1
 	staggerAccum[b.model] = nil
 	clearTelegraphs(b)
+	MutantService.Clear(henchmanGroup(b))
 	b.weak:SetAttribute("Open", false)
 	b.busy = false
 	b.step = 0
 	b.health = b.maxHealth
 	b.model:SetAttribute("Angry", nil)
+	b.model:SetAttribute("PoweredUp", nil)
+	b.model:SetAttribute("Mood", nil)
 	b.pos = b.home.Position
 	b.yaw = select(2, b.home:ToOrientation())
 	setState(b, "Idle")
@@ -766,6 +820,8 @@ local function startFight(b: Boss)
 	b.maxHealth = math.clamp(b.c.HpPerPlayer * n, b.c.MinHealth, b.c.MaxHealth)
 	b.health = b.maxHealth
 	b.step, b.busy = 0, false
+	b.model:SetAttribute("PoweredUp", nil)
+	b.model:SetAttribute("Mood", nil)
 	b.nextAttack = os.clock() + 1.5
 	b.lastNear = os.clock()
 	setState(b, "Fight")
@@ -795,7 +851,7 @@ local function wake(b: Boss, by: Player)
 			if watcher then
 				CutsceneService.PlayForCrew(watcher, "Intro" .. b.id, b.home)
 			end
-			task.delay(math.max(1, Cutscenes.Length("Intro" .. b.id) - 0.3), function()
+			task.delay(Cutscenes.Length("Intro" .. b.id), function()
 				if b.state == "Intro" and b.lair.Parent then
 					startFight(b)
 				end
@@ -816,8 +872,10 @@ local function mainLoop(b: Boss)
 				nextCheck = now + 0.5
 				if b.state == "Idle" then
 					for _, p in near(b, b.c.WakeRange or U.WakeRange) do
-						wake(b, p)
-						break
+						if p:GetAttribute("InCutscene") == nil then
+							wake(b, p)
+							break
+						end
 					end
 				end
 			end
@@ -848,8 +906,19 @@ local function mainLoop(b: Boss)
 				end
 				place(b)
 				if now >= b.nextAttack then
-					b.busy = true
-					task.spawn(attack, b)
+					local anyReady = false
+					for _, p in fighters(b) do
+						if p:GetAttribute("InCutscene") == nil then
+							anyReady = true
+							break
+						end
+					end
+					if anyReady then
+						b.busy = true
+						task.spawn(attack, b)
+					else
+						b.nextAttack = now + 0.25
+					end
 				end
 			end
 		end
@@ -1209,6 +1278,7 @@ local function drop(raft: Model)
 	if set then
 		for _, b in set do
 			b.token += 1
+			MutantService.Clear(henchmanGroup(b))
 			clearFighters(b)
 			staggerAccum[b.model] = nil
 			b.lair:Destroy()

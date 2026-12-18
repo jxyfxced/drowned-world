@@ -223,9 +223,13 @@ end
 
 -- Full-scale cave-lair origin & awakening cinematics (no small-to-big scaling gag).
 local function spawnCutsceneBoss(folder: Instance, id: string, baseCF: CFrame, glowColor: Color3)
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local bm = assets and assets:FindFirstChild("BlenderModels")
-	local tpl = bm and bm:FindFirstChild(id)
+	local bm = ReplicatedStorage:FindFirstChild("BlenderModels")
+	if not bm then
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		bm = assets and assets:FindFirstChild("BlenderModels")
+	end
+	local key = (U.Bosses[id] and U.Bosses[id].Look) or id
+	local tpl = bm and bm:FindFirstChild(key)
 	if tpl and tpl:IsA("Model") then
 		local clone = tpl:Clone()
 		for _, d in clone:GetDescendants() do
@@ -236,11 +240,23 @@ local function spawnCutsceneBoss(folder: Instance, id: string, baseCF: CFrame, g
 				d.CanTouch = false
 			end
 		end
-		clone:PivotTo(baseCF)
+		local _, tplSz = tpl:GetBoundingBox()
+		local cfgDef = U.Bosses[id]
+		if cfgDef and cfgDef.BodySize and tplSz.Y > 0.1 then
+			local wantFit = (cfgDef.BodySize :: Vector3) * UpdateBosses.BOSS_SCALE
+			local k = ((wantFit.X * wantFit.Y * wantFit.Z) / math.max(1e-3, tplSz.X * tplSz.Y * tplSz.Z)) ^ (1 / 3)
+			if k == k and k > 0 then
+				clone:ScaleTo(clone:GetScale() * k)
+			end
+		end
+		local bbCF, bbSz = clone:GetBoundingBox()
+		local pivY = clone:GetPivot().Position.Y
+		local bottomOff = pivY - (bbCF.Position.Y - bbSz.Y * 0.5)
+		clone:PivotTo(CFrame.new(baseCF.Position.X, baseCF.Position.Y + bottomOff, baseCF.Position.Z) * baseCF.Rotation)
 		clone.Parent = folder
 		return
 	end
-	local m, rest = standIn(id, 1.0)
+	local m, rest = standIn(id, UpdateBosses.BOSS_SCALE)
 	m.Parent = folder
 	local parts, cfs = {}, {}
 	pose(rest, baseCF, parts, cfs)
@@ -306,14 +322,23 @@ type Look = {
 	model: Model,
 	anchor: Part,
 	rest: { [BasePart]: CFrame },
+	headRestY: number,
 	weakGlow: BasePart?,
+	flash: Highlight?,
 	id: string,
 	scale: number,
 	skin: any?,
 	skinBottomOffset: number,
+	skinBaseScale: number,
 	skinTry: number,
 	lastPos: Vector3?,
 	speed: number,
+	lastHp: number?,
+	hitAt: number,
+	lastMove: string,
+	attackAt: number,
+	lookYaw: number,
+	lookPitch: number,
 }
 local looks: { [Model]: Look } = {}
 local lookFolder = Instance.new("Folder")
@@ -351,18 +376,41 @@ local function track(m: Instance)
 	anchor.Transparency = 1
 	local glow = piece(model, "WeakGlow", V(1, 1, 1), CFrame.new(), C3(255, 190, 120), Enum.Material.Neon, Enum.PartType.Ball)
 	glow.Transparency = 1
+	local headRestY = 8 * scale
+	for p, off in rest do
+		if p.Name == "Head" or p.Name == "Skull" then
+			headRestY = off.Position.Y
+			break
+		end
+	end
+	local hl = Instance.new("Highlight")
+	hl.FillColor = Color3.new(1, 1, 1)
+	hl.FillTransparency = 0.35
+	hl.OutlineTransparency = 1
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Enabled = false
+	hl.Parent = model
 	looks[m] = {
 		model = model,
 		anchor = anchor,
 		rest = rest,
+		headRestY = headRestY,
 		weakGlow = glow,
+		flash = hl,
 		id = id,
 		scale = scale,
 		skin = nil,
 		skinBottomOffset = 0,
+		skinBaseScale = 1,
 		skinTry = 0,
 		lastPos = nil,
 		speed = 0,
+		lastHp = m:GetAttribute("Health") :: number?,
+		hitAt = -10,
+		lastMove = "",
+		attackAt = -10,
+		lookYaw = 0,
+		lookPitch = 0,
 	}
 end
 
@@ -399,6 +447,7 @@ local function trySkin(look: Look, m: Model, now: number)
 		local bbCF, bbSize = skin.model:GetBoundingBox()
 		local pivotY = cf.Position.Y
 		look.skinBottomOffset = math.max(bbSize.Y * 0.5, pivotY - (bbCF.Position.Y - bbSize.Y * 0.5))
+		look.skinBaseScale = skin.model:GetScale()
 		look.skin = skin
 		local hasVisiblePart = false
 		for _, d in skin.model:GetDescendants() do
@@ -454,8 +503,9 @@ ink.Parent = player:WaitForChild("PlayerGui")
 
 local parts: { BasePart } = {}
 local cfs: { CFrame } = {}
-local driveParams: { speed: number, attackAt: number?, hitAt: number? } = { speed = 0 }
+local driveParams: { speed: number, attackAt: number?, hitAt: number?, lookYaw: number? } = { speed = 0 }
 RunService.RenderStepped:Connect(function(dt: number)
+	dt = math.clamp(dt, 0.001, 0.1)
 	local cam = workspace.CurrentCamera
 	if not cam then
 		return
@@ -494,17 +544,53 @@ RunService.RenderStepped:Connect(function(dt: number)
 		end
 		look.lastPos = curPos
 
+		local hp = m:GetAttribute("Health") :: number?
+		if typeof(hp) == "number" and typeof(look.lastHp) == "number" and hp < look.lastHp then
+			look.hitAt = now
+		end
+		look.lastHp = hp
+		local hitAge = now - look.hitAt
+		if look.flash then
+			look.flash.Enabled = hitAge < 0.14
+		end
+		local hk = if hitAge >= 0 and hitAge < 0.3 then math.sin((1 - hitAge / 0.3) * math.pi) else 0
+
 		local move = str(m, "Move")
 		local state = str(m, "State")
+		local mood = str(m, "Mood")
+		local isTell = string.sub(move, -4) == "Tell"
+		local isActiveMove = move ~= "" and move ~= "Idle" and move ~= "Weak" and move ~= "Death" and move ~= "Hurt" and not isTell
+		if isActiveMove and move ~= look.lastMove then
+			look.attackAt = now
+		end
+		look.lastMove = move
+
 		local t = serverNow - ((m:GetAttribute("MoveAt") :: number?) or 0)
+		local ak = if isActiveMove and t >= 0 and t < 0.55 then math.sin((t / 0.55) * math.pi) else 0
 		local at = groundedHome
 		local extraLift = 0
-		if string.sub(move, -4) == "Tell" then -- the tell: rears up and shivers (never dips below floor)
-			extraLift = 0.6
-			at = groundedHome * CFrame.new(0, extraLift, 0) * CFrame.Angles(math.rad(-6), math.sin(now * 30) * 0.02, 0)
-		elseif move == "Weak" then
+		if isTell then -- anticipation wind-up: rear up & shiver (never dips below floor)
+			extraLift = 0.65
+			at = groundedHome * CFrame.new(0, extraLift, 0.4) * CFrame.Angles(math.rad(-8), math.sin(now * 32) * 0.03, 0)
+		elseif move == "SlideRush" or move == "PouchScoop" or move == "ShellCharge" or move == "CartStampede" or move == "HookLunge" then
 			extraLift = 0.25
-			at = groundedHome * CFrame.new(0, extraLift, 0) * CFrame.Angles(math.rad(4), 0, math.rad(6))
+			at = groundedHome * CFrame.new(0, extraLift, -1.2 * ak) * CFrame.Angles(math.rad(10), 0, math.sin(now * 14) * 0.05)
+		elseif move == "RollSnap" or move == "DiveBomb" or move == "Snap" then
+			local arc = math.sin(math.clamp(t / 0.32, 0, 1) * math.pi)
+			extraLift = 3.4 * arc
+			at = groundedHome * CFrame.new(0, extraLift, -0.8 * arc) * CFrame.Angles(math.rad(12 * arc - 6), 0, 0)
+		elseif move == "SailSpin" then
+			extraLift = 0.4
+			at = groundedHome * CFrame.new(0, extraLift, 0) * CFrame.Angles(0, math.sin(now * 12) * 0.14, 0)
+		elseif move == "Roar" then
+			extraLift = 0.5
+			at = groundedHome * CFrame.new(0, extraLift, 0) * CFrame.Angles(math.rad(-10) * math.abs(math.sin(now * 4)), 0, math.sin(now * 24) * 0.03)
+		elseif move == "Weak" then
+			extraLift = 0.2
+			at = groundedHome * CFrame.new(0, extraLift, 0) * CFrame.Angles(math.rad(6), 0, math.rad(5) + math.sin(now * 6) * 0.03)
+		elseif mood == "Stagger" or move == "Hurt" then
+			extraLift = 0.25
+			at = groundedHome * CFrame.new(0, extraLift, 0.5) * CFrame.Angles(math.rad(-9), math.sin(now * 18) * 0.08, math.sin(now * 12) * 0.08)
 		elseif move == "Death" or state == "Won" then
 			if look.id == "Keeper" then
 				at = groundedHome -- shrinks back into Walt below
@@ -512,23 +598,32 @@ RunService.RenderStepped:Connect(function(dt: number)
 				extraLift = 0.35
 				at = groundedHome * CFrame.new(0, extraLift, 0) * CFrame.Angles(0, 0, math.rad(10))
 			end
-		elseif move == "Roar" then
-			at = groundedHome * CFrame.Angles(math.rad(-8) * math.abs(math.sin(now * 3)), 0, 0)
+		elseif isActiveMove then
+			at = groundedHome * CFrame.new(0, 0.25 * ak, -0.9 * ak) * CFrame.Angles(math.rad(8 * ak), 0, 0)
 		end
+		if hk > 0 and state ~= "Won" and move ~= "Death" then
+			at = at * CFrame.Angles(math.rad(4 * hk), 0, math.sin(now * 38) * 0.05 * hk)
+		end
+
 		local spin = (move == "SailSpin" and t) or 0
 		local keeperSmall = look.id == "Keeper" and (move == "Death" or state == "Won")
 		local playerRoot = myRoot()
-		local lookYaw = 0
+		local wantYaw, wantPitch = 0, 0
 		if playerRoot and state ~= "Won" and move ~= "Death" then
-			local toPlayer = (playerRoot.Position - groundedHome.Position) * Vector3.new(1, 0, 1)
-			if toPlayer.Magnitude > 0.5 then
-				local worldYaw = math.atan2(-toPlayer.X, -toPlayer.Z)
-				local _, bodyYaw = groundedHome:ToOrientation()
-				lookYaw = math.clamp(((worldYaw - bodyYaw + math.pi) % (2 * math.pi)) - math.pi, -0.75, 0.75)
+			local relP = groundedHome:PointToObjectSpace(playerRoot.Position)
+			local flatD = math.sqrt(relP.X * relP.X + relP.Z * relP.Z)
+			if flatD > 0.5 and flatD < 200 then
+				wantYaw = math.clamp(math.atan2(-relP.X, -relP.Z), -math.rad(45), math.rad(45))
+				wantPitch = math.clamp(math.atan2(relP.Y - look.headRestY, flatD), -math.rad(20), math.rad(24))
 			end
 		end
+		look.lookYaw += (wantYaw - look.lookYaw) * math.min(1, dt * 8)
+		look.lookPitch += (wantPitch - look.lookPitch) * math.min(1, dt * 8)
+
 		local walkAmp = math.min(1, look.speed / 12)
 		local breathe = math.sin(now * 2.4) * 0.04
+		local headCenter = Vector3.new(0, look.headRestY, 0)
+		local headRot = CFrame.Angles(math.clamp(look.lookPitch + breathe * 0.6, -0.45, 0.45), math.clamp(look.lookYaw, -0.8, 0.8), -look.lookYaw * 0.14)
 		pose(look.rest, at, parts, cfs, function(p: BasePart, cf: CFrame): CFrame
 			if spin > 0 and p:GetAttribute("Sail") ~= nil then
 				local hub = at * CFrame.new(0, 15.8 * look.scale, -2.8 * look.scale)
@@ -539,16 +634,27 @@ RunService.RenderStepped:Connect(function(dt: number)
 				return at * CFrame.new(rel.Position * 0.55) * rel.Rotation
 			end
 			local n = p.Name
-			if n == "Head" or n == "Skull" or n == "Eye" or n == "EyeL" or n == "EyeR" or n == "Pupil" then
-				return cf * CFrame.Angles(breathe * 0.6, lookYaw, 0)
-			elseif n:find("Arm") or n:find("Wing") or n:find("Club") or n:find("Claw") or n:find("Tentacle") then
-				local side = if n:find("L") then 1 else -1
-				return cf * CFrame.Angles(math.sin(now * 6.5) * (0.14 + 0.25 * walkAmp) * side, breathe * side, math.cos(now * 3.2) * 0.08 * side)
+			local relPos = at:PointToObjectSpace(cf.Position)
+			local relRot = at.Rotation:ToObjectSpace(cf.Rotation)
+			if n == "Head" or n == "Skull" or n == "Snout" or n == "Beak" or n == "Jaw" or n == "Tongue" or n == "Cap" or n == "Eye" or n == "EyeL" or n == "EyeR" or n == "Pupil" then
+				local jawOff = if n == "Jaw" or n == "Tongue" then CFrame.Angles(-math.max(0, math.sin(now * 4.5) * 0.14 + (if isTell or move == "Roar" then 0.25 else 0)), 0, 0) else CFrame.identity
+				return at * (CFrame.new(headCenter) * headRot * CFrame.new(relPos - headCenter)) * jawOff * relRot
+			elseif n:find("Arm") or n:find("Wing") or n:find("Club") or n:find("Claw") or n:find("Tentacle") or n:find("Shoulder") or n:find("Forearm") or n:find("Grip") then
+				local side = if relPos.X < 0 or n:find("L") then 1 else -1
+				local piv = Vector3.new(relPos.X, relPos.Y + p.Size.Y * 0.35, relPos.Z)
+				local pitch = math.clamp(math.sin(now * 6.5) * (0.14 + 0.24 * walkAmp) * side + (if isTell then -0.45 else 0.35 * ak), -1.05, 1.05)
+				local roll = math.clamp(math.cos(now * 3.2) * 0.08 * side, -0.45, 0.45)
+				local rot = CFrame.Angles(pitch, breathe * side, roll)
+				return at * (CFrame.new(piv) * rot * CFrame.new(relPos - piv)) * relRot
 			elseif n:find("Leg") or n:find("Foot") or n:find("Wheel") then
-				local side = if n:find("L") then 1 else -1
-				return cf * CFrame.Angles(math.sin(now * 7.5) * 0.32 * walkAmp * side, 0, 0)
-			elseif n:find("Tail") or n:find("Jaw") then
-				return cf * CFrame.Angles(math.sin(now * 4.5) * 0.12, math.sin(now * 3.4) * 0.22, 0)
+				local side = if relPos.X < 0 or n:find("L") then 1 else -1
+				local piv = Vector3.new(relPos.X, relPos.Y + p.Size.Y * 0.4, relPos.Z)
+				local swing = math.clamp(math.sin(now * 7.5) * 0.32 * walkAmp * side, -0.65, 0.65)
+				return at * (CFrame.new(piv) * CFrame.Angles(swing, 0, 0) * CFrame.new(relPos - piv)) * relRot
+			elseif n:find("Tail") then
+				local tailP = math.clamp(math.sin(now * 4.5) * 0.12, -0.35, 0.35)
+				local tailY = math.clamp(math.sin(now * 3.4) * 0.22 + (if move == "TailWhip" then math.sin(now * 16) * 0.55 else 0), -0.65, 0.65)
+				return cf * CFrame.Angles(tailP, tailY, 0)
 			end
 			return cf
 		end)
@@ -572,15 +678,26 @@ RunService.RenderStepped:Connect(function(dt: number)
 			table.insert(cfs, weak.CFrame)
 		end
 		if look.skin and look.skin.model then
-			local anchorCF = UpdateBosses.GroundedCFrame(at, floorTopY, look.skinBottomOffset, UpdateBosses.GROUND_CLEARANCE + extraLift)
+			local skinModel = look.skin.model :: Model
+			if keeperSmall then
+				local targetS = look.skinBaseScale * 0.55
+				if math.abs(skinModel:GetScale() - targetS) > 0.02 then
+					pcall(skinModel.ScaleTo, skinModel, targetS)
+				end
+			end
+			local skinBottom = if keeperSmall then look.skinBottomOffset * 0.55 else look.skinBottomOffset
+			local anchorCF = UpdateBosses.GroundedCFrame(at, floorTopY, skinBottom, UpdateBosses.GROUND_CLEARANCE + extraLift)
 			look.anchor.CFrame = anchorCF
 			local boneState = if move == "Death" or state == "Won" then "Beaten"
-				elseif string.sub(move, -4) == "Tell" or move == "Roar" then "Tell"
-				elseif move ~= "" and move ~= "Idle" and move ~= "Weak" then "Attack"
+				elseif isTell or move == "Roar" then "Tell"
+				elseif mood == "Stagger" or move == "Hurt" then "Hit"
+				elseif isActiveMove then "Attack"
 				elseif look.speed > 0.8 then "Walk"
 				else "Idle"
 			driveParams.speed = look.speed
-			driveParams.lookYaw = math.deg(lookYaw)
+			driveParams.attackAt = if look.attackAt > 0 then look.attackAt else nil
+			driveParams.hitAt = if look.hitAt > 0 then look.hitAt else nil
+			driveParams.lookYaw = math.deg(look.lookYaw)
 			BlenderSkin.Drive(look.skin, boneState, now, driveParams, anchorCF)
 		end
 	end
@@ -595,6 +712,9 @@ end)
 local remote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("UpdateBoss") :: RemoteEvent
 
 local function tryHit(): boolean
+	if player:GetAttribute("InLobby") == true or player:GetAttribute("InCutscene") ~= nil or player:GetAttribute("Downed") ~= nil then
+		return false
+	end
 	local r = myRoot()
 	if not r then
 		return false
@@ -648,16 +768,20 @@ end)
 
 local SOUNDS: { [string]: { string | number } } = {
 	Weak = { "WeakSpotOpen", 1 }, Angry = { "BossRoar", 0.9 }, Beaten = { "BossBeaten", 1 }, Bonk = { "HitMetal", 0.8 },
-	WaveMaker = { "Splash", 0.6 }, SlideRush = { "BossRoar", 1.1 }, RollSnap = { "BossImpact", 1 },
-	DiveBomb = { "Splash", 0.8 }, PouchScoop = { "Splash", 1.2 }, WingGust = { "Creak", 1.4 },
-	Snap = { "BossImpact", 0.9 }, SailSpin = { "Creak", 0.7 }, BallBurp = { "BossImpact", 1.4 },
-	HoseLash = { "BossImpact", 1.1 }, LadderSlam = { "HitMetal", 0.6 }, InkCloud = { "Splash", 0.5 },
-	CartStampede = { "HitMetal", 1.2 }, CorralCrush = { "HitMetal", 0.7 }, PriceGun = { "BossImpact", 1.6 },
-	LampSweep = { "WeakSpotOpen", 0.6 }, FogHorn = { "Horn", 0.5 }, Lantern = { "BossImpact", 1.2 },
+	Stagger = { "BossImpact", 0.8 }, Roar = { "BossRoar", 0.9 },
+	WaveMaker = { "Splash", 0.6 }, SlideRush = { "BossRoar", 1.1 }, RollSnap = { "BossImpact", 1 }, TailWhip = { "Splash", 1.1 },
+	DiveBomb = { "Splash", 0.8 }, PouchScoop = { "Splash", 1.2 }, BeakSnap = { "BossImpact", 1.2 }, WingGust = { "Creak", 1.4 },
+	Snap = { "BossImpact", 0.9 }, SailSpin = { "Creak", 0.7 }, ShellCharge = { "BossRoar", 1.0 }, BallBurp = { "BossImpact", 1.4 },
+	HoseLash = { "BossImpact", 1.1 }, TentacleSlam = { "BossImpact", 0.85 }, LadderSlam = { "HitMetal", 0.6 }, InkCloud = { "Splash", 0.5 },
+	CartStampede = { "HitMetal", 1.2 }, AisleSmash = { "HitMetal", 0.9 }, CorralCrush = { "HitMetal", 0.7 }, PriceGun = { "BossImpact", 1.6 },
+	LampSweep = { "WeakSpotOpen", 0.6 }, HookLunge = { "BossRoar", 1.0 }, FogHorn = { "Horn", 0.5 }, Lantern = { "BossImpact", 1.2 },
 }
 
 remote.OnClientEvent:Connect(function(action: string, a: any, b: any)
 	if action == "Push" and typeof(a) == "Vector3" then
+		if player:GetAttribute("InCutscene") ~= nil then
+			return
+		end
 		local r = if Config.PLAYER_KNOCKBACK then myRoot() else nil -- hits never push you (Config.PLAYER_KNOCKBACK)
 		if r then
 			r.AssemblyLinearVelocity = a
