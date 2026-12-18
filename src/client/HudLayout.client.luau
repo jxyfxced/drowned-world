@@ -26,6 +26,16 @@ do
 		end
 	end
 	task.spawn(setList, false)
+	task.spawn(function()
+		for _ = 1, 10 do
+			if pcall(function()
+				StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+			end) then
+				return
+			end
+			task.wait(0.5)
+		end
+	end)
 	local listOn = false
 	game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
 		if input.KeyCode == Enum.KeyCode.Tab and not processed then

@@ -932,15 +932,21 @@ end
 local globButton = Instance.new("TextButton")
 globButton.Name = "GlobButton"
 globButton.AnchorPoint = Vector2.new(1, 1)
-globButton.Position = UDim2.new(1, -230, 1, -210)
-globButton.Size = UDim2.fromOffset(70, 70)
+globButton.Position = UDim2.new(1, -18, 1, -220)
+globButton.Size = UDim2.fromOffset(56, 56)
 globButton.BackgroundColor3 = Color3.fromRGB(35, 96, 65)
 globButton.BackgroundTransparency = 0.15
-globButton.Text = "🟢"
+globButton.Text = "🟢\nGlob"
+globButton.Font = Enum.Font.GothamBold
+globButton.TextColor3 = Color3.new(1, 1, 1)
 globButton.TextScaled = true
 globButton.Visible = false
 globButton.Parent = popGui
 Instance.new("UICorner", globButton).CornerRadius = UDim.new(0.5, 0)
+local globStroke = Instance.new("UIStroke")
+globStroke.Color = Color3.fromRGB(16, 22, 24)
+globStroke.Thickness = 2
+globStroke.Parent = globButton
 globButton.Activated:Connect(globFire)
 
 local function globCheck()
@@ -1454,11 +1460,13 @@ end
 local scopeButton = Instance.new("TextButton") -- phones: tap to look / stop looking
 scopeButton.Name = "ScopeButton"
 scopeButton.AnchorPoint = Vector2.new(1, 1)
-scopeButton.Position = UDim2.new(1, -150, 1, -210)
-scopeButton.Size = UDim2.fromOffset(70, 70)
+scopeButton.Position = UDim2.new(1, -18, 1, -220)
+scopeButton.Size = UDim2.fromOffset(56, 56)
 scopeButton.BackgroundColor3 = Color3.fromRGB(30, 34, 44)
 scopeButton.BackgroundTransparency = 0.2
-scopeButton.Text = "🎯"
+scopeButton.Text = "🎯\nScope"
+scopeButton.Font = Enum.Font.GothamBold
+scopeButton.TextColor3 = Color3.new(1, 1, 1)
 scopeButton.TextScaled = true
 scopeButton.Visible = false
 scopeButton.Parent = popGui
