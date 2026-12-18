@@ -1959,7 +1959,7 @@ local Config = {
 		Pelly = { Model = 137175578066248, Texture = 108856463007580, Rig = {}, Profile = "Pelly", Surface = "Pelly", Shadow = true }, -- update boss
 		PuttPutt = { Model = 95597040563698, Texture = 80242163620132, Rig = {}, Profile = "PuttPutt", Surface = "PuttPutt", Shadow = true }, -- update boss
 		BigRed = { Model = 124074733315614, Texture = 121807203108985, Rig = {}, Profile = "BigRed", Surface = "BigRed", Shadow = true }, -- update boss
-		Cartzilla = { Model = 102180283292156, Texture = 96546222885235, Rig = {}, Profile = "Cartzilla", Surface = "Cartzilla", Shadow = true }, -- rebuilt Cartzilla_V2 true-3D PBR
+		Cartzilla = { Model = 102180283292156, Texture = 108934319337553, Rig = {}, Profile = "Cartzilla", Shadow = true }, -- rebuilt Cartzilla_V2 uses baked texture 108934319337553
 		Keeper = { Model = 92781513199010, Texture = 99990074400449, Rig = {}, Profile = "Keeper", Surface = "Keeper", Shadow = true }, -- update boss
 		-- remake-sal: Big Sal the Super from Blender (art/blender/scripts/real/bigsal.py, ranim Sal clips), drawn by
 		-- BigSalSkin.client (Config.HOOD_BOSS.Look) over the server's old Studio AI rig (kept as hit body + fallback).
