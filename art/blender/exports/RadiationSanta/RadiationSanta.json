@@ -2,10 +2,10 @@
  "name": "RadiationSanta",
  "version": "realism-1",
  "meshes": {
-  "RadiationSanta": 9500
+  "RadiationSanta": 9800
  },
- "tris_total": 9500,
- "max_influences": 4,
+ "tris_total": 9800,
+ "max_influences": 1,
  "bones": [
   {
    "name": "Root",
@@ -21,7 +21,7 @@
    "parent": "Root",
    "head": [
     0.0,
-    5.2,
+    5.8,
     0.0
    ]
   },
@@ -30,16 +30,16 @@
    "parent": "Body",
    "head": [
     0.0,
-    12.4,
-    -0.1
+    12.8,
+    -0.15
    ]
   },
   {
    "name": "ArmR",
    "parent": "Body",
    "head": [
-    3.7,
-    11.4,
+    3.8,
+    11.6,
     0.0
    ]
   },
@@ -47,8 +47,8 @@
    "name": "ArmL",
    "parent": "Body",
    "head": [
-    -3.7,
-    11.4,
+    -3.8,
+    11.6,
     0.0
    ]
   },
@@ -57,25 +57,25 @@
    "parent": "Body",
    "head": [
     0.0,
-    8.8,
-    2.7
+    9.2,
+    2.8
    ]
   }
  ],
  "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
  "times_s": {
-  "mesh+uv": 10.9,
-  "bake RadiationSanta_Normal_full.png": 20.4,
-  "bake RadiationSanta_AO_full.png": 25.9,
-  "bake RadiationSanta_Col_full.png": 57.4,
-  "bake RadiationSanta_Rough_full.png": 89.2,
-  "bake RadiationSanta_Metal_full.png": 115.7,
-  "deep maps": 115.9,
-  "bake": 115.9,
-  "export RadiationSanta.fbx": 121.1,
-  "export": 121.1
+  "mesh+uv": 12.7,
+  "bake RadiationSanta_Normal_full.png": 26.2,
+  "bake RadiationSanta_AO_full.png": 35.5,
+  "bake RadiationSanta_Col_full.png": 80.0,
+  "bake RadiationSanta_Rough_full.png": 125.3,
+  "bake RadiationSanta_Metal_full.png": 162.7,
+  "deep maps": 162.9,
+  "bake": 162.9,
+  "export RadiationSanta.fbx": 170.7,
+  "export": 170.7
  },
- "tris": 9500,
+ "tris": 9800,
  "unweighted": 0,
- "fbx": "art/blender/exports/RadiationSanta\\RadiationSanta.fbx"
+ "fbx": "C:\\Users\\glory\\Downloads\\drowned-world\\drowned-world\\art\\blender\\exports\\RadiationSanta\\RadiationSanta.fbx"
 }

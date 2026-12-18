@@ -16,7 +16,7 @@ import numpy as np
 from mathutils import Vector, Euler
 
 argv = sys.argv[sys.argv.index("--") + 1:]
-OUT, REPO = argv[0], argv[1]
+OUT, REPO = os.path.abspath(argv[0]), os.path.abspath(argv[1])
 NAME = "Cartzilla"
 os.makedirs(OUT, exist_ok=True)
 RENDERS = os.path.join(REPO, "art", "blender", "renders")
@@ -264,12 +264,13 @@ tick("bake")
 for h in his:
     bpy.data.objects.remove(h, do_unlink=True)
 
+# Render 3 QA views with strong directional shadows & specular depth (true 3D readability)
 pbr_preview_material(lo, base)
 bb = [Vector(b) for b in lo.bound_box]
 center = sum(bb, Vector()) / 8.0
-preview(os.path.join(RENDERS, f"{NAME}_front.png"), center, 25, direction=(0, -1, 0.12), size=640)
-preview(os.path.join(RENDERS, f"{NAME}_side.png"), center, 25, direction=(1, 0, 0.12), size=640)
-preview(os.path.join(RENDERS, f"{NAME}_3quarter.png"), center, 26, direction=(-0.58, -0.82, 0.25), size=640)
+preview(os.path.join(RENDERS, f"{NAME}_front.png"), center, 34, direction=(0, -1, 0.14), size=640, lens=42, sun=(35, 18, -42))
+preview(os.path.join(RENDERS, f"{NAME}_side.png"), center, 34, direction=(1, 0, 0.14), size=640, lens=42, sun=(35, 18, -42))
+preview(os.path.join(RENDERS, f"{NAME}_3quarter.png"), center, 35, direction=(-0.58, -0.82, 0.28), size=640, lens=42, sun=(35, 18, -42))
 
 fbx_material(lo, base, NAME + "_Mat")
 fbx_path = os.path.join(OUT, NAME + ".fbx")

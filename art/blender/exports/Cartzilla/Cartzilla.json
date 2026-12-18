@@ -73,18 +73,18 @@
  ],
  "front": "Blender -Y -> Roblox -Z (axis_forward Z, axis_up Y, FBX unit scale)",
  "times_s": {
-  "mesh+rig+uv": 11.8,
-  "bake Cartzilla_Normal_full.png": 32.2,
-  "bake Cartzilla_AO_full.png": 44.0,
-  "bake Cartzilla_Col_full.png": 129.4,
-  "bake Cartzilla_Rough_full.png": 215.3,
-  "bake Cartzilla_Metal_full.png": 294.4,
-  "deep maps": 294.6,
-  "bake": 294.6,
-  "export Cartzilla.fbx": 299.5,
-  "export": 299.5
+  "mesh+rig+uv": 17.8,
+  "bake Cartzilla_Normal_full.png": 45.4,
+  "bake Cartzilla_AO_full.png": 61.4,
+  "bake Cartzilla_Col_full.png": 178.7,
+  "bake Cartzilla_Rough_full.png": 282.5,
+  "bake Cartzilla_Metal_full.png": 383.8,
+  "deep maps": 384.0,
+  "bake": 384.0,
+  "export Cartzilla.fbx": 391.7,
+  "export": 391.7
  },
  "tris": 4696,
  "unweighted": 0,
- "fbx": "art/blender/exports/Cartzilla\\Cartzilla.fbx"
+ "fbx": "C:\\Users\\glory\\Downloads\\drowned-world\\drowned-world\\art\\blender\\exports\\Cartzilla\\Cartzilla.fbx"
 }
