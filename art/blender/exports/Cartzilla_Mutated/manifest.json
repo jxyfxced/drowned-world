@@ -1,8 +1,9 @@
 {
   "name": "Cartzilla_Mutated",
+  "version": "v2",
   "source_ref": "art/blender/refs/post_mutation/08_Cartzilla_Mutated.jpg",
-  "tris": 13600,
-  "vertices": 7600,
+  "tris": 16560,
+  "vertices": 9130,
   "unweighted_vertices": 0,
   "bones": [
     "Root",
@@ -10,14 +11,27 @@
     "Spine",
     "Chest",
     "Jaw",
+    "Core_Glow",
+    "Cage_Lower",
+    "Cage_Upper",
+    "Cable_Mid",
+    "Cable_Top",
     "L_Shoulder",
     "L_UpperArm",
+    "L_ElbowNerve",
     "L_Forearm",
     "L_Hand",
+    "L_Claw_1",
+    "L_Claw_2",
+    "L_Claw_3",
     "R_Shoulder",
     "R_UpperArm",
+    "R_ElbowNerve",
     "R_Forearm",
     "R_Hand",
+    "R_Claw_1",
+    "R_Claw_2",
+    "R_Claw_3",
     "L_Thigh",
     "L_Shin",
     "L_Foot",
@@ -27,11 +41,56 @@
     "R_Foot",
     "Wheel_R"
   ],
-  "bone_count": 21,
+  "bone_count": 34,
+  "actions": [
+    {
+      "name": "Idle",
+      "frames": 60,
+      "fps": 30,
+      "duration_s": 2.0,
+      "loop": true
+    },
+    {
+      "name": "Walk",
+      "frames": 36,
+      "fps": 30,
+      "duration_s": 1.2,
+      "loop": true
+    },
+    {
+      "name": "Attack",
+      "frames": 42,
+      "fps": 30,
+      "duration_s": 1.4,
+      "loop": false
+    },
+    {
+      "name": "Roar",
+      "frames": 48,
+      "fps": 30,
+      "duration_s": 1.6,
+      "loop": false
+    },
+    {
+      "name": "Hit",
+      "frames": 24,
+      "fps": 30,
+      "duration_s": 0.8,
+      "loop": false
+    },
+    {
+      "name": "Death",
+      "frames": 60,
+      "fps": 30,
+      "duration_s": 2.0,
+      "loop": false
+    }
+  ],
+  "action_count": 6,
   "bounding_box_blender_studs": {
     "min": [
       -4.582,
-      -3.2,
+      -3.189,
       -0.0
     ],
     "max": [
@@ -41,7 +100,7 @@
     ],
     "size": [
       9.164,
-      7.36,
+      7.349,
       15.905
     ]
   },
@@ -53,9 +112,12 @@
     "metalness": "art/blender/exports/Cartzilla_Mutated/Cartzilla_Mutated_Metalness.png"
   },
   "renders": [
-    "art/blender/renders/Cartzilla_Mutated_front.png",
-    "art/blender/renders/Cartzilla_Mutated_side.png",
-    "art/blender/renders/Cartzilla_Mutated_3quarter.png"
+    "art/blender/renders/Cartzilla_Mutated_v2_front.png",
+    "art/blender/renders/Cartzilla_Mutated_v2_side.png",
+    "art/blender/renders/Cartzilla_Mutated_v2_3quarter.png",
+    "art/blender/renders/Cartzilla_Mutated_v2_pose_roar.png",
+    "art/blender/renders/Cartzilla_Mutated_v2_pose_attack.png",
+    "art/blender/renders/Cartzilla_Mutated_v2_pose_walk.png"
   ],
   "ground_z": -0.0
 }
