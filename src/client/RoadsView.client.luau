@@ -103,19 +103,36 @@ local function boardwalk(parent: Instance, base: CFrame, length: number, rng: Ra
 	local gone = rng:NextNumber() < Config.ROUTE_BOARDWALK_GAP_CHANCE
 	local top = if gone then rng:NextNumber(0.5, 1.5) else 2.4
 	local depth = (Config.LOOK_WATER_DEPTH or 40) + 10 -- reaches solidly into seabed (-46), never floating!
-	for _, x in { -3, 3 } do
+	for _, x in { -3.2, 3.2 } do
 		for _, z in { -length / 2 + 1, length / 2 - 1 } do
 			part(m, "Piling", Vector3.new(top + depth, 2.2, 2.2), root * CFrame.new(x, (top - depth) / 2, z) * UPRIGHT, PILE, Enum.Material.Wood, Enum.PartType.Cylinder, true)
+			if not gone then
+				part(m, "RailPost", Vector3.new(0.6, 3.2, 0.6), root * CFrame.new(x, top + 2.0, z), PILE, Enum.Material.Wood, nil, false)
+			end
 		end
-		-- Diagonal timber brace tying front & back pilings near waterline
+		-- Diagonal timber brace tying front & back pilings near waterline + side handrails
 		if not gone then
 			part(m, "TimberBrace", Vector3.new(0.65, 0.7, length - 2), root * CFrame.new(x, 0.4, 0), PILE, Enum.Material.WoodPlanks, nil, false)
+			part(m, "HandRail", Vector3.new(0.45, 0.45, length - 1.2), root * CFrame.new(x, top + 3.4, 0), PLANK, Enum.Material.WoodPlanks, nil, false)
 		end
 	end
 	if not gone then
 		-- A little sag and twist so it reads as old and flooded, still flat enough to stand on.
-		local twist = CFrame.Angles(math.rad(rng:NextNumber(-2, 2)), math.rad(rng:NextNumber(-3, 3)), math.rad(rng:NextNumber(-3, 3)))
-		part(m, "Deck", Vector3.new(7.4, 0.7, length), root * CFrame.new(0, top + 0.3, 0) * twist, PLANK, Enum.Material.WoodPlanks, nil, true)
+		local twist = CFrame.Angles(math.rad(rng:NextNumber(-1.5, 1.5)), math.rad(rng:NextNumber(-2, 2)), math.rad(rng:NextNumber(-2, 2)))
+		part(m, "Deck", Vector3.new(7.6, 0.7, length), root * CFrame.new(0, top + 0.3, 0) * twist, PLANK, Enum.Material.WoodPlanks, nil, true)
+		-- Warm dockside lantern + crate/rope prop so boardwalk feels lived-in
+		local lSide = if rng:NextNumber() < 0.5 then -3.2 else 3.2
+		part(m, "LanternPost", Vector3.new(0.55, 5.4, 0.55), root * CFrame.new(lSide, top + 3.1, 0), PILE, Enum.Material.Wood, nil, false)
+		local lHead = part(m, "DockLantern", Vector3.new(1.1, 1.3, 1.1), root * CFrame.new(lSide, top + 6.0, 0), Color3.fromRGB(255, 214, 132), Enum.Material.Neon, nil, false)
+		local pl = Instance.new("PointLight")
+		pl.Color, pl.Range, pl.Brightness, pl.Shadows = Color3.fromRGB(255, 210, 128), 32, 1.2, false
+		pl.Parent = lHead
+		if rng:NextNumber() < 0.55 then
+			part(m, "DockCrate", Vector3.new(2.2, 1.9, 2.2), root * CFrame.new(-lSide * 0.62, top + 1.55, rng:NextNumber(-2, 2)) * CFrame.Angles(0, rng:NextNumber(0, 1), 0), Color3.fromRGB(168, 126, 78), Enum.Material.WoodPlanks, nil, true)
+		end
+	else
+		-- Intentional storm-broken plank stub at piling edge so gaps read as broken bridge, not missing geometry
+		part(m, "BrokenDeckStub", Vector3.new(7.4, 0.65, 3.2), root * CFrame.new(0, top + 0.25, -length / 2 + 1.8) * CFrame.Angles(math.rad(-14), 0, math.rad(4)), PLANK, Enum.Material.WoodPlanks, nil, true)
 	end
 	m.Parent = parent
 end

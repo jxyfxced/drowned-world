@@ -577,11 +577,18 @@ local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame,
 		end
 		addLandmarkIslet(Vector3.new(-hx - 30, 0, -hz * 0.55), 14, Enum.Material.Basalt)
 	elseif id == "Gulp" then
-		-- Tropical Pool Umbrellas, Giant Swim Rings & Coral Sandbar Islets
+		-- Tropical Pool Umbrellas, Beach Loungers, Tiki Torches & Coral Sandbar Islets
 		for _, sx in { -1, 1 } do
 			local uf = centre * CFrame.new(sx * hx * 0.44, 0, -hz * 0.22)
 			mkPart(cav, "UmbrellaPole", Vector3.new(0.7, 13, 0.7), uf * CFrame.new(0, 6.5, 0), Color3.fromRGB(235, 225, 200), Enum.Material.Wood, true)
 			mkPart(cav, "UmbrellaCanopy", Vector3.new(1.8, 14, 14), uf * CFrame.new(0, 13, 0) * CFrame.Angles(0, 0, math.pi * 0.5), if sx < 0 then Color3.fromRGB(255, 92, 68) else Color3.fromRGB(56, 188, 240), Enum.Material.Fabric, false).Shape = Enum.PartType.Cylinder
+			mkPart(cav, "BeachLounger", Vector3.new(4.0, 1.4, 8.6), uf * CFrame.new(sx * 5.2, 0.7, 2.5) * CFrame.Angles(0, math.rad(sx * -18), 0), Color3.fromRGB(244, 240, 228), Enum.Material.Fabric, true)
+			mkPart(cav, "TikiTorchPost", Vector3.new(0.6, 8.5, 0.6), uf * CFrame.new(-sx * 6.5, 4.25, -4.5), Color3.fromRGB(118, 78, 46), Enum.Material.Wood, true)
+			local flame = mkPart(cav, "TikiFlame", Vector3.new(1.3, 1.6, 1.3), uf * CFrame.new(-sx * 6.5, 9.0, -4.5), Color3.fromRGB(255, 168, 64), Enum.Material.Neon, false)
+			flame.Shape = Enum.PartType.Ball
+			local tl = Instance.new("PointLight")
+			tl.Color, tl.Range, tl.Brightness, tl.Shadows = Color3.fromRGB(255, 178, 86), 34, 1.5, false
+			tl.Parent = flame
 		end
 		addLandmarkIslet(Vector3.new(-hx - 34, 0, -hz * 0.5), 15, Enum.Material.Sand)
 		addLandmarkIslet(Vector3.new(hx + 34, 0, -hz * 0.5), 15, Enum.Material.Sand)
@@ -649,19 +656,33 @@ function BiomeWorld.BuildFrostbiteMap(biome: Model, centre: CFrame, seaY: number
 	local decor = Instance.new("Model")
 	decor.Name = "FrostbiteWorldMap"
 
-	-- 2. Giant Centerpiece Christmas Tree Plaza (48-stud hero pine with ornaments, golden star & gift piles)
+	-- 2. Giant Centerpiece Christmas Tree Plaza (conical layered boughs, ornaments, golden star, gift piles & warm plaza benches)
 	local treeCF = centre * CFrame.new(0, 0, -48)
-	mkPart(decor, "XmasTreeTrunk", Vector3.new(4.5, 14, 4.5), treeCF * CFrame.new(0, 7, 0), Color3.fromRGB(92, 56, 34), Enum.Material.Wood, true)
-	for tier = 1, 5 do
-		local w = 26 - tier * 4.2
-		local y = 10 + tier * 6.8
-		mkPart(decor, "XmasTreeTier", Vector3.new(w, 6.5, w), treeCF * CFrame.new(0, y, 0) * CFrame.Angles(0, math.rad(tier * 22), 0), Color3.fromRGB(24, 108, 56), Enum.Material.Grass, true)
+	mkPart(decor, "XmasTreeTrunk", Vector3.new(14, 5.0, 5.0), treeCF * CFrame.new(0, 7, 0) * CFrame.Angles(0, 0, math.pi * 0.5), Color3.fromRGB(92, 56, 34), Enum.Material.Wood, true).Shape = Enum.PartType.Cylinder
+	for tier = 1, 6 do
+		local dia = 29 - tier * 3.8
+		local y = 9 + tier * 6.0
+		local bough = mkPart(decor, "XmasTreeTier", Vector3.new(5.2, dia, dia), treeCF * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.pi * 0.5), Color3.fromRGB(24, 108, 56), Enum.Material.Grass, true)
+		bough.Shape = Enum.PartType.Cylinder
+		local snowCap = mkPart(decor, "XmasTreeSnow", Vector3.new(1.6, dia * 0.86, dia * 0.86), treeCF * CFrame.new(0, y + 2.2, 0) * CFrame.Angles(0, 0, math.pi * 0.5), Color3.fromRGB(238, 246, 255), Enum.Material.Snow, false)
+		snowCap.Shape = Enum.PartType.Cylinder
 		local orbCol = if tier % 2 == 0 then Color3.fromRGB(255, 76, 68) else Color3.fromRGB(255, 214, 88)
-		for oi = 1, 4 do
-			local oa = oi * math.pi * 0.5 + tier * 0.4
-			local orb = mkPart(decor, "XmasOrnament", Vector3.new(1.8, 1.8, 1.8), treeCF * CFrame.new(math.cos(oa) * (w * 0.46), y - 1.2, math.sin(oa) * (w * 0.46)), orbCol, Enum.Material.Neon, false)
+		for oi = 1, 6 do
+			local oa = oi * (math.pi / 3) + tier * 0.45
+			local orb = mkPart(decor, "XmasOrnament", Vector3.new(1.8, 1.8, 1.8), treeCF * CFrame.new(math.cos(oa) * (dia * 0.48), y - 0.8, math.sin(oa) * (dia * 0.48)), orbCol, Enum.Material.Neon, false)
 			orb.Shape = Enum.PartType.Ball
 		end
+	end
+	for gi = 1, 8 do
+		local ga = gi * (math.pi / 4)
+		local gr = 12 + (gi % 2) * 3.5
+		local gCol = if gi % 3 == 0 then Color3.fromRGB(218, 48, 56) elseif gi % 3 == 1 then Color3.fromRGB(48, 174, 92) else Color3.fromRGB(236, 186, 64)
+		mkPart(decor, "TreePlazaGift", Vector3.new(4.2, 3.6, 4.2), treeCF * CFrame.new(math.cos(ga) * gr, 1.8, math.sin(ga) * gr) * CFrame.Angles(0, ga, 0), gCol, Enum.Material.SmoothPlastic, true)
+	end
+	for _, bx in { -28, 28 } do
+		local bcf = treeCF * CFrame.new(bx, 0, 8) * CFrame.Angles(0, math.rad(if bx < 0 then 28 else -28), 0)
+		mkPart(decor, "PlazaBench", Vector3.new(8.5, 1.8, 3.2), bcf * CFrame.new(0, 0.9, 0), Color3.fromRGB(118, 76, 44), Enum.Material.WoodPlanks, true)
+		mkPart(decor, "PlazaBenchBack", Vector3.new(8.5, 2.2, 0.7), bcf * CFrame.new(0, 2.2, 1.2), Color3.fromRGB(118, 76, 44), Enum.Material.WoodPlanks, true)
 	end
 	local star = mkPart(decor, "XmasStar", Vector3.new(4.2, 4.2, 4.2), treeCF * CFrame.new(0, 46, 0) * CFrame.Angles(0.3, 0.5, 0.2), Color3.fromRGB(255, 224, 92), Enum.Material.Neon, false)
 	local starLight = Instance.new("PointLight")

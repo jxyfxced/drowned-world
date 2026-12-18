@@ -245,11 +245,19 @@ local function build()
 		local lean = CFrame.Angles(math.rad(rng:NextNumber(-7, 7)), yaw, math.rad(rng:NextNumber(-7, 7)))
 		local h = rng:NextNumber(22, 28)
 		local hit = raycastSolidTerrain(e, n)
-		local groundedY = if hit and hit.Position.Y > SEA - 12 then hit.Position.Y - 1.5 else SEA - 6
-		if not (hit and hit.Position.Y > SEA - 12) then
-			local colH = math.max(8, (SEA - 5) - ANCHOR_Y)
-			local col = part(m, "PalmSeabedPlanter", Vector3.new(colH, 4.4, 4.4), g(e, ANCHOR_Y + colH * 0.5, n) * CFrame.Angles(0, 0, math.rad(90)), CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Cylinder)
-			local _ = col
+		local onSolid = hit and hit.Position.Y > SEA - 12
+		local groundedY = if onSolid then hit.Position.Y - 1.5 else SEA + 1.35
+		if not onSolid then
+			-- Raised coastal seawall planter islet so palms never stick bare out of open water
+			local colH = math.max(10, (SEA + 1.2) - ANCHOR_Y)
+			part(m, "PalmSeabedPlanter", Vector3.new(colH, 10.5, 10.5), g(e, ANCHOR_Y + colH * 0.5, n) * CFrame.Angles(0, 0, math.rad(90)), CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Cylinder)
+			part(m, "PlanterRim", Vector3.new(1.1, 12.2, 12.2), g(e, SEA + 1.15, n) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(186, 178, 162), Enum.Material.Cobblestone, true, Enum.PartType.Cylinder)
+			part(m, "PlanterSoil", Vector3.new(1.2, 10.4, 10.4), g(e, SEA + 1.35, n) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(218, 198, 144), Enum.Material.Sand, true, Enum.PartType.Cylinder)
+			for si = 1, 3 do
+				local sa = yaw + si * 2.1
+				local sx, sz = math.cos(sa) * 3.4, math.sin(sa) * 3.4
+				part(m, "PlanterShrub", Vector3.new(2.2, 1.8, 2.2), g(e + sx, SEA + 2.2, n + sz), Color3.fromRGB(68, 134, 62), Enum.Material.Grass, false, Enum.PartType.Ball)
+			end
 		end
 		local assets = ReplicatedStorage:FindFirstChild("Assets")
 		local importedPalm = assets and (assets:FindFirstChild("StormCoastalPalm") or assets:FindFirstChild("CoastalPalm"))
@@ -843,13 +851,86 @@ local function build()
 			end
 		end
 
-		-- Interior multi-room partition wall with timber archway + coastal counter/shelves + real 3D crates
+		-- Rich room-personality interior: floor covering, warm pendant lamp, partition archway, wall art & themed furnishings
 		part(m, "RoomDividerL", Vector3.new(W0 * 0.35, H0 - 1, 1.1), cf * CFrame.new(-W0 * 0.31, floorY + (H0 - 1) / 2, 2), Color3.fromRGB(224, 218, 204), Enum.Material.Plaster, true)
 		part(m, "RoomDividerR", Vector3.new(W0 * 0.35, H0 - 1, 1.1), cf * CFrame.new(W0 * 0.31, floorY + (H0 - 1) / 2, 2), Color3.fromRGB(224, 218, 204), Enum.Material.Plaster, true)
-		part(m, "Counter", Vector3.new(12, 3.4, 3.4), cf * CFrame.new(-W0 * 0.24, floorY + 1.7, -D0 * 0.16), TIMBER, Enum.Material.WoodPlanks, true)
-		part(m, "CounterTop", Vector3.new(12.6, 0.35, 3.9), cf * CFrame.new(-W0 * 0.24, floorY + 3.5, -D0 * 0.16), TRIM_CREAM, Enum.Material.Marble, false)
-		part(m, "Table", Vector3.new(7.5, 2.8, 4.6), cf * CFrame.new(W0 * 0.24, floorY + 1.4, -D0 * 0.14), PLANK_WARM, Enum.Material.WoodPlanks, true)
-		part(m, "BackShelf", Vector3.new(10.5, 6.8, 2.5), cf * CFrame.new(-W0 * 0.25, floorY + 3.4, D0 * 0.32), TIMBER, Enum.Material.Wood, true)
+		part(m, "InteriorFloor", Vector3.new(W0 - 2.4, 0.35, D0 - 2.4), cf * CFrame.new(0, floorY + 0.65, 0), Color3.fromRGB(162, 124, 84), Enum.Material.WoodPlanks, false)
+		-- Hanging warm interior pendant lamp
+		part(m, "LampCord", Vector3.new(0.22, 2.8, 0.22), cf * CFrame.new(0, floorY + H0 - 1.4, -D0 * 0.12), IRON, Enum.Material.Metal, false)
+		local pShade = part(m, "PendantShade", Vector3.new(2.2, 0.9, 2.2), cf * CFrame.new(0, floorY + H0 - 2.9, -D0 * 0.12), awningCol, Enum.Material.Metal, false, Enum.PartType.Cylinder)
+		pShade.CFrame = pShade.CFrame * CFrame.Angles(0, 0, math.rad(90))
+		local pBulb = part(m, "PendantBulb", Vector3.new(0.9, 0.9, 0.9), cf * CFrame.new(0, floorY + H0 - 3.3, -D0 * 0.12), Color3.fromRGB(255, 224, 150), Enum.Material.Neon, false, Enum.PartType.Ball)
+		local iLight = Instance.new("PointLight")
+		iLight.Color = Color3.fromRGB(255, 214, 148)
+		iLight.Range = 28
+		iLight.Brightness = 1.35
+		iLight.Shadows = false
+		iLight.Parent = pBulb
+
+		local kind = h.Kind
+		local rugCol = if kind == "Villa" then Color3.fromRGB(72, 148, 162)
+			elseif kind == "Diner" then Color3.fromRGB(186, 62, 58)
+			elseif kind == "Shop" then Color3.fromRGB(214, 164, 78)
+			elseif kind == "BaitShop" then Color3.fromRGB(82, 126, 98)
+			else Color3.fromRGB(88, 94, 102)
+		part(m, "InteriorRug", Vector3.new(W0 * 0.48, 0.16, D0 * 0.34), cf * CFrame.new(0, floorY + 0.24, -D0 * 0.16), rugCol, Enum.Material.Fabric, false)
+		-- Framed wall art on divider wall
+		part(m, "WallArtFrame", Vector3.new(4.2, 2.8, 0.28), cf * CFrame.new(-W0 * 0.31, floorY + 6.4, 1.35), TIMBER, Enum.Material.Wood, false)
+		part(m, "WallArtCanvas", Vector3.new(3.5, 2.1, 0.32), cf * CFrame.new(-W0 * 0.31, floorY + 6.4, 1.32), awningCol:Lerp(TRIM_CREAM, 0.35), Enum.Material.SmoothPlastic, false)
+
+		if kind == "Villa" then
+			-- Front living room: coastal sofa + throw pillows, coffee table, TV stand + screen
+			part(m, "SofaBase", Vector3.new(8.8, 1.8, 3.6), cf * CFrame.new(-W0 * 0.24, floorY + 1.0, -D0 * 0.14), Color3.fromRGB(228, 222, 206), Enum.Material.Fabric, true)
+			part(m, "SofaBack", Vector3.new(8.8, 2.2, 0.9), cf * CFrame.new(-W0 * 0.24, floorY + 2.2, -D0 * 0.14 + 1.35), Color3.fromRGB(218, 210, 192), Enum.Material.Fabric, true)
+			for _, px in { -2.8, 2.8 } do
+				part(m, "ThrowPillow", Vector3.new(1.5, 1.1, 0.8), cf * CFrame.new(-W0 * 0.24 + px, floorY + 2.2, -D0 * 0.14 + 0.5) * CFrame.Angles(0.2, 0, px * 0.05), awningCol, Enum.Material.Fabric, false)
+			end
+			part(m, "CoffeeTable", Vector3.new(5.2, 1.5, 2.8), cf * CFrame.new(-W0 * 0.24, floorY + 0.85, -D0 * 0.28), PLANK_WARM, Enum.Material.WoodPlanks, true)
+			part(m, "TVStand", Vector3.new(7.2, 2.2, 2.2), cf * CFrame.new(W0 * 0.25, floorY + 1.2, -D0 * 0.18), TIMBER, Enum.Material.Wood, true)
+			part(m, "TVScreen", Vector3.new(5.4, 3.1, 0.35), cf * CFrame.new(W0 * 0.25, floorY + 4.1, -D0 * 0.18), Color3.fromRGB(24, 34, 48), Enum.Material.Glass, false)
+			-- Back bedroom: bed frame + colored quilt + pillows + nightstand lamp + clothes wardrobe
+			part(m, "BedFrame", Vector3.new(6.8, 1.4, 8.6), cf * CFrame.new(-W0 * 0.24, floorY + 0.8, D0 * 0.28), TIMBER, Enum.Material.Wood, true)
+			part(m, "BedQuilt", Vector3.new(6.4, 0.8, 6.4), cf * CFrame.new(-W0 * 0.24, floorY + 1.8, D0 * 0.28 - 0.8), awningCol, Enum.Material.Fabric, false)
+			for _, px in { -1.6, 1.6 } do
+				part(m, "BedPillow", Vector3.new(2.2, 0.65, 1.5), cf * CFrame.new(-W0 * 0.24 + px, floorY + 1.9, D0 * 0.28 + 3.1), TRIM_CREAM, Enum.Material.Fabric, false)
+			end
+			part(m, "Nightstand", Vector3.new(2.4, 2.2, 2.4), cf * CFrame.new(-W0 * 0.24 + 5.2, floorY + 1.2, D0 * 0.34), PLANK_WARM, Enum.Material.Wood, true)
+			part(m, "BedLamp", Vector3.new(1.2, 1.4, 1.2), cf * CFrame.new(-W0 * 0.24 + 5.2, floorY + 2.9, D0 * 0.34), Color3.fromRGB(255, 224, 148), Enum.Material.Neon, false)
+			part(m, "ClothesWardrobe", Vector3.new(6.2, 6.8, 2.6), cf * CFrame.new(W0 * 0.24, floorY + 3.5, D0 * 0.32), TIMBER, Enum.Material.WoodPlanks, true)
+		elseif kind == "Diner" then
+			-- Service counter + stools + register monitor + coffee urn + dining booths + menu board
+			part(m, "Counter", Vector3.new(13, 3.4, 3.2), cf * CFrame.new(-W0 * 0.22, floorY + 1.7, -D0 * 0.14), Color3.fromRGB(214, 72, 62), Enum.Material.SmoothPlastic, true)
+			part(m, "CounterTop", Vector3.new(13.6, 0.35, 3.7), cf * CFrame.new(-W0 * 0.22, floorY + 3.5, -D0 * 0.14), TRIM_CREAM, Enum.Material.Marble, false)
+			for si = -1, 1 do
+				part(m, "BarStool", Vector3.new(2.2, 1.8, 1.8), cf * CFrame.new(-W0 * 0.22 + si * 3.8, floorY + 1.1, -D0 * 0.14 - 3.0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(218, 62, 56), Enum.Material.SmoothPlastic, true, Enum.PartType.Cylinder)
+			end
+			part(m, "RegisterMonitor", Vector3.new(1.8, 1.5, 1.2), cf * CFrame.new(-W0 * 0.22 - 3.5, floorY + 4.4, -D0 * 0.14), Color3.fromRGB(40, 46, 54), Enum.Material.Metal, false)
+			part(m, "CoffeeUrn", Vector3.new(1.4, 1.8, 1.4), cf * CFrame.new(-W0 * 0.22 + 3.5, floorY + 4.5, -D0 * 0.14), Color3.fromRGB(196, 202, 210), Enum.Material.Metal, false, Enum.PartType.Cylinder)
+			part(m, "DinerTable", Vector3.new(6.4, 2.8, 3.8), cf * CFrame.new(W0 * 0.24, floorY + 1.4, -D0 * 0.16), TRIM_CREAM, Enum.Material.Marble, true)
+			for _, bz in { -2.8, 2.8 } do
+				part(m, "BoothBench", Vector3.new(6.4, 2.6, 1.8), cf * CFrame.new(W0 * 0.24, floorY + 1.4, -D0 * 0.16 + bz), Color3.fromRGB(58, 168, 178), Enum.Material.Fabric, true)
+			end
+			part(m, "MenuBoard", Vector3.new(8.5, 3.6, 0.35), cf * CFrame.new(-W0 * 0.24, floorY + 7.2, D0 * 0.34), Color3.fromRGB(28, 36, 32), Enum.Material.Slate, false)
+			part(m, "BackShelf", Vector3.new(10.5, 6.2, 2.4), cf * CFrame.new(-W0 * 0.24, floorY + 3.1, D0 * 0.32), TIMBER, Enum.Material.Wood, true)
+		elseif kind == "BaitShop" then
+			-- Bait tank, tackle shelf, counter + register, cooler chest
+			part(m, "Counter", Vector3.new(11.5, 3.4, 3.4), cf * CFrame.new(-W0 * 0.24, floorY + 1.7, -D0 * 0.16), TIMBER, Enum.Material.WoodPlanks, true)
+			part(m, "CounterTop", Vector3.new(12.0, 0.35, 3.8), cf * CFrame.new(-W0 * 0.24, floorY + 3.5, -D0 * 0.16), PLANK_WARM, Enum.Material.Wood, false)
+			part(m, "BaitTank", Vector3.new(6.8, 3.4, 4.2), cf * CFrame.new(W0 * 0.24, floorY + 1.7, -D0 * 0.16), Color3.fromRGB(58, 158, 178), Enum.Material.Glass, true)
+			part(m, "CoolerChest", Vector3.new(4.2, 2.2, 2.6), cf * CFrame.new(W0 * 0.24, floorY + 1.2, D0 * 0.24), Color3.fromRGB(52, 134, 208), Enum.Material.SmoothPlastic, true)
+			part(m, "TackleRack", Vector3.new(10.2, 6.8, 2.2), cf * CFrame.new(-W0 * 0.25, floorY + 3.4, D0 * 0.32), TIMBER, Enum.Material.Wood, true)
+		else
+			-- Shop / GasStation: checkout counter + monitor, display table with colorful goods, supply shelves
+			part(m, "Counter", Vector3.new(12, 3.4, 3.4), cf * CFrame.new(-W0 * 0.24, floorY + 1.7, -D0 * 0.16), TIMBER, Enum.Material.WoodPlanks, true)
+			part(m, "CounterTop", Vector3.new(12.6, 0.35, 3.9), cf * CFrame.new(-W0 * 0.24, floorY + 3.5, -D0 * 0.16), TRIM_CREAM, Enum.Material.Marble, false)
+			part(m, "PosMonitor", Vector3.new(1.8, 1.5, 1.0), cf * CFrame.new(-W0 * 0.24, floorY + 4.4, -D0 * 0.16), Color3.fromRGB(36, 42, 52), Enum.Material.Metal, false)
+			part(m, "DisplayTable", Vector3.new(7.5, 2.6, 4.4), cf * CFrame.new(W0 * 0.24, floorY + 1.3, -D0 * 0.14), PLANK_WARM, Enum.Material.WoodPlanks, true)
+			for ci = -1, 1 do
+				local itemCol = if ci == -1 then Color3.fromRGB(224, 86, 72) elseif ci == 0 then Color3.fromRGB(76, 178, 214) else Color3.fromRGB(238, 194, 78)
+				part(m, "ShelfGoods", Vector3.new(1.6, 1.4, 1.6), cf * CFrame.new(W0 * 0.24 + ci * 2.2, floorY + 3.3, -D0 * 0.14), itemCol, Enum.Material.SmoothPlastic, false)
+			end
+			part(m, "BackShelf", Vector3.new(10.5, 6.8, 2.5), cf * CFrame.new(-W0 * 0.25, floorY + 3.4, D0 * 0.32), TIMBER, Enum.Material.Wood, true)
+		end
 		if not placeRealMesh(m, "Crate", cf * CFrame.new(W0 * 0.26, floorY + 2.2, D0 * 0.28) * CFrame.Angles(0, math.rad(14), 0), 0.95, true) then
 			part(m, "BackCrate", Vector3.new(4.2, 4.2, 4.2), cf * CFrame.new(W0 * 0.26, floorY + 2.1, D0 * 0.28), Color3.fromRGB(168, 128, 78), Enum.Material.WoodPlanks, true)
 		end

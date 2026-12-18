@@ -143,70 +143,70 @@ Cutscenes.Defs = {
 			cine(shot(Vector3.new(-14, 6, -18), Vector3.new(-10, 5, -14), Vector3.new(0, 12, 0), 3.3, "Supplies! Open the crate."), 58, 56, "Out", "Cut"),
 		},
 	},
-	-- Seamless Boss Reveal Cutscenes (~3.6s max): Wide Establishing -> motivated 45°+ Tight Low-Angle Hero Cut, then right into combat.
+	-- Seamless Boss Reveal Cutscenes (~2.9s): Wide Establishing -> motivated 45°+ Tight Low-Angle Hero Cut, then right into combat.
 	Boss1 = {
 		Quiet = true,
 		Shots = {
-			cine(shot(Vector3.new(44, 28, -36), Vector3.new(36, 24, -26), Vector3.new(0, 18, 55), 1.9, "SHELLBACK RISES!", "Shellback"), 66, 64, "Sine"),
-			cine(shot(Vector3.new(-24, 10, -4), Vector3.new(-12, 11, -14), Vector3.new(0, 20, 55), 1.7, "Watch its charge-up — aim for the head!"), 54, 56, "Out", "Cut"),
+			cine(shot(Vector3.new(44, 28, -36), Vector3.new(36, 24, -26), Vector3.new(0, 18, 55), 1.5, "SHELLBACK RISES!", "Shellback"), 66, 64, "Sine"),
+			cine(shot(Vector3.new(-24, 10, -4), Vector3.new(-12, 11, -14), Vector3.new(0, 20, 55), 1.4, "Watch its charge-up — aim for the head!"), 54, 56, "Out", "Cut"),
 		},
 	},
 	HoodBoss = {
 		Quiet = true,
 		Shots = {
-			cine(shot(Vector3.new(24, 15, -24), Vector3.new(20, 13.5, -20), Vector3.new(0, 8, 0), 1.9, "HEY! Nobody takes my crates!", "Big Sal"), 66, 64, "Sine"),
-			cine(shot(Vector3.new(-11, 5.5, -13), Vector3.new(-7, 6.5, -12), Vector3.new(0, 10, 0), 1.7, "Interrupt his wind-up to stagger him!"), 54, 52, "Out", "Cut"),
+			cine(shot(Vector3.new(24, 15, -24), Vector3.new(20, 13.5, -20), Vector3.new(0, 8, 0), 1.5, "HEY! Nobody takes my crates!", "Big Sal"), 66, 64, "Sine"),
+			cine(shot(Vector3.new(-11, 5.5, -13), Vector3.new(-7, 6.5, -12), Vector3.new(0, 10, 0), 1.4, "Interrupt his wind-up to stagger him!"), 54, 52, "Out", "Cut"),
 		},
 	},
-	-- Tight, seamless 2-shot pre-fight boss encounter cutscenes (~3.8s):
+	-- Tight, seamless 2-shot pre-fight boss encounter cutscenes (~3.0s):
 	-- Shot 1 = Wide Establishing lair/emergence -> Shot 2 = motivated 65°+ Low-Angle Hero Cut into combat.
 	NeonIntro = {
 		Quiet = true,
 		Shots = {
-			cine(shot(Vector3.new(-24, 16, -26), Vector3.new(-19, 18, -22), Vector3.new(0, 20, 0), 2.0, "The blinking mall sign woke a giant jelly!", "Juno (radio)"), 68, 65, "Sine"),
-			cine(shot(Vector3.new(14, 9, -15), Vector3.new(10, 11, -13), Vector3.new(0, 19, 0), 1.8, "Pull the switch and strike when it's exposed!"), 54, 56, "Out", "Cut"),
+			cine(shot(Vector3.new(-24, 16, -26), Vector3.new(-19, 18, -22), Vector3.new(0, 20, 0), 1.6, "The blinking mall sign woke a giant jelly!", "Juno (radio)"), 68, 65, "Sine"),
+			cine(shot(Vector3.new(14, 9, -15), Vector3.new(10, 11, -13), Vector3.new(0, 19, 0), 1.4, "Pull the switch and strike when it's exposed!"), 54, 56, "Out", "Cut"),
 		},
 	},
 	BigMardiIntro = {
 		Quiet = true,
 		Shots = {
-			cine(shot(Vector3.new(-16, 9, -16), Vector3.new(-13, 8, -13), Vector3.new(0, 6, 0), 1.9, "A giant lizard crawled inside the dragon float!", "Juno (radio)"), 66, 64, "Sine"),
-			cine(shot(Vector3.new(9, 4.2, -10), Vector3.new(6.5, 4.8, -8.5), Vector3.new(0, 7, 1), 1.9, "LET THE GOOD TIMES BURN!", "Big Mardi", "Shake"), 52, 50, "Out", "Cut"),
+			cine(shot(Vector3.new(-16, 9, -16), Vector3.new(-13, 8, -13), Vector3.new(0, 6, 0), 1.5, "A giant lizard crawled inside the dragon float!", "Juno (radio)"), 66, 64, "Sine"),
+			cine(shot(Vector3.new(9, 4.2, -10), Vector3.new(6.5, 4.8, -8.5), Vector3.new(0, 7, 1), 1.4, "LET THE GOOD TIMES BURN!", "Big Mardi", "Shake"), 52, 50, "Out", "Cut"),
 		},
 	},
 	ScorchbillIntro = {
 		Quiet = true,
 		Shots = {
-			cine(shot(Vector3.new(18, 24, -4), Vector3.new(14, 22, 0), Vector3.new(0, 19, 21), 1.9, "The fuel leak mutated the airstrip heron!", "Juno (radio)"), 66, 64, "Sine"),
-			cine(shot(Vector3.new(-11, 14, 7), Vector3.new(-8, 15, 9), Vector3.new(0, 20, 21), 1.9, "SKRAAA! Cleared to BURN!", "Scorchbill", "Shake"), 52, 50, "Out", "Cut"),
+			cine(shot(Vector3.new(18, 24, -4), Vector3.new(14, 22, 0), Vector3.new(0, 19, 21), 1.5, "The fuel leak mutated the airstrip heron!", "Juno (radio)"), 66, 64, "Sine"),
+			cine(shot(Vector3.new(-11, 14, 7), Vector3.new(-8, 15, 9), Vector3.new(0, 20, 21), 1.4, "SKRAAA! Cleared to BURN!", "Scorchbill", "Shake"), 52, 50, "Out", "Cut"),
 		},
 	},
 	SpecimenXIntro = {
 		Quiet = true,
 		Shots = {
-			cine(shot(Vector3.new(15, 13, -4), Vector3.new(12, 11.5, 0), Vector3.new(0, 9, 16), 1.9, "Core sample 14-C broke out of the hatchery tank!", "Juno (radio)"), 66, 64, "Sine"),
-			cine(shot(Vector3.new(-9, 6.2, 5), Vector3.new(-6.5, 6.8, 7), Vector3.new(0, 9.5, 15), 1.9, "SPECIMEN AWAKE!", "Lab Speaker", "Shake"), 52, 50, "Out", "Cut"),
+			cine(shot(Vector3.new(15, 13, -4), Vector3.new(12, 11.5, 0), Vector3.new(0, 9, 16), 1.5, "Core sample 14-C broke out of the hatchery tank!", "Juno (radio)"), 66, 64, "Sine"),
+			cine(shot(Vector3.new(-9, 6.2, 5), Vector3.new(-6.5, 6.8, 7), Vector3.new(0, 9.5, 15), 1.4, "SPECIMEN AWAKE!", "Lab Speaker", "Shake"), 52, 50, "Out", "Cut"),
 		},
 	},
 	-- Big Sal's comeback (HoodBossService, Config HOOD_BOSS.Comeback): he drinks from his tank and gets back up.
 	HoodBossRise = {
 		Shots = {
-			cine(shot(Vector3.new(8, 9.5, -18), Vector3.new(6, 8.5, -14), Vector3.new(0, 7, 0), 1.9, "Sal drinks from his water tank...", "Big Sal"), 60, 58, "Sine"),
-			cine(shot(Vector3.new(-10, 5.5, -11), Vector3.new(-8, 7.5, -10), Vector3.new(0, 9.5, 0), 1.8, "He's back up — finish him!"), 54, 52, "Out", "Cut"),
+			cine(shot(Vector3.new(8, 9.5, -18), Vector3.new(6, 8.5, -14), Vector3.new(0, 7, 0), 1.5, "Sal drinks from his water tank...", "Big Sal"), 60, 58, "Sine"),
+			cine(shot(Vector3.new(-10, 5.5, -11), Vector3.new(-8, 7.5, -10), Vector3.new(0, 9.5, 0), 1.4, "He's back up — finish him!"), 54, 52, "Out", "Cut"),
 		},
 	},
 	BigLid = {
 		Quiet = true,
 		Shots = {
-			cine(shot(Vector3.new(13, 9, -20), Vector3.new(10, 8, -17), Vector3.new(0, 4, 0), 1.9, "Something oozed into the Lucky Gull's pay chest..."), 65, 63, "Sine"),
-			cine(shot(Vector3.new(-9, 3.8, -11), Vector3.new(-7, 4.5, -9.5), Vector3.new(0, 5.5, 0), 1.9, "MINE! ALL MINE!", "Big Lid", "Shake"), 52, 50, "Out", "Cut"),
+			cine(shot(Vector3.new(13, 9, -20), Vector3.new(10, 8, -17), Vector3.new(0, 4, 0), 1.5, "Something oozed into the Lucky Gull's pay chest..."), 65, 63, "Sine"),
+			cine(shot(Vector3.new(-9, 3.8, -11), Vector3.new(-7, 4.5, -9.5), Vector3.new(0, 5.5, 0), 1.4, "MINE! ALL MINE!", "Big Lid", "Shake"), 52, 50, "Out", "Cut"),
 		},
 	},
 	OldToot = {
 		Quiet = true,
 		Shots = {
-			cine(shot(Vector3.new(-22, 12, -32), Vector3.new(-17, 10.5, -27), Vector3.new(0, 5, 0), 1.9, "Tootsie sank in the flood... and woke up angry."), 66, 64, "Sine"),
-			cine(shot(Vector3.new(14, 5.5, -18), Vector3.new(10.5, 6.2, -15), Vector3.new(0, 6, 0), 1.9, "OLD TOOT! The raiders' tugboat!", "Old Toot", "Shake"), 54, 52, "Out", "Cut"),
+			cine(shot(Vector3.new(-22, 12, -32), Vector3.new(-17, 10.5, -27), Vector3.new(0, 5, 0), 1.5, "Tootsie sank in the flood... and woke up angry."), 66, 64, "Sine"),
+			cine(shot(Vector3.new(14, 5.5, -18), Vector3.new(10.5, 6.2, -15), Vector3.new(0, 6, 0), 1.4, "OLD TOOT! The raiders' tugboat!", "Old Toot", "Shake"), 54, 52, "Out", "Cut"),
 		},
 	},
 	-- Act I boss beaten: the board goes dark and sinks.
@@ -479,21 +479,21 @@ Cutscenes.Defs.BigYellow = {
 Cutscenes.Defs.OriginSanta = {
 	Quiet = true,
 	Shots = origin("OriginSanta", {
-		{ 3.0, V3(8, 5.2, 8), V3(3, 4.6, 4.5), V3(2, 3.2, -5.5), V3(4, 3.2, -5.5), 58 },
-		{ 2.8, V3(6.5, 3.0, 1.5), V3(3.8, 3.4, -1.0), V3(2.0, 2.2, -4.5), V3(3.5, 2.6, -5.0), 54 },
-		{ 3.4, V3(0.5, 2.4, 3.2), V3(-2.5, 4.5, 6.2), V3(3.5, 4.2, -4.8), V3(3.5, 5.2, -4.8), 64 },
-		{ 2.8, V3(-78, 7, -18), V3(-83, 9.5, -13), V3(-90, 5.5, 0), nil, 60 },
+		{ 2.2, V3(8, 5.2, 8), V3(3, 4.6, 4.5), V3(2, 3.2, -5.5), V3(4, 3.2, -5.5), 58 },
+		{ 2.0, V3(6.5, 3.0, 1.5), V3(3.8, 3.4, -1.0), V3(2.0, 2.2, -4.5), V3(3.5, 2.6, -5.0), 54 },
+		{ 2.5, V3(0.5, 2.4, 3.2), V3(-2.5, 4.5, 6.2), V3(3.5, 4.2, -4.8), V3(3.5, 5.2, -4.8), 64 },
+		{ 2.1, V3(-78, 7, -18), V3(-83, 9.5, -13), V3(-90, 5.5, 0), nil, 60 },
 	}),
 }
 Cutscenes.Defs.OriginSanta.Shots[2].Fx = "Shake"
 Cutscenes.Defs.OriginSanta.Shots[3].Fx = "Shake"
-Cutscenes.Defs.OriginSanta.Shots[4].Transition = "Dip"
+Cutscenes.Defs.OriginSanta.Shots[4].Transition = "Cut"
 
 Cutscenes.Defs.IntroSanta = {
 	Quiet = true,
 	Shots = {
-		cine(shot(Vector3.new(-22, 11, -30), Vector3.new(-16, 9, -24), Vector3.new(0, 7, 0), 2.1, "FROSTBITE SANTA!", "Santa"), 66, 62, "Sine"),
-		cine(shot(Vector3.new(14, 7.5, 18), Vector3.new(9, 8.2, 14), Vector3.new(0, 7.5, 2), 1.9, "Dodge the frozen gifts — hit his glowing ice pack!"), 54, 52, "Out", "Cut"),
+		cine(shot(Vector3.new(-22, 11, -30), Vector3.new(-16, 9, -24), Vector3.new(0, 7, 0), 1.6, "FROSTBITE SANTA!", "Santa"), 66, 62, "Sine"),
+		cine(shot(Vector3.new(14, 7.5, 18), Vector3.new(9, 8.2, 14), Vector3.new(0, 7.5, 2), 1.5, "Dodge the frozen gifts — hit his glowing ice pack!"), 54, 52, "Out", "Cut"),
 	},
 }
 
@@ -511,8 +511,8 @@ do
 		local id = "Rescue" .. string.gsub(h.Name, "[^%w]", "")
 		Cutscenes.Defs[id] = {
 			Shots = {
-				cine(shot(V(-9, 5.5, -10), V(-6.5, 4.6, -8.5), V(0, 2.2, 0), 2.2, `I'm {h.Name}! Thank you!`, h.Name), 62, 60, "Sine"),
-				cine(shot(V(2.4, 3.7, -8.2), V(1.4, 3.4, -6.8), V(0, 2.6, 0), 2.4, h.Job or "See you at the raft!", h.Name), 54, 52, "Out", "Cut"),
+				cine(shot(V(-9, 5.5, -10), V(-6.5, 4.6, -8.5), V(0, 2.2, 0), 1.6, `I'm {h.Name}! Thank you!`, h.Name), 62, 60, "Sine"),
+				cine(shot(V(2.4, 3.7, -8.2), V(1.4, 3.4, -6.8), V(0, 2.6, 0), 1.8, h.Job or "See you at the raft!", h.Name), 54, 52, "Out", "Cut"),
 			},
 		}
 	end
@@ -530,16 +530,16 @@ do
 		local Z = V(0, 0, 0)
 		Cutscenes.Defs["Origin" .. id] = {
 			Shots = {
-				withSet(shot(V(-18, 8, -44) * k, V(-10, 6, -26) * k, V(0, 5, 4) * k, 2.8), "UB_" .. id .. "_1", Z),
-				withSet(shot(V(10, 4.5, -22) * k, V(6, 5, -14) * k, V(0, 6, 4) * k, 2.6), "UB_" .. id .. "_2", Z, 52),
-				withSet(shot(V(0, 3.5, -20) * k, V(0, 5.5, -28) * k, V(0, 7, 2) * k, 3.0, nil, nil, "Shake"), "UB_" .. id .. "_3", Z),
-				withSet(shot(V(18, 14, -36) * k, V(12, 16, -42) * k, V(0, 7, 0) * k, 2.6), "UB_" .. id .. "_4", Z),
+				withSet(shot(V(-18, 8, -44) * k, V(-10, 6, -26) * k, V(0, 5, 4) * k, 2.1), "UB_" .. id .. "_1", Z),
+				withSet(shot(V(10, 4.5, -22) * k, V(6, 5, -14) * k, V(0, 6, 4) * k, 1.9), "UB_" .. id .. "_2", Z, 52),
+				withSet(shot(V(0, 3.5, -20) * k, V(0, 5.5, -28) * k, V(0, 7, 2) * k, 2.3, nil, nil, "Shake"), "UB_" .. id .. "_3", Z),
+				withSet(shot(V(18, 14, -36) * k, V(12, 16, -42) * k, V(0, 7, 0) * k, 1.9), "UB_" .. id .. "_4", Z),
 			},
 		}
 		Cutscenes.Defs["Intro" .. id] = {
 			Shots = {
-				cine(shot(V(-22, 11, -30) * k, V(-17, 9.5, -25) * k, V(0, 6, 0) * k, 2.4, nil, nil, "Shake"), 66, 64, "Sine"),
-				cine(shot(V(12, 4.8, -16) * k, V(9, 5.2, -13.5) * k, V(0, 4, 0) * k, 2.6, "Dodge red. Hit the glow!"), 54, 52, "Out", "Cut"),
+				cine(shot(V(-22, 11, -30) * k, V(-17, 9.5, -25) * k, V(0, 6, 0) * k, 1.6, nil, nil, "Shake"), 66, 64, "Sine"),
+				cine(shot(V(12, 4.8, -16) * k, V(9, 5.2, -13.5) * k, V(0, 4, 0) * k, 1.6, "Dodge red. Hit the glow!"), 54, 52, "Out", "Cut"),
 			},
 		}
 	end
