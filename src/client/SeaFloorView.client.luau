@@ -28,7 +28,7 @@ local IS_TOUCH_MOBILE = UserInputService.TouchEnabled
 	and not UserInputService.KeyboardEnabled
 	and not UserInputService.GamepadEnabled
 local MOBILE_SHARE = 0.55
-local DESKTOP_PART_BUDGET = 1250
+local DESKTOP_PART_BUDGET = 4500
 local MOBILE_PART_BUDGET = math.floor(DESKTOP_PART_BUDGET * MOBILE_SHARE) -- ~687 parts (~55%)
 local DESKTOP_ANIM_STEP = 0.12
 local MOBILE_ANIM_STEP = 0.25
@@ -603,6 +603,17 @@ local function lifeAt(p: Instance, kind: string, at: Vector3, rng: Random)
 		underwaterMonster(p, Vector3.new(at.X, SURFACE - rng:NextNumber(16, 32), at.Z), rng)
 	elseif kind == "BubbleVent" then
 		bubbleVent(p, at)
+	elseif kind == "MutantPuffer" then
+		local m = Instance.new("Model")
+		m.Name = "MutantPuffer"
+		local body = part(m, Vector3.new(1.5, 1.4, 1.7), CFrame.new(at + Vector3.new(0, rng:NextNumber(5, 14), 0)), Color3.fromRGB(110, 235, 155), Enum.Material.SmoothPlastic)
+		body.Shape = Enum.PartType.Ball
+		part(m, Vector3.new(0.4, 0.7, 0.5), body.CFrame * CFrame.new(0, 0, 0.9), Color3.fromRGB(80, 195, 130), Enum.Material.SmoothPlastic)
+		m.PrimaryPart = body
+		m.Parent = p
+		table.insert(movers, { model = m, kind = "Jelly", centre = body.Position, r = rng:NextNumber(3, 7), speed = rng:NextNumber(0.5, 1.2), phase = rng:NextNumber(0, 6.28), baseY = body.Position.Y, parts = { body } })
+	elseif kind == "GlowingSnapper" then
+		fishSchool(p, at + Vector3.new(0, rng:NextNumber(4, 16), 0), rng)
 	end
 end
 
@@ -717,9 +728,9 @@ local function placeThings(origin: Vector3, rng: Random, lite: boolean, radius: 
 		end
 		task.wait()
 	end
-	-- Vibrant Golden Kelp, Brain/Staghorn Coral, Seagrass, Sea Lions, Manta Rays, Turtles, Sharks, Abyssal Monsters & Bubble Vents!
-	local ambientCount = if lite then 18 else 36
-	local kinds = { "School", "School", "Coral", "Coral", "Seaweed", "Seaweed", "SeaLion", "MantaRay", "SeaTurtle", "PatrolShark", "AbyssalMonster", "BubbleVent", "Crab", "Jelly", "Starfish" }
+	-- Vibrant Golden Kelp, Brain/Staghorn Coral, Algae, Seagrass, Sea Lions, Manta Rays, Turtles, Sharks, Mutated Sea Critters & Bubble Vents!
+	local ambientCount = if lite then 90 else 220
+	local kinds = { "School", "School", "Coral", "Coral", "Seaweed", "Seaweed", "SeaLion", "MantaRay", "SeaTurtle", "PatrolShark", "AbyssalMonster", "BubbleVent", "Crab", "Jelly", "Starfish", "MutantPuffer", "GlowingSnapper" }
 	for _ = 1, ambientCount do
 		if partsBuilt >= partBudget then
 			break

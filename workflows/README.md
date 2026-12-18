@@ -8,7 +8,9 @@ Follow the matching template before diving into edits so you spend fewer tokens 
 
 | Workflow | Use When... | File |
 | :--- | :--- | :--- |
+| **Master Pro Multi-Agent Execution** | End-to-end Google Flow, Blender PBR, 10x ecosystem, & multi-agent gate | [`master-pro-execution.md`](master-pro-execution.md) |
 | **Universal Execution Template** | Starting any task in any codebase (copy-paste starter) | [`WORKFLOW_TEMPLATE.md`](WORKFLOW_TEMPLATE.md) |
+| **Master Pro Multi-Agent Execution** | End-to-end swarm execution, Google Flow, Blender 5.3, World/Combat/Turrets & ship gates | [`master-pro-execution.md`](master-pro-execution.md) |
 | **Roblox Feature & Bugfix** | Implementing or fixing Luau gameplay, UI, or services | [`roblox-feature-bugfix.md`](roblox-feature-bugfix.md) |
 | **Playtest Video & Screen Audit** | Diagnosing bugs from a gameplay video or screenshot set | [`playtest-video-audit.md`](playtest-video-audit.md) |
 | **Strict Pass/Fail Audit Rubric** | Binary Pass/Fail gates, contrastive examples, anti-yes-man review | [`playtest-audit-rubric.md`](playtest-audit-rubric.md) |

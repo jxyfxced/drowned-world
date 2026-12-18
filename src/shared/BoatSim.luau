@@ -226,7 +226,34 @@ local function bottomY(p: BasePart): number
 	return cf.Y - 0.5 * (math.abs(r10) * s.X + math.abs(r11) * s.Y + math.abs(r12) * s.Z)
 end
 
+-- Hard XZ exclusion around every raft in workspace.Rafts so boats/ships never spawn on or climb onto any raft.
+local function hitRaftNormal(at: Vector3, margin: number): Vector3?
+	local rafts = workspace:FindFirstChild("Rafts")
+	if not rafts then
+		return nil
+	end
+	for _, r in rafts:GetChildren() do
+		if r:IsA("Model") then
+			local cf, sz = r:GetBoundingBox()
+			local loc = cf:PointToObjectSpace(at)
+			local hx, hz = sz.X * 0.5 + margin, sz.Z * 0.5 + margin
+			if math.abs(loc.X) <= hx and math.abs(loc.Z) <= hz then
+				local dx, dz = hx - math.abs(loc.X), hz - math.abs(loc.Z)
+				local localNormal = if dx < dz
+					then Vector3.new(if loc.X >= 0 then 1 else -1, 0, 0)
+					else Vector3.new(0, 0, if loc.Z >= 0 then 1 else -1)
+				local wn = cf:VectorToWorldSpace(localNormal)
+				return Vector3.new(wn.X, 0, wn.Z).Unit
+			end
+		end
+	end
+	return nil
+end
+
 function BoatSim.OpenWater(at: Vector3, seaY: number): boolean
+	if hitRaftNormal(at, 4.5) ~= nil then
+		return false
+	end
 	downParams.FilterDescendantsInstances = skipList()
 	for _ = 1, 6 do -- look past see-through bits (leaves, signs) and bridges overhead to what is solid
 		local hit = workspace:Raycast(Vector3.new(at.X, seaY + 12, at.Z), Vector3.new(0, -24, 0), downParams)
@@ -245,6 +272,10 @@ end
 
 -- The normal of the solid thing in the way, or nil.
 function BoatSim.Blocked(model: Instance, from: Vector3, dir: Vector3, dist: number): Vector3?
+	local raftNorm = hitRaftNormal(from + dir * dist, 4.0) or hitRaftNormal(from + dir * (dist * 0.5), 4.0)
+	if raftNorm then
+		return raftNorm
+	end
 	aheadParams.FilterDescendantsInstances = skipList()
 	aheadParams:AddToFilter(model)
 	for _ = 1, 4 do -- look past see-through bits (nets, signs, meshes) to what is solid

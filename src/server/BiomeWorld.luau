@@ -193,9 +193,9 @@ function BiomeWorld.PopulateSeabed(
 	local m = Instance.new("Model")
 	m.Name = "UnderwaterTopography"
 
-	for i = 1, 20 do
-		local a = (i / 20) * math.pi * 2 + rng:NextNumber(-0.15, 0.15)
-		local d = radius + rng:NextNumber(8, 52)
+	for i = 1, 60 do
+		local a = (i / 60) * math.pi * 2 + rng:NextNumber(-0.18, 0.18)
+		local d = radius + rng:NextNumber(10, 150)
 		local pos = Vector3.new(centre.Position.X + math.cos(a) * d, seabedY, centre.Position.Z + math.sin(a) * d)
 		if i % 2 == 0 then
 			Terrain:FillBall(pos + Vector3.new(0, 2, 0), rng:NextNumber(9, 15), if i % 4 == 0 then Enum.Material.Rock else Enum.Material.Slate)

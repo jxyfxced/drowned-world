@@ -2501,17 +2501,21 @@ function RaftService.Start()
 		local lastFire: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
 		local THREAT_FOLDERS = { "Mutants", "Mimics", "NightHunters", "Iguanas", "Gators", "HoodBosses", "UpdateBosses", "Dogs" }
 		local function pickShooter(raft: Model): Player?
+			local fallback: Player? = nil
 			for _, p in Players:GetPlayers() do
-				if RaftService.GetPlayRaft(p) == raft and CanAct.Check(p) then
-					local char = p.Character
-					local root = char and char:FindFirstChild("HumanoidRootPart")
-					local hum = char and char:FindFirstChildOfClass("Humanoid")
-					if root and hum and hum.Health > 0 then
-						return p
+				if RaftService.GetPlayRaft(p) == raft then
+					fallback = fallback or p
+					if CanAct.Check(p) then
+						local char = p.Character
+						local root = char and char:FindFirstChild("HumanoidRootPart")
+						local hum = char and char:FindFirstChildOfClass("Humanoid")
+						if root and hum and hum.Health > 0 then
+							return p
+						end
 					end
 				end
 			end
-			return nil
+			return fallback
 		end
 		local function findNearestHostile(origin: Vector3, maxRange: number): (Instance?, Vector3?, any?, Instance?)
 			local bestInst: Instance? = nil
@@ -2584,9 +2588,7 @@ function RaftService.Start()
 						end
 					end
 				end
-				if r:GetAttribute("GeneratorOnline") == false then
-					continue
-				end
+				-- Auto-Turrets (HarpoonTurret & PlasmaTurret) always target & fire automatically when placed
 				local shooter = pickShooter(r)
 				-- Check all placed Auto-Turrets on 1st and upper decks
 				local pieces: { Instance } = r:GetChildren()

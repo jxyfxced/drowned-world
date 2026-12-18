@@ -166,7 +166,14 @@ local function mooring(raft: Model, kind: string, slot: number): CFrame?
 	end
 	local step = math.floor(slot / 2) * (if slot % 2 == 0 then 1 else -1)
 	local z = best.Position.Z + step * SLOT_STUDS
-	local at = Vector3.new(best.Position.X + best.Size.X / 2 + Config.BOATS[kind].Size.X / 2 + 1, HULL_Y, z)
+	local halfBoatX = Config.BOATS[kind].Size.X / 2
+	local at = Vector3.new(best.Position.X + best.Size.X / 2 + halfBoatX + 5, HULL_Y, z)
+	for _ = 1, 8 do
+		if BoatSim.OpenWater(at, SEA_Y) then
+			break
+		end
+		at += Vector3.new(6, 0, 0)
+	end
 	return CFrame.lookAt(at, at + Vector3.new(0, 0, -1))
 end
 

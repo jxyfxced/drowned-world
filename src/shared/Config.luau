@@ -593,11 +593,11 @@ local Config = {
 	-- FishSchools swims the sea-floor schools (SeaFloorView) with a tail wave, bursts and glides, curved turns and a
 	-- dart away when a swimmer comes close. The caught fish in your hand and on the catch pop uses the same look.
 	FISH_LOOK = {
-		Range = 120, -- studs from the camera: fish further away hold still (phones)
-		LiteRange = 70, -- the same once LiteMode is on
-		MaxFish = 70, -- swimming fish at most in the whole sea floor view
-		LiteMaxFish = 30, -- the same once LiteMode is on (new schools past it are not made)
-		SchoolSize = { 6, 10 },
+		Range = 220, -- studs from the camera: fish further away hold still (phones)
+		LiteRange = 110, -- the same once LiteMode is on
+		MaxFish = 350, -- swimming fish at most in the whole sea floor view
+		LiteMaxFish = 120, -- the same once LiteMode is on (new schools past it are not made)
+		SchoolSize = { 10, 18 },
 		Spacing = 2.4, -- studs between fish in a school
 		Cruise = 4, -- studs a second, normal swim
 		Burst = 13, -- studs a second in a short burst
@@ -6351,7 +6351,7 @@ local Config = {
 		Road = 24, -- road width
 		Walk = 8, -- sidewalk width each side
 		LotShare = 0.35, -- share of blocks that are parking lots instead of yards
-		ViewRadius = 220, -- studs round your raft the client paints lines and puts street things (phones: ~400 parts)
+		ViewRadius = 360, -- studs round your raft the client paints lines and puts street things (wide non-crowded spread)
 	},
 	-- Studio AI meshes for sea-floor things (SeaFloorView.client); "" = built from parts. Size = studs.
 	SEA_PROP_MESHES = {
@@ -6456,12 +6456,12 @@ local Config = {
 	-- They sit on the roofs of the places below (template parts tagged IguanaSpot, else the flat roof parts of the
 	-- place's Loot buildings), on any workspace part tagged IguanaSpot (drifter decks; attribute Count = how many),
 	-- and now and then on an edge piece of your own raft. No loot: pests, not a farm.
-	IGUANA_PLACES = { Pier = 2, Suburbs = 3, GasStation = 1, School = 2, Mall = 2, BusYard = 1, PalmettoCourts = 3, Gardens = 2 }, -- place Name -> iguanas there
+	IGUANA_PLACES = { Pier = 6, Suburbs = 10, GasStation = 4, School = 8, Mall = 8, BusYard = 6, PalmettoCourts = 10, Gardens = 8 }, -- place Name -> iguanas there
 	IGUANA_WAKE_RANGE = 160, -- a player this close to a place (flat studs from its centre) wakes its iguanas
 	IGUANA_SLEEP_RANGE = 240, -- nobody this close for IGUANA_SLEEP_SECONDS: the place's iguanas are removed
 	IGUANA_SLEEP_SECONDS = 10,
 	IGUANA_RESPAWN_SECONDS = 90, -- a flopped iguana comes back after this long (if someone is still near)
-	IGUANA_MAX_TOTAL = 30, -- never more iguanas than this in the server
+	IGUANA_MAX_TOTAL = 120, -- never more iguanas than this in the server
 	IGUANA_PERCH_MIN_AREA = 30, -- a roof part needs at least this top area (studs²) to hold an iguana
 	IGUANA_NOTICE_RANGE = 16, -- a player this close (and level with the roof) makes it hiss
 	IGUANA_HISS_SECONDS = 0.9, -- the tell: it hisses this long before it runs
@@ -6778,14 +6778,14 @@ local Config = {
 		-- really be in a flooded beach town: on the house roofs of Palm Street (yards), the apartment roof at
 		-- Seashell Apartments, the gas station (the first place most crews reach), the hotel, the pier and the bus yard.
 		-- Was { Suburbs = 2, BusYard = 2 } (the nearest one 450 studs out).
-		Places = { GasStation = 1, PalmettoCourts = 2, Suburbs = 3, Gardens = 1, Pier = 1, BusYard = 2 } :: { [string]: number },
+		Places = { GasStation = 4, PalmettoCourts = 7, Suburbs = 10, Gardens = 5, Pier = 4, BusYard = 7 } :: { [string]: number },
 		-- Homes: chance a new stray there is a "Lost pet" (Kinds.Pet: friendly, wags, can't be hit, feed it to keep it).
 		PetPlaces = { Suburbs = 0.6, PalmettoCourts = 0.5, Gardens = 0.4, GasStation = 0.5 } :: { [string]: number },
 		WakeRange = 160, -- a player this close to a place wakes its strays (like IGUANA_WAKE_RANGE)
 		SleepRange = 240,
 		SleepSeconds = 10,
 		RespawnSeconds = 180, -- a stray that swam off or was tamed is replaced after this long ("kind of rare")
-		MaxTotal = 16, -- never more dogs (wild + tame) than this in the server
+		MaxTotal = 60, -- never more dogs (wild + tame) than this in the server
 		Health = 40, -- paddle hits 15: 3 hits; crowbar 2
 		HitBase = 15, -- through GearService.Damage
 		HitRange = 10,
