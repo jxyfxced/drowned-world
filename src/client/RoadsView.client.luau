@@ -94,7 +94,7 @@ local function lamp(parent: Instance, base: CFrame, side: number, rng: Random, w
 	return working
 end
 
--- One boardwalk section: two pilings and a plank deck on top (stand on it), or only stumps where it is gone.
+-- One boardwalk section: thick grounded pilings extending all the way to the seabed + cross-brace + plank deck on top.
 local function boardwalk(parent: Instance, base: CFrame, length: number, rng: Random)
 	local m = Instance.new("Model")
 	m.Name = "Boardwalk"
@@ -102,16 +102,20 @@ local function boardwalk(parent: Instance, base: CFrame, length: number, rng: Ra
 	local root = CFrame.new(base.Position.X, sea, base.Position.Z) * (base - base.Position)
 	local gone = rng:NextNumber() < Config.ROUTE_BOARDWALK_GAP_CHANCE
 	local top = if gone then rng:NextNumber(0.5, 1.5) else 2.4
-	local depth = 6
+	local depth = (Config.LOOK_WATER_DEPTH or 40) + 10 -- reaches solidly into seabed (-46), never floating!
 	for _, x in { -3, 3 } do
 		for _, z in { -length / 2 + 1, length / 2 - 1 } do
-			part(m, "Piling", Vector3.new(top + depth, 1.2, 1.2), root * CFrame.new(x, (top - depth) / 2, z) * UPRIGHT, PILE, Enum.Material.Wood, Enum.PartType.Cylinder, true)
+			part(m, "Piling", Vector3.new(top + depth, 2.2, 2.2), root * CFrame.new(x, (top - depth) / 2, z) * UPRIGHT, PILE, Enum.Material.Wood, Enum.PartType.Cylinder, true)
+		end
+		-- Diagonal timber brace tying front & back pilings near waterline
+		if not gone then
+			part(m, "TimberBrace", Vector3.new(0.65, 0.7, length - 2), root * CFrame.new(x, 0.4, 0), PILE, Enum.Material.WoodPlanks, nil, false)
 		end
 	end
 	if not gone then
 		-- A little sag and twist so it reads as old and flooded, still flat enough to stand on.
 		local twist = CFrame.Angles(math.rad(rng:NextNumber(-2, 2)), math.rad(rng:NextNumber(-3, 3)), math.rad(rng:NextNumber(-3, 3)))
-		part(m, "Deck", Vector3.new(7, 0.6, length), root * CFrame.new(0, top + 0.3, 0) * twist, PLANK, Enum.Material.WoodPlanks, nil, true)
+		part(m, "Deck", Vector3.new(7.4, 0.7, length), root * CFrame.new(0, top + 0.3, 0) * twist, PLANK, Enum.Material.WoodPlanks, nil, true)
 	end
 	m.Parent = parent
 end

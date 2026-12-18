@@ -522,6 +522,33 @@ local function patrolShark(p: Instance, at: Vector3, rng: Random)
 	})
 end
 
+local function underwaterMonster(p: Instance, at: Vector3, rng: Random)
+	-- Bioluminescent Deepwell Deepling / Abyssal Angler patrolling Atlantis & deep sunken cities (client-only, zero lag)
+	local m = Instance.new("Model")
+	m.Name = "AbyssalMonster"
+	local scale = Color3.fromRGB(36, 76, 86)
+	local glowCol = if rng:NextNumber() < 0.5 then Color3.fromRGB(82, 238, 245) else Color3.fromRGB(255, 168, 72)
+	local torso = part(m, Vector3.new(2.2, 2.6, 4.4), CFrame.new(at), scale)
+	torso.Shape = Enum.PartType.Ball
+	local head = part(m, Vector3.new(2.1, 2.0, 2.4), CFrame.new(at), scale)
+	head.Shape = Enum.PartType.Ball
+	local lure = part(m, Vector3.new(0.85, 0.85, 0.85), CFrame.new(at), glowCol, Enum.Material.Neon)
+	lure.Shape = Enum.PartType.Ball
+	local fin = part(m, Vector3.new(0.3, 2.2, 1.8), CFrame.new(at), scale)
+	m.Parent = p
+	table.insert(movers, {
+		model = m,
+		kind = "PatrolShark",
+		centre = at,
+		r = rng:NextNumber(12, 22),
+		speed = rng:NextNumber(0.32, 0.48),
+		phase = rng:NextNumber(0, 6.28),
+		parts = { torso, head, lure, fin },
+		offsets = { CFrame.new(), CFrame.new(0, 0.2, -2.4), CFrame.new(0, 1.4, -3.4), CFrame.new(0, 0.1, 2.8) },
+		roles = { "Body", "Head", "Lure", "Tail" },
+	})
+end
+
 local function bubbleVent(p: Instance, at: Vector3)
 	local vent = part(p, Vector3.new(3.2, 0.8, 3.2), CFrame.new(at + Vector3.new(0, 0.3, 0)), Color3.fromRGB(68, 76, 72), Enum.Material.Rock)
 	vent.Shape = Enum.PartType.Ball
@@ -572,6 +599,8 @@ local function lifeAt(p: Instance, kind: string, at: Vector3, rng: Random)
 		seaTurtle(p, Vector3.new(at.X, SURFACE - rng:NextNumber(8, 20), at.Z), rng)
 	elseif kind == "PatrolShark" then
 		patrolShark(p, Vector3.new(at.X, SURFACE - rng:NextNumber(6, 18), at.Z), rng)
+	elseif kind == "AbyssalMonster" then
+		underwaterMonster(p, Vector3.new(at.X, SURFACE - rng:NextNumber(16, 32), at.Z), rng)
 	elseif kind == "BubbleVent" then
 		bubbleVent(p, at)
 	end
@@ -688,9 +717,9 @@ local function placeThings(origin: Vector3, rng: Random, lite: boolean, radius: 
 		end
 		task.wait()
 	end
-	-- Vibrant Golden Kelp, Brain/Staghorn Coral, Seagrass, Playful Sea Lions, Manta Rays, Turtles, Sharks & Bubble Vents!
-	local ambientCount = if lite then 16 else 32
-	local kinds = { "School", "School", "Coral", "Coral", "Seaweed", "Seaweed", "SeaLion", "MantaRay", "SeaTurtle", "PatrolShark", "BubbleVent", "Crab", "Jelly", "Starfish" }
+	-- Vibrant Golden Kelp, Brain/Staghorn Coral, Seagrass, Sea Lions, Manta Rays, Turtles, Sharks, Abyssal Monsters & Bubble Vents!
+	local ambientCount = if lite then 18 else 36
+	local kinds = { "School", "School", "Coral", "Coral", "Seaweed", "Seaweed", "SeaLion", "MantaRay", "SeaTurtle", "PatrolShark", "AbyssalMonster", "BubbleVent", "Crab", "Jelly", "Starfish" }
 	for _ = 1, ambientCount do
 		if partsBuilt >= partBudget then
 			break

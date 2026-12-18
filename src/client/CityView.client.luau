@@ -375,11 +375,12 @@ local function build()
 					part(m, "Rail", Vector3.new(0.8, 2.2, step), deck * CFrame.new(side * (cw / 2 - 0.4), 1.8, 0), CONCRETE, Enum.Material.Concrete, true)
 				end
 			end
-			-- The pier under the span's start: two round columns at the road's edges, solid, with a wide gap between for
-			-- boats and swimmers (a/fixes-7: was one see-through wall the boats sailed through)
+			-- Thickened concrete piers extending solidly all the way down into the seabed (-46), never floating!
+			local seabedDrop = (Config.LOOK_WATER_DEPTH or 40) + 10
+			local pierH = H + seabedDrop
 			for _, side in { -1, 1 } do
-				local col = frame(t0, SEA + H / 2 - 6.7) * CFrame.new(side * (cw / 2 - 3), 0, 0) * CFrame.Angles(0, 0, math.rad(90))
-				part(m, "Pier", Vector3.new(H + 12, 3.4, 3.4), col, CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Cylinder)
+				local col = frame(t0, SEA + H - pierH * 0.5 - 0.5) * CFrame.new(side * (cw / 2 - 3), 0, 0) * CFrame.Angles(0, 0, math.rad(90))
+				part(m, "Pier", Vector3.new(pierH, 4.2, 4.2), col, CONCRETE, Enum.Material.Concrete, true, Enum.PartType.Cylinder)
 			end
 			nSpans += 1
 		end
@@ -700,8 +701,8 @@ local function build()
 		part(m, "FrontPorch", Vector3.new(porchW, 0.9, porchD), cf * CFrame.new(0, floorY - 0.6, -D0 / 2 - porchD / 2), PLANK_WARM:Lerp(TIMBER, 0.18), Enum.Material.WoodPlanks, true)
 		part(m, "PorchTrim", Vector3.new(porchW + 0.6, 1.2, 0.7), cf * CFrame.new(0, floorY - 0.6, -D0 / 2 - porchD - 0.2), TIMBER, Enum.Material.Wood, false)
 		for _, px in { -porchW / 2 + 1.2, -doorW / 2 - 1.5, doorW / 2 + 1.5, porchW / 2 - 1.2 } do
-			-- Heavy timber pilings running down to the seafloor + porch roof columns
-			part(m, "PorchPiling", Vector3.new(1.5, 18, 1.5), cf * CFrame.new(px, -7.5, -D0 / 2 - porchD + 1.2), TIMBER, Enum.Material.Wood, true)
+			-- Heavy timber pilings running all the way down to the seafloor (-46) + porch roof columns
+			part(m, "PorchPiling", Vector3.new(2.0, 48, 2.0), cf * CFrame.new(px, -22.5, -D0 / 2 - porchD + 1.2), TIMBER, Enum.Material.Wood, true)
 			part(m, "PorchColumn", Vector3.new(1.1, 10.5, 1.1), cf * CFrame.new(px, floorY + 5.25, -D0 / 2 - porchD + 1.2), TRIM_CREAM, Enum.Material.Wood, true)
 		end
 		-- Porch side railings leaving wide central ramp entrance open

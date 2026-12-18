@@ -173,17 +173,22 @@ local function build(raft: Model)
 	local m = Instance.new("Model")
 	m.Name = raft.Name
 	local top = waterY() + 0.9
+	local seabedY = waterY() - (Config.LOOK_WATER_DEPTH or 40) - 6
+	local islandH = top - seabedY
 	for _, at in isletSpots(town) do
 		local islet = Instance.new("Model")
 		islet.Name = "Islet"
+		-- Grounded sand & rock shoal descending continuously all the way to seabed (never a floating pancake!)
+		workspace.Terrain:FillCylinder(CFrame.new(at.X, seabedY + islandH * 0.5, at.Z), islandH, 13.5, Enum.Material.Sand)
+		workspace.Terrain:FillCylinder(CFrame.new(at.X, seabedY + islandH * 0.35, at.Z), islandH * 0.7, 17.5, Enum.Material.Rock)
 		local sand = Instance.new("Part")
 		sand.Name = "Sand"
 		sand.Shape = Enum.PartType.Cylinder
 		sand.Anchored = true
 		sand.Material = Enum.Material.Sand
-		sand.Color = Color3.fromRGB(196, 172, 122) -- darker than it looks: the sun and bloom brighten it a lot
-		sand.Size = Vector3.new(6, 24, 24)
-		sand.CFrame = CFrame.new(at.X, top - 3, at.Z) * CFrame.Angles(0, 0, math.rad(90))
+		sand.Color = Color3.fromRGB(196, 172, 122)
+		sand.Size = Vector3.new(islandH, 24, 24)
+		sand.CFrame = CFrame.new(at.X, top - islandH * 0.5, at.Z) * CFrame.Angles(0, 0, math.rad(90))
 		sand.Parent = islet
 		for k = 1, C.PalmsPerIslet do
 			local a = (k / C.PalmsPerIslet) * math.pi * 2 + at.X
