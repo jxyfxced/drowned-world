@@ -10,7 +10,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 4. **Big Enclosed Cave/Grotto Boss Lairs**: Scaled `UpdateBossService` lairs to `1.85x` and added `buildBossCaveCavern` in `BiomeWorld` (vaulted rock/ice cavern walls, 38-stud cave mouth entrance, stalactites, glowing crystals, and back-cave relic shrine). (`Done, Rojo MAIN:0 TEST:0`)
 5. **Origin Cutscenes Overhaul**: Replaced the small-to-big scaling gag in `UpdateBosses.client.luau` (`UB_<id>_1..4`) with full-scale cave-emergence cinematics. (`Done, Rojo MAIN:0 TEST:0`)
 6. **Bag vs. Hand Inventory Rule**: Removed `Plank`, `Scrap`, `Plastic`, `Rope`, `JetSki`, and non-placeable items from the bottom hotbar (`Toolbar.client.luau`) and set `Config.HAND_CATCH = {}` so materials go straight into the Bag. (`Done, Rojo MAIN:0 TEST:0`)
-7. **Open Cloud Asset Upload & Live Studio Verification**: Upload rebuilt FBXs into `ReplicatedStorage.Assets`, sync Studio, run Playtest + `screen_capture` verification, and push to `origin/dev`. (`In Progress`)
+7. **Open Cloud Asset Upload & Live Studio Verification**: Uploaded `RadiationSanta_V2` (`84746502698799`), `Cartzilla_V2` (`102180283292156`), `Gulp_Fixed_V2` (`139268451572190`), `BigMardi_Fixed_V2` (`130005800239711`), `Fin_V2` (`116401238241515`), 8 Underwater PBR FBXs, and `BiomeDestroyedWindmill`/`BiomeFrostPine`/`BiomeGlacierMassif` into `ReplicatedStorage.Assets`; verified Studio Playtest (`0` Luau errors) and `MAIN:0 TEST:0`. (`Done`)
 
 ## Boss playtest 2026-12-15 (his list + 5 screenshots) — do these first
 | # | Task | Owner | Status |
