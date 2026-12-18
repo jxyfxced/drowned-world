@@ -415,6 +415,7 @@ end
 
 export type PreviewOpts = {
 	Bg: Color3?,
+	BgTransparency: number?,
 	StrokeColor: Color3?,
 	StrokeThickness: number?,
 	CornerRadius: number?,
@@ -436,7 +437,7 @@ function ModelPreview.Attach(parent: GuiObject, id: string, opts: PreviewOpts?):
 	vp.Name = "ModelPreview3D"
 	vp.Size = UDim2.fromScale(1, 1)
 	vp.BackgroundColor3 = (opts and opts.Bg) or RGB(46, 84, 118)
-	vp.BackgroundTransparency = if opts and opts.Bg == nil then 0.08 else 0
+	vp.BackgroundTransparency = if opts and opts.BgTransparency ~= nil then opts.BgTransparency elseif opts and opts.Bg == nil then 0.08 else 0
 	vp.BorderSizePixel = 0
 	vp.Ambient = RGB(236, 242, 248)
 	vp.LightColor = RGB(255, 252, 242)
@@ -447,12 +448,15 @@ function ModelPreview.Attach(parent: GuiObject, id: string, opts: PreviewOpts?):
 	corner.CornerRadius = UDim.new(0, (opts and opts.CornerRadius) or 10)
 	corner.Parent = vp
 
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.LineJoinMode = Enum.LineJoinMode.Round
-	stroke.Color = (opts and opts.StrokeColor) or INK
-	stroke.Thickness = (opts and opts.StrokeThickness) or 2.5
-	stroke.Parent = vp
+	local strokeThickness = if opts and opts.StrokeThickness ~= nil then opts.StrokeThickness else 2.5
+	if strokeThickness > 0 then
+		local stroke = Instance.new("UIStroke")
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.LineJoinMode = Enum.LineJoinMode.Round
+		stroke.Color = (opts and opts.StrokeColor) or INK
+		stroke.Thickness = strokeThickness
+		stroke.Parent = vp
+	end
 
 	-- Ensure every BasePart is visible and anchored inside the WorldModel
 	for _, d in model:GetDescendants() do

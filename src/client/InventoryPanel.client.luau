@@ -397,9 +397,8 @@ local function refresh()
 			if ModelPreview.Has(item.name) then
 				icon.Text = ""
 				ModelPreview.Attach(icon, item.name, {
-					Bg = Color3.fromRGB(36, 62, 88),
-					StrokeColor = UiTheme.INK,
-					StrokeThickness = 2,
+					BgTransparency = 1,
+					StrokeThickness = 0,
 					CornerRadius = 8,
 				})
 			else

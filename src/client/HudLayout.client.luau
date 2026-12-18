@@ -324,12 +324,12 @@ do
 	bagBtn.AnchorPoint = Vector2.new(0, 0)
 	bagBtn.Size = UDim2.fromOffset(42, 42)
 	bagBtn.BackgroundColor3 = DARK
-	bagBtn.BackgroundTransparency = 0.25
+	bagBtn.BackgroundTransparency = 1
 	bagBtn.Text = ""
 	bagBtn.AutoButtonColor = true
 	bagBtn.Parent = bagGui
 	corner(bagBtn, 12)
-	UiTheme.Outline(bagBtn, Color3.fromRGB(255, 210, 90), 2)
+	UiTheme.Outline(bagBtn, Color3.fromRGB(255, 210, 90), 3)
 	UiTheme.Pressable(bagBtn)
 	Icons.Put(bagBtn, "Backpack", 4)
 

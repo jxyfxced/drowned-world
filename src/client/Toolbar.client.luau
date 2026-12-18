@@ -86,9 +86,8 @@ local function setSlotVisual(iconLbl: TextLabel, modelKey: string?, fallbackIcon
 			oldPic.Visible = false
 		end
 		ModelPreview.Attach(iconLbl, modelKey, {
-			Bg = Color3.fromRGB(34, 60, 88),
-			StrokeColor = Color3.fromRGB(24, 22, 28),
-			StrokeThickness = 2,
+			BgTransparency = 1,
+			StrokeThickness = 0,
 			CornerRadius = 8,
 		})
 	else
@@ -416,15 +415,14 @@ local function rebuildBar()
 		end
 
 		local on = if entry.IsHand then current == nil else current == id
-		button.BackgroundColor3 = if on then Color3.fromRGB(255, 200, 60) else Color3.fromRGB(10, 12, 20)
-		button.BackgroundTransparency = if on then 0.55 else 0.7
+		button.BackgroundTransparency = 1
 		stroke.Color = if on then Color3.fromRGB(255, 210, 70) else Color3.new(1, 1, 1)
-		stroke.Transparency = if on then 0 else 0.75
-		stroke.Thickness = if on then 4 else 2
+		stroke.Transparency = if on then 0 else 0.15
+		stroke.Thickness = if on then 3.5 else 3
 		if id == "Weapon" and not on and HudBus.GetState("EnemyNear") == true then
 			stroke.Color = Color3.fromRGB(255, 70, 60)
 			stroke.Transparency = 0
-			stroke.Thickness = 4
+			stroke.Thickness = 3.5
 		end
 		button.Size = UDim2.fromOffset(slotPx, if on then slotPx + 6 else slotPx)
 

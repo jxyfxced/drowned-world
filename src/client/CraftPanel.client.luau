@@ -429,9 +429,8 @@ for i, recipe in recipes do
 	if ModelPreview.Has(recipe.Name) then
 		pic.Text = ""
 		ModelPreview.Attach(pic, recipe.Name, {
-			Bg = Color3.fromRGB(36, 64, 92),
-			StrokeColor = UiTheme.INK,
-			StrokeThickness = 2,
+			BgTransparency = 1,
+			StrokeThickness = 0,
 			CornerRadius = 10,
 		})
 	else
@@ -683,9 +682,8 @@ refresh = function()
 				oldImg.Visible = false
 			end
 			ModelPreview.Attach(bigPic, p.recipe.Name, {
-				Bg = Color3.fromRGB(36, 64, 92),
-				StrokeColor = UiTheme.INK,
-				StrokeThickness = 3,
+				BgTransparency = 1,
+				StrokeThickness = 0,
 				CornerRadius = 12,
 			})
 		else
