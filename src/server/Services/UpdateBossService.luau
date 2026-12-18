@@ -1037,7 +1037,7 @@ local function lairSpot(raft: Model, c: any): (CFrame?, number?)
 	end
 	local origin = Vector3.new(x, 0, z)
 	local town = Places.TownOf(raft) or origin
-	local half: Vector2 = c.LairHalf * 1.85
+	local half: Vector2 = c.LairHalf * 2.45
 	local pc: Vector3
 	local r = c.PlaceRadius or 80
 	if c.Landmark then
@@ -1071,7 +1071,7 @@ local function build(raft: Model, id: string, c: any): Boss?
 	if not centre or not top or not folder then
 		return nil
 	end
-	local half: Vector2 = c.LairHalf * 1.85 -- massive enclosed cave lair matching the larger world & bosses
+	local half: Vector2 = c.LairHalf * 2.45 -- expansive enclosed cave lair matching the larger world & bosses
 	local raftFolder = (folder :: Folder):FindFirstChild(raft.Name) or Instance.new("Folder")
 	raftFolder.Name = raft.Name
 	raftFolder.Parent = folder

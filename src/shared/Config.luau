@@ -3142,7 +3142,7 @@ local Config = {
 			{ Name = "RadioStation", Title = "WAVE 98.1 Radio", Icon = "📻", Bearing = 34, Distance = 1250, Radius = 60, Outer = true },
 			{ Name = "CoastGuard", Title = "Pelican Point Coast Guard", Icon = "🛟", Bearing = 140, Distance = 1100, Radius = 65, Outer = true },
 			{ Name = "Airstrip", Title = "Sunny Bay Airstrip", Icon = "✈️", Bearing = 274, Distance = 1200, Radius = 70, Outer = true },
-			{ Name = "SnowBiome", Title = "Frostbite Cove", Icon = "❄️", Bearing = 12, Distance = 1220, Radius = 125, Outer = true },
+			{ Name = "SnowBiome", Title = "Christmas", Icon = "🎄", Bearing = 12, Distance = 1220, Radius = 125, Outer = true },
 		} :: { any },
 		-- what each place's screen / tape / banner says (story.md "The outer ring"); a few big words each
 		DriveInSlides = {

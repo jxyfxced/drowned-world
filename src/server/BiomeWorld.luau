@@ -362,87 +362,150 @@ local function buildGableBuilding(
 end
 
 -- Replaces old flat FrostbiteCove disc & square-box pines with a full Arctic peninsula mountain & harbor map!
--- Shared monumental enclosed cave/grotto cavern shell so every boss lair feels like a real expedition cave.
+-- Shared monumental sculpted Terrain cave/grotto cavern (organic rock/ice mountain dome hollowed with Terrain Air, zero boxy slabs).
 local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame, half: Vector2, seaY: number, isIce: boolean?)
 	local cav = Instance.new("Model")
 	cav.Name = "BossCaveCavern_" .. id
 	local hx, hz = half.X, half.Y
 	local wallMat = if isIce then Enum.Material.Ice else if id == "Cartzilla" or id == "BigRed" then Enum.Material.Slate else Enum.Material.Rock
-	local wallCol = if isIce then Color3.fromRGB(118, 178, 222)
-		elseif id == "PuttPutt" then Color3.fromRGB(64, 74, 58)
-		elseif id == "Gulp" or id == "Keeper" then Color3.fromRGB(58, 66, 72)
-		else Color3.fromRGB(72, 74, 80)
+	local subMat = if isIce then Enum.Material.Glacier else Enum.Material.Basalt
 	local crystalCol = if isIce then Color3.fromRGB(120, 228, 255)
 		elseif id == "PuttPutt" or id == "Cartzilla" then Color3.fromRGB(255, 198, 92)
 		elseif id == "BigRed" then Color3.fromRGB(255, 118, 64)
 		else Color3.fromRGB(96, 236, 212)
-	local roofH = math.clamp(math.min(hx, hz) * 0.72, 42, 58)
+	local roofH = math.clamp(math.min(hx, hz) * 0.62, 34, 48)
 	local floorTopY = centre.Position.Y
-	local seabedDrop = math.max(12, floorTopY - (seaY - 46))
 
-	-- 1. Sweeping perimeter cavern cliff walls leaving -Z (-135..-45 deg) open as the Cave Mouth!
-	local nWall = 18
-	for i = 0, nWall - 1 do
-		local t = i / (nWall - 1)
-		local ang = math.rad(-42 + t * 264) -- -42 deg (East-South) around +Z back to +222 deg (West-South)
-		local wx = math.cos(ang) * (hx * 0.98)
-		local wz = math.sin(ang) * (hz * 0.98)
-		local wallH = roofH + seabedDrop + ((i % 3) * 6)
-		local w = mkPart(cav, "CaveWall", Vector3.new(22, wallH, 16), centre * CFrame.new(wx, (wallH * 0.5) - seabedDrop, wz) * CFrame.Angles(0, -ang + math.pi * 0.5, math.rad((i % 2 - 0.5) * 8)), wallCol, wallMat, true)
-		if i % 2 == 0 then
-			local crys = mkPart(cav, "CaveCrystal", Vector3.new(2.2, 7.5, 2.2), centre * CFrame.new(wx * 0.88, 7 + (i % 3) * 3, wz * 0.88) * CFrame.Angles(0.3, ang, -0.25), crystalCol, Enum.Material.Neon, false)
-			if i % 4 == 0 then
+	-- 1. Sculpt natural craggy mountain/glacier dome using overlapping Terrain spheres (leaving wide -Z cave bay open!)
+	local nRing = 16
+	for i = 0, nRing - 1 do
+		local t = i / (nRing - 1)
+		local ang = math.rad(-20 + t * 220)
+		local rScale = 0.96 + ((i % 3) * 0.04)
+		local wx = math.cos(ang) * (hx * rScale)
+		local wz = math.sin(ang) * (hz * rScale)
+		local baseR = 19 + (i % 3) * 3
+		Terrain:FillBall((centre * CFrame.new(wx, 9, wz)).Position, baseR, if i % 2 == 0 then wallMat else subMat)
+		Terrain:FillBall((centre * CFrame.new(wx * 0.74, roofH * 0.72, wz * 0.74)).Position, baseR * 0.92, wallMat)
+	end
+	-- Natural rock/ice peak dome cap overhead
+	Terrain:FillBall((centre * CFrame.new(0, roofH + 4, hz * 0.12)).Position, math.max(hx, hz) * 0.72, wallMat)
+	for _, ox in { -hx * 0.36, 0, hx * 0.36 } do
+		Terrain:FillBall((centre * CFrame.new(ox, roofH + 2, -hz * 0.15)).Position, 26, subMat)
+	end
+
+	-- 2. Carve spacious vaulted interior + dramatic Cave Mouth tunnel at -Z
+	local carveR = math.min(hx, hz) * 0.80
+	Terrain:FillCylinder(centre * CFrame.new(0, roofH * 0.45, 0), roofH * 0.92, carveR, Enum.Material.Air)
+	Terrain:FillBall((centre * CFrame.new(0, roofH * 0.55, 0)).Position, carveR * 0.85, Enum.Material.Air)
+	-- Arched Cave Mouth entrance at -Z
+	for tz = 0, 4 do
+		local zPos = -hz * (0.45 + tz * 0.18)
+		Terrain:FillBall((centre * CFrame.new(0, 14, zPos)).Position, 22, Enum.Material.Air)
+	end
+
+	-- 3. Tapered pointed crystal clusters & hanging stalactite cones inside the cavern
+	local function addCrystalCluster(at: CFrame, s: number, lightOn: boolean)
+		for si = 1, 3 do
+			local shard = mkWedge(cav, "CaveCrystal", Vector3.new(1.4 * s, (4.5 + si * 1.4) * s, 1.4 * s), at * CFrame.new((si - 2) * 1.1 * s, 2.2 * s, 0) * CFrame.Angles(0.18 * (si - 2), si * 1.1, 0.22 * (si - 2)), crystalCol, Enum.Material.Neon, false)
+			if lightOn and si == 2 then
 				local pl = Instance.new("PointLight")
 				pl.Color = crystalCol
-				pl.Range = 55
-				pl.Brightness = 1.8
+				pl.Range = 54
+				pl.Brightness = 2.0
 				pl.Shadows = false
-				pl.Parent = crys
+				pl.Parent = shard
 			end
 		end
 	end
 
-	-- 2. Dramatic Cave Mouth Entrance Pillars & Archway at -Z (38 studs wide x 26 studs tall)
+	for i = 0, 7 do
+		local ang = math.rad(-25 + i * 33)
+		local cx = math.cos(ang) * (hx * 0.72)
+		local cz = math.sin(ang) * (hz * 0.72)
+		addCrystalCluster(centre * CFrame.new(cx, 0, cz) * CFrame.Angles(0, -ang, 0), 0.95 + (i % 2) * 0.25, i % 2 == 0)
+		local st = mkWedge(cav, "CaveStalactite", Vector3.new(2.6, 8 + (i % 3) * 3, 2.6), centre * CFrame.new(cx * 0.6, roofH - 7, cz * 0.6) * CFrame.Angles(math.pi, i * 0.8, 0), Color3.fromRGB(72, 78, 76), wallMat, false)
+	end
 	for _, sx in { -1, 1 } do
-		local px = sx * math.min(26, hx * 0.42)
-		mkPart(cav, "CaveMouthPillar", Vector3.new(18, roofH + seabedDrop, 18), centre * CFrame.new(px, (roofH - seabedDrop) * 0.5, -hz * 0.92) * CFrame.Angles(0, sx * 0.25, -sx * 0.12), wallCol, wallMat, true)
-		local beacon = mkPart(cav, "CaveEntranceCrystal", Vector3.new(2.6, 8, 2.6), centre * CFrame.new(px * 0.72, 9, -hz * 0.94) * CFrame.Angles(0.2, 0, sx * 0.2), crystalCol, Enum.Material.Neon, false)
-		local pl = Instance.new("PointLight")
-		pl.Color = crystalCol
-		pl.Range = 58
-		pl.Brightness = 2.2
-		pl.Shadows = false
-		pl.Parent = beacon
+		addCrystalCluster(centre * CFrame.new(sx * 20, 0, -hz * 0.86), 1.2, true)
 	end
-	mkPart(cav, "CaveMouthLintel", Vector3.new(math.min(68, hx * 1.15), 14, 18), centre * CFrame.new(0, roofH - 8, -hz * 0.92), wallCol, wallMat, true)
 
-	-- 3. Vaulted Overhead Cave Ribs & Ceiling Dome (high clearance >= 42 studs so camera never clips)
-	for ri = 1, 5 do
-		local zFrac = -0.68 + (ri - 1) * 0.36
-		local rz = hz * zFrac
-		local spanW = hx * 1.82
-		mkPart(cav, "CaveVaultArch", Vector3.new(spanW, 12, 18), centre * CFrame.new(0, roofH + 2, rz) * CFrame.Angles(math.rad((ri % 2 - 0.5) * 6), 0, 0), wallCol, wallMat, true)
+	-- 4. Back-Cave Discovery Shrine (+Z * 0.72) + Personal Thematic Interior & Surrounding Mini-Landscapes
+	local shrineCF = centre * CFrame.new(0, 0, hz * 0.72)
+	mkPart(cav, "CaveRelicPedestal", Vector3.new(12, 2.2, 10), shrineCF * CFrame.new(0, 1.1, 0), Color3.fromRGB(82, 86, 84), Enum.Material.Cobblestone, true)
+	addCrystalCluster(shrineCF * CFrame.new(0, 2.2, 0), 1.35, true)
+
+	local function addLandmarkIslet(off: Vector3, rad: number, mat: Enum.Material)
+		local p = (centre * CFrame.new(off)).Position
+		Terrain:FillBall(Vector3.new(p.X, seaY - 1, p.Z), rad, mat)
+		Terrain:FillCylinder(CFrame.new(p.X, (seaY - 23), p.Z), 44, rad * 0.85, Enum.Material.Rock)
+	end
+
+	if id == "PuttPutt" then
+		-- Giant Mini-Golf Flags, Oversized Golf Balls, Putting Arches & Surrounding Sandtrap Islets
+		for gi, off in { Vector3.new(-hx * 0.45, 0, -hz * 0.2), Vector3.new(hx * 0.45, 0, hz * 0.15), Vector3.new(-hx * 0.35, 0, hz * 0.45) } do
+			local gf = centre * CFrame.new(off)
+			mkPart(cav, "GolfCup", Vector3.new(0.8, 3.6, 3.6), gf * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, math.pi * 0.5), Color3.fromRGB(28, 32, 34), Enum.Material.SmoothPlastic, false).Shape = Enum.PartType.Cylinder
+			mkPart(cav, "GolfFlagPole", Vector3.new(0.45, 16, 0.45), gf * CFrame.new(0, 8, 0), Color3.fromRGB(245, 245, 245), Enum.Material.Metal, true)
+			mkWedge(cav, "GolfPennant", Vector3.new(0.3, 4.2, 6.2), gf * CFrame.new(0, 14, 3.1) * CFrame.Angles(0, math.pi * 0.5, 0), Color3.fromRGB(255, 68, 56), Enum.Material.Fabric, false)
+			local ball = mkPart(cav, "GiantGolfBall", Vector3.new(4.2, 4.2, 4.2), gf * CFrame.new(6, 2.1, -4), Color3.fromRGB(250, 250, 252), Enum.Material.SmoothPlastic, true)
+			ball.Shape = Enum.PartType.Ball
+		end
+		addLandmarkIslet(Vector3.new(-hx - 34, 0, -hz * 0.55), 14, Enum.Material.Sand)
+		addLandmarkIslet(Vector3.new(hx + 34, 0, -hz * 0.45), 14, Enum.Material.Grass)
+	elseif id == "Cartzilla" then
+		-- Flooded SuperMart Checkout Counters, Glowing Neon Aisle Beacons & Overturned Carts
+		for ci, off in { Vector3.new(-hx * 0.48, 0, -hz * 0.25), Vector3.new(hx * 0.48, 0, hz * 0.2) } do
+			local cf2 = centre * CFrame.new(off)
+			mkPart(cav, "CheckoutCounter", Vector3.new(12, 4.2, 4.5), cf2 * CFrame.new(0, 2.1, 0), Color3.fromRGB(214, 66, 56), Enum.Material.SmoothPlastic, true)
+			mkPart(cav, "AisleNeon", Vector3.new(8, 1.4, 0.8), cf2 * CFrame.new(0, 9.5, 0), Color3.fromRGB(255, 210, 82), Enum.Material.Neon, false)
+		end
+		addLandmarkIslet(Vector3.new(-hx - 32, 0, -hz * 0.5), 15, Enum.Material.Concrete)
+		addLandmarkIslet(Vector3.new(hx + 32, 0, -hz * 0.4), 13, Enum.Material.Concrete)
+	elseif id == "BigRed" then
+		-- Fire Hydrants, Coiled Red Hoses & Emergency Beacons
+		for fi, off in { Vector3.new(-hx * 0.45, 0, -hz * 0.2), Vector3.new(hx * 0.45, 0, -hz * 0.2), Vector3.new(0, 0, hz * 0.45) } do
+			local ff = centre * CFrame.new(off)
+			mkPart(cav, "FireHydrant", Vector3.new(2.6, 5.2, 2.6), ff * CFrame.new(0, 2.6, 0), Color3.fromRGB(220, 44, 38), Enum.Material.Metal, true).Shape = Enum.PartType.Cylinder
+			mkPart(cav, "EmergencyBeacon", Vector3.new(1.8, 1.8, 1.8), ff * CFrame.new(0, 5.8, 0), Color3.fromRGB(255, 82, 48), Enum.Material.Neon, false).Shape = Enum.PartType.Ball
+		end
+		addLandmarkIslet(Vector3.new(-hx - 30, 0, -hz * 0.55), 14, Enum.Material.Basalt)
+	elseif id == "Gulp" then
+		-- Tropical Pool Umbrellas, Giant Swim Rings & Coral Sandbar Islets
 		for _, sx in { -1, 1 } do
-			mkPart(cav, "CaveVaultSlope", Vector3.new(hx * 0.58, 12, 20), centre * CFrame.new(sx * hx * 0.74, roofH - 8, rz) * CFrame.Angles(0, 0, sx * math.rad(34)), wallCol, wallMat, true)
+			local uf = centre * CFrame.new(sx * hx * 0.44, 0, -hz * 0.22)
+			mkPart(cav, "UmbrellaPole", Vector3.new(0.7, 13, 0.7), uf * CFrame.new(0, 6.5, 0), Color3.fromRGB(235, 225, 200), Enum.Material.Wood, true)
+			mkPart(cav, "UmbrellaCanopy", Vector3.new(1.8, 14, 14), uf * CFrame.new(0, 13, 0) * CFrame.Angles(0, 0, math.pi * 0.5), if sx < 0 then Color3.fromRGB(255, 92, 68) else Color3.fromRGB(56, 188, 240), Enum.Material.Fabric, false).Shape = Enum.PartType.Cylinder
 		end
-		-- Hanging stalactites along each vault rib
-		for si = -2, 2 do
-			local st = mkPart(cav, "CaveStalactite", Vector3.new(3.2, 9 + math.abs(si) * 2.5, 3.2), centre * CFrame.new(si * (hx * 0.28), roofH - 6.5, rz), wallCol, wallMat, false)
-			st.Shape = Enum.PartType.Cylinder
+		addLandmarkIslet(Vector3.new(-hx - 34, 0, -hz * 0.5), 15, Enum.Material.Sand)
+		addLandmarkIslet(Vector3.new(hx + 34, 0, -hz * 0.5), 15, Enum.Material.Sand)
+	elseif id == "Pelly" then
+		-- Dockside Bait Barrels, Shrimp Crates & Sea-Stack Buoys
+		for bi, off in { Vector3.new(-hx * 0.45, 0, -hz * 0.2), Vector3.new(hx * 0.45, 0, hz * 0.1) } do
+			local bf = centre * CFrame.new(off)
+			mkPart(cav, "BaitCrate", Vector3.new(5.5, 4.2, 5.5), bf * CFrame.new(0, 2.1, 0), Color3.fromRGB(138, 96, 56), Enum.Material.WoodPlanks, true)
+			mkPart(cav, "SteelDrum", Vector3.new(4.5, 3.2, 3.2), bf * CFrame.new(5.5, 2.25, 1) * CFrame.Angles(0, 0, math.pi * 0.5), Color3.fromRGB(168, 72, 48), Enum.Material.CorrodedMetal, true).Shape = Enum.PartType.Cylinder
 		end
+		addLandmarkIslet(Vector3.new(-hx - 34, 0, -hz * 0.5), 14, Enum.Material.Rock)
+	elseif id == "Keeper" then
+		-- Brass Ship Wheels, Hanging Storm Lanterns & Jagged Basalt Sea-Stacks
+		for _, sx in { -1, 1 } do
+			local kf = centre * CFrame.new(sx * hx * 0.42, 0, -hz * 0.2)
+			mkPart(cav, "LighthouseBeaconPost", Vector3.new(2.2, 12, 2.2), kf * CFrame.new(0, 6, 0), Color3.fromRGB(78, 86, 92), Enum.Material.Metal, true)
+			mkPart(cav, "FresnelOrb", Vector3.new(3.2, 3.2, 3.2), kf * CFrame.new(0, 12.8, 0), Color3.fromRGB(140, 240, 255), Enum.Material.Neon, false).Shape = Enum.PartType.Ball
+		end
+		addLandmarkIslet(Vector3.new(-hx - 34, 0, -hz * 0.5), 14, Enum.Material.Basalt)
+		addLandmarkIslet(Vector3.new(hx + 34, 0, -hz * 0.5), 14, Enum.Material.Basalt)
+	elseif isIce then
+		-- Giant Striped Candy-Cane Pillars, Gift Stacks, Frost Braziers & Iceberg Islets
+		for _, sx in { -1, 1 } do
+			local cf2 = centre * CFrame.new(sx * hx * 0.42, 0, -hz * 0.48)
+			mkPart(cav, "CandyCanePost", Vector3.new(2.6, 18, 2.6), cf2 * CFrame.new(0, 9, 0), Color3.fromRGB(224, 46, 54), Enum.Material.SmoothPlastic, true).Shape = Enum.PartType.Cylinder
+			mkPart(cav, "FrostGift", Vector3.new(6.5, 5.5, 6.5), cf2 * CFrame.new(sx * 7, 2.75, 4) * CFrame.Angles(0, sx * 0.4, 0), if sx < 0 then Color3.fromRGB(220, 48, 56) else Color3.fromRGB(48, 178, 96), Enum.Material.SmoothPlastic, true)
+		end
+		addLandmarkIslet(Vector3.new(-hx - 36, 0, -hz * 0.55), 16, Enum.Material.Ice)
+		addLandmarkIslet(Vector3.new(hx + 36, 0, -hz * 0.55), 16, Enum.Material.Ice)
 	end
-	mkPart(cav, "CaveCeilingCap", Vector3.new(hx * 1.95, 10, hz * 1.95), centre * CFrame.new(0, roofH + 8, 0), wallCol, wallMat, true)
-
-	-- 4. Back-Cave Discovery Shrine / Sunken Relic Cache (+Z * 0.76)
-	local shrineCF = centre * CFrame.new(0, 0, hz * 0.74)
-	mkPart(cav, "CaveRelicPedestal", Vector3.new(12, 2.2, 9), shrineCF * CFrame.new(0, 1.1, 0), wallCol, Enum.Material.Cobblestone, true)
-	local relicCore = mkPart(cav, "CaveRelicGlow", Vector3.new(3.6, 4.4, 3.6), shrineCF * CFrame.new(0, 4.2, 0) * CFrame.Angles(0.25, 0.4, 0.15), crystalCol, Enum.Material.Neon, false)
-	local rLight = Instance.new("PointLight")
-	rLight.Color = crystalCol
-	rLight.Range = 48
-	rLight.Brightness = 2.0
-	rLight.Shadows = false
-	rLight.Parent = relicCore
 
 	cav.Parent = parent
 end
@@ -461,22 +524,22 @@ function BiomeWorld.BuildFrostbiteMap(biome: Model, centre: CFrame, seaY: number
 		end
 	end
 
-	-- 1. Sculpt huge ~240x240 Arctic Snow Peninsula + Deep Ice/Rock Ridges descending cleanly to seabedY
-	local arenaHalf = Vector2.new(46, 46)
-	BiomeWorld.SculptIsland(centre, arenaHalf, seaY, topY, Enum.Material.Snow, Enum.Material.Rock, 16, 24, 2026)
+	-- 1. Sculpt huge ~320x320 Arctic Snow Peninsula + Deep Ice/Rock Ridges descending cleanly to seabedY
+	local arenaHalf = Vector2.new(82, 82)
+	BiomeWorld.SculptIsland(centre, arenaHalf, seaY, topY, Enum.Material.Snow, Enum.Material.Rock, 18, 28, 2026)
 
 	-- Add crisp walkable central snow floor platter seamlessly merged inside Terrain snow ridges (reliable collision!)
 	local floor = mkPart(
 		biome,
 		"ArcticWalkPlateau",
-		Vector3.new(112, 2.2, 112),
+		Vector3.new(168, 2.2, 168),
 		centre * CFrame.new(0, -1.1, 0),
 		Color3.fromRGB(228, 240, 250),
 		Enum.Material.Snow,
 		true
 	)
 	floor.Shape = Enum.PartType.Cylinder
-	floor.Size = Vector3.new(2.2, 112, 112)
+	floor.Size = Vector3.new(2.2, 168, 168)
 	floor.CFrame = centre * CFrame.new(0, -1.1, 0) * CFrame.Angles(0, 0, math.pi * 0.5)
 
 	local decor = Instance.new("Model")
@@ -517,7 +580,7 @@ function BiomeWorld.BuildFrostbiteMap(biome: Model, centre: CFrame, seaY: number
 	placeRSAsset(decor, "CoastalSurvivorHut", centre * CFrame.new(44, 0, 26) * CFrame.Angles(0, math.rad(-42), 0), 1.05, true)
 
 	-- 5. Organic Underwater Glacial Seafloor Reefs, Coral & Kelp + Glacial Ice-Cavern Vault
-	buildBossCaveCavern(decor, "Snow", centre, Vector2.new(64, 62), seaY, true)
+	buildBossCaveCavern(decor, "Snow", centre, Vector2.new(84, 82), seaY, true)
 	BiomeWorld.PopulateSeabed(decor, centre, 68, seaY, 31415)
 	decor.Parent = biome
 end
