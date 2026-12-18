@@ -573,7 +573,7 @@ end
 
 -- World Builder: Frostbite Cove Snow Biome --------------------------------------------------------------------------
 
-local function pineTree(parent: Instance, atCF: CFrame, s: number)
+local function pineTree(parent: Instance, atCF: CFrame, s: number, withStar: boolean?)
 	part(parent, "Trunk", V(1.6, 5.5, 1.6) * s, atCF * CFrame.new(0, 2.75 * s, 0), WOOD, Enum.Material.Wood)
 	local bulbCols = { C3(255, 65, 65), C3(255, 225, 70), C3(85, 240, 255), RAD }
 	for tier = 1, 3 do
@@ -583,6 +583,10 @@ local function pineTree(parent: Instance, atCF: CFrame, s: number)
 		part(parent, "SnowCap", V(w * 0.92, 0.7 * s, w * 0.92), atCF * CFrame.new(0, y + 1.3 * s, 0), SNOW, Enum.Material.Snow)
 		local ba = atCF * CFrame.new(math.cos(tier * 2) * w * 0.5, y, math.sin(tier * 2) * w * 0.5)
 		part(parent, "LightBulb", V(0.7, 0.7, 0.7) * s, ba, bulbCols[tier], Enum.Material.Neon, Enum.PartType.Ball)
+	end
+	if withStar then
+		local star = part(parent, "TreeStar", V(1.7, 1.7, 1.7) * s, atCF * CFrame.new(0, 15.2 * s, 0) * CFrame.Angles(0, 0, math.rad(45)), C3(255, 215, 70), Enum.Material.Neon)
+		star.CanCollide = false
 	end
 end
 
@@ -642,6 +646,20 @@ local function buildArena(raft: Model): Arena?
 		part(biome, "GlacierSpike", V(7, 15, 7), centre * CFrame.new(ox, 6, 48) * CFrame.Angles(math.rad(12), ox, math.rad(-8)), GLACIER, Enum.Material.Ice)
 	end
 
+	-- Festive dock-side Christmas trees & wrapped presents on FrostDock landing
+	for _, dx in { -18, 18 } do
+		pineTree(biome, centre * CFrame.new(dx, 0, -72), 1.15, true)
+	end
+	for _, dp in { { -10, -88, 3.2, true }, { 10, -86, 2.8, false }, { -7.5, -85, 2.2, false } } do
+		local sz = dp[3] :: number
+		local gcf = centre * CFrame.new(dp[1] :: number, -0.3 + sz * 0.45, dp[2] :: number) * CFrame.Angles(0, math.rad((dp[1] :: number) * 4), 0)
+		local col = if dp[4] then C3(212, 42, 48) else C3(44, 165, 86)
+		local rib = if dp[4] then C3(255, 215, 70) else C3(255, 72, 72)
+		part(biome, "DockPresent", V(sz, sz * 0.9, sz), gcf, col, Enum.Material.SmoothPlastic)
+		part(biome, "DockRibbonX", V(sz + 0.16, sz * 0.9 + 0.16, sz * 0.22), gcf, rib, Enum.Material.Neon).CanCollide = false
+		part(biome, "DockRibbonZ", V(sz * 0.22, sz * 0.9 + 0.16, sz + 0.16), gcf, rib, Enum.Material.Neon).CanCollide = false
+	end
+
 	-- Cracked Deepwell coolant pipe + spilled glowing toxic green gifts (clues to Santa's origin!)
 	local toxicPipe = part(biome, "DeepwellPipe", V(3.2, 3.2, 24), centre * CFrame.new(32, 1.2, 28) * CFrame.Angles(0, math.rad(35), 0), RAD, Enum.Material.Neon, Enum.PartType.Cylinder)
 	local pipeLight = Instance.new("PointLight")
@@ -652,6 +670,8 @@ local function buildArena(raft: Model): Arena?
 		local gx, gz = -30 + j * 16, 40 + (j % 2) * 8
 		local gift = part(biome, "ToxicPresent", V(5.5, 5.5, 5.5), centre * CFrame.new(gx, 2.75, gz) * CFrame.Angles(0, j * 0.6, 0), if j % 2 == 0 then C3(210, 42, 42) else C3(42, 168, 78), Enum.Material.SmoothPlastic)
 		part(biome, "GiftGlow", V(5.8, 1.0, 5.8), gift.CFrame, RAD, Enum.Material.Neon)
+		part(biome, "GiftRibbonZ", V(1.1, 5.7, 5.7), gift.CFrame, RAD, Enum.Material.Neon).CanCollide = false
+		part(biome, "GiftBow", V(2.0, 0.9, 2.0), gift.CFrame * CFrame.new(0, 3.1, 0), RAD, Enum.Material.Neon).CanCollide = false
 	end
 
 	-- 2. Boss Model ("RadiationSanta")

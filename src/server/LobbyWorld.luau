@@ -867,6 +867,97 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	end
 	prop(world, "Lifeguard", CFrame.lookAt(at(88, 162), at(0, 120)), 1.3)
 
+	-- Snow Event / Christmas Dock Props: decorated Christmas trees, snow patches & wrapped presents so spawn feels festive.
+	do
+		local xmas = Instance.new("Model")
+		xmas.Name = "ChristmasDockDecor"
+		xmas.Parent = world
+
+		local SNOW_COL = RGB(242, 248, 255)
+		local PINE_COL = RGB(26, 92, 46)
+		local TRUNK_COL = RGB(84, 52, 32)
+		local ORNAMENTS = {
+			RGB(235, 52, 52),
+			RGB(255, 212, 68),
+			RGB(70, 220, 255),
+			RGB(115, 255, 110),
+		}
+
+		local function wrappedPresent(cf: CFrame, sz: Vector3, boxCol: Color3, ribCol: Color3)
+			local box = part(xmas, "PresentBox", sz, cf * CFrame.new(0, sz.Y * 0.5, 0), boxCol, Enum.Material.SmoothPlastic)
+			box.CastShadow = true
+			deco(part(xmas, "RibbonX", V(sz.X + 0.14, sz.Y + 0.14, sz.Z * 0.2), box.CFrame, ribCol, Enum.Material.Neon))
+			deco(part(xmas, "RibbonZ", V(sz.X * 0.2, sz.Y + 0.14, sz.Z + 0.14), box.CFrame, ribCol, Enum.Material.Neon))
+			deco(part(xmas, "Bow", V(sz.X * 0.38, 0.35, sz.Z * 0.38), box.CFrame * CFrame.new(0, sz.Y * 0.5 + 0.16, 0), ribCol, Enum.Material.Neon))
+		end
+
+		local function christmasTree(pos: Vector3, scale: number)
+			local baseCF = CFrame.new(pos)
+			deco(part(xmas, "TreeSnow", V(0.35, 18 * scale, 18 * scale), baseCF * CFrame.new(0, 0.15, 0) * CFrame.Angles(0, 0, math.rad(90)), SNOW_COL, Enum.Material.Snow, Enum.PartType.Cylinder))
+			part(xmas, "TreeTrunk", V(2.0 * scale, 4.5 * scale, 2.0 * scale), baseCF * CFrame.new(0, 2.25 * scale, 0), TRUNK_COL, Enum.Material.Wood)
+			for tier = 1, 4 do
+				local w = (12.5 - tier * 2.2) * scale
+				local y = (4.0 + tier * 2.6) * scale
+				part(xmas, "TreeBough", V(w, 2.3 * scale, w), baseCF * CFrame.new(0, y, 0) * CFrame.Angles(0, math.rad(tier * 22), 0), PINE_COL, Enum.Material.Grass)
+				deco(part(xmas, "TreeSnowCap", V(w * 0.9, 0.55 * scale, w * 0.9), baseCF * CFrame.new(0, y + 1.15 * scale, 0) * CFrame.Angles(0, math.rad(tier * 22), 0), SNOW_COL, Enum.Material.Snow))
+				for k = 1, 4 do
+					local ang = math.rad(tier * 35 + k * 90)
+					local orbPos = baseCF * CFrame.new(math.cos(ang) * w * 0.48, y - 0.1 * scale, math.sin(ang) * w * 0.48)
+					deco(part(xmas, "Ornament", V(0.85, 0.85, 0.85) * scale, orbPos, ORNAMENTS[(tier + k) % #ORNAMENTS + 1], Enum.Material.Neon, Enum.PartType.Ball))
+				end
+			end
+			local starY = 17.2 * scale
+			local star = deco(part(xmas, "TreeStar", V(1.8, 1.8, 1.8) * scale, baseCF * CFrame.new(0, starY, 0) * CFrame.Angles(0, 0, math.rad(45)), GOLD, Enum.Material.Neon))
+			local sl = Instance.new("PointLight")
+			sl.Color = GOLD
+			sl.Range = 28 * scale
+			sl.Brightness = 1.6
+			sl.Shadows = false
+			sl.Parent = star
+
+			-- Ring of wrapped presents under the tree
+			local giftPalette = {
+				{ RGB(212, 42, 48), GOLD },
+				{ RGB(44, 165, 86), RGB(255, 72, 72) },
+				{ RGB(58, 148, 224), WHITE },
+				{ RGB(242, 192, 60), RGB(212, 42, 48) },
+			}
+			for g = 1, 4 do
+				local ang = math.rad(g * 88 + 18)
+				local dist = 5.4 * scale
+				local gcf = baseCF * CFrame.new(math.cos(ang) * dist, 0, math.sin(ang) * dist) * CFrame.Angles(0, ang, 0)
+				local s = (1.6 + (g % 2) * 0.5) * scale
+				local pal = giftPalette[g]
+				wrappedPresent(gcf, V(s, s * 0.85, s), pal[1], pal[2])
+			end
+		end
+
+		-- Two festive Christmas trees flanking the Marina Plaza ahead of spawn (clear of boardwalks & boards)
+		christmasTree(at(-30, 66), 1.15)
+		christmasTree(at(30, 66), 1.15)
+
+		-- Snow patches scattered across the sand plaza & quay
+		for _, sp in {
+			{ -18, C.SpawnZ + 8, 16 },
+			{ 20, C.SpawnZ + 6, 14 },
+			{ -46, 86, 20 },
+			{ 46, 86, 18 },
+			{ -22, 44, 15 },
+			{ 22, 44, 15 },
+			{ 0, 26, 22 },
+		} do
+			local patch = deco(part(xmas, "SnowPatch", V(0.24, sp[3], sp[3] * 0.82), CFrame.new(at(sp[1], sp[2], 0.08)) * CFrame.Angles(0, 0, math.rad(90)), SNOW_COL, Enum.Material.Snow, Enum.PartType.Cylinder))
+			patch.CastShadow = false
+		end
+
+		-- Extra wrapped presents by the spawn deck & gateway posts
+		wrappedPresent(CFrame.new(at(-17, C.SpawnZ - 7)) * CFrame.Angles(0, math.rad(20), 0), V(2.2, 1.8, 2.2), RGB(212, 42, 48), GOLD)
+		wrappedPresent(CFrame.new(at(-19.5, C.SpawnZ - 5.5)) * CFrame.Angles(0, math.rad(-15), 0), V(1.6, 1.4, 1.6), RGB(44, 165, 86), WHITE)
+		wrappedPresent(CFrame.new(at(17, C.SpawnZ - 7)) * CFrame.Angles(0, math.rad(-25), 0), V(2.2, 1.8, 2.2), RGB(58, 148, 224), GOLD)
+		wrappedPresent(CFrame.new(at(-20, 47)) * CFrame.Angles(0, math.rad(12), 0), V(2.4, 2.0, 2.4), RGB(212, 42, 48), WHITE)
+		wrappedPresent(CFrame.new(at(20, 47)) * CFrame.Angles(0, math.rad(-18), 0), V(2.4, 2.0, 2.4), RGB(44, 165, 86), GOLD)
+	end
+
 	return { spawns = spawns, deckY = top }
 end
 
