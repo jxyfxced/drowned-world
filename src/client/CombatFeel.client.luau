@@ -292,29 +292,28 @@ badge.AnchorPoint = Vector2.new(1, 1)
 badge.Position = UDim2.new(1, -24, 1, -194) -- above the controller's trigger and grab chips (Gamepad.client)
 badge.Size = UDim2.fromOffset(BADGE, BADGE)
 badge.BackgroundColor3 = UiTheme.BODY
-badge.BackgroundTransparency = 0.15
+badge.BackgroundTransparency = 1
 badge.ClipsDescendants = true
 badge.Parent = badgeGui
 local badgeCorner = Instance.new("UICorner")
 badgeCorner.CornerRadius = UDim.new(0.5, 0)
 badgeCorner.Parent = badge
-UiTheme.Outline(badge, UiTheme.INK, 3)
-local fill = Instance.new("Frame") -- rises with food + water
+local badgeStroke = UiTheme.Outline(badge, Color3.fromRGB(90, 200, 255), 3)
+local fill = Instance.new("Frame") -- invisible holder kept for compatibility; outline color shows readiness cleanly without square clip artifacts
 fill.Name = "Fill"
-fill.AnchorPoint = Vector2.new(0.5, 1)
-fill.Position = UDim2.fromScale(0.5, 1)
-fill.Size = UDim2.fromScale(1, 1)
-fill.BackgroundColor3 = Color3.fromRGB(90, 200, 255)
-fill.BorderSizePixel = 0
+fill.Visible = false
 fill.Parent = badge
-local cool = Instance.new("Frame") -- recharge cover
+local cool = Instance.new("Frame") -- recharge cover (round)
 cool.Name = "Cool"
 cool.Size = UDim2.fromScale(1, 0)
 cool.BackgroundColor3 = Color3.new(0, 0, 0)
-cool.BackgroundTransparency = 0.4
+cool.BackgroundTransparency = 0.45
 cool.BorderSizePixel = 0
 cool.ZIndex = 2
 cool.Parent = badge
+local coolCorner = Instance.new("UICorner")
+coolCorner.CornerRadius = UDim.new(0.5, 0)
+coolCorner.Parent = cool
 local glyph = Instance.new("TextLabel")
 glyph.BackgroundTransparency = 1
 glyph.Size = UDim2.fromScale(1, 1)
@@ -353,8 +352,7 @@ RunService.Heartbeat:Connect(function()
 	if not on then
 		return
 	end
-	fill.Size = UDim2.fromScale(1, p)
-	fill.BackgroundColor3 = if p < 0.25 then Color3.fromRGB(255, 120, 80) else Color3.fromRGB(90, 200, 255)
+	badgeStroke.Color = if p < 0.25 then Color3.fromRGB(255, 120, 80) else Color3.fromRGB(90, 200, 255)
 	local left = math.clamp((readyAt - os.clock()) / cooldown, 0, 1)
 	cool.Size = UDim2.fromScale(1, left)
 	glyph.TextTransparency = if p <= 0.01 then 0.6 else 0

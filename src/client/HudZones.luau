@@ -16,7 +16,7 @@ export type Rect = { x0: number, y0: number, x1: number, y1: number }
 
 local GUIS = {
 	"ObjectiveCard", "SurvivalHUD", "HudLayout", "Toolbar", "MobileHud", "Minimap", "RunGoals", "Compass", "HUD", "Shop",
-	"BossBar", "BoatGauge", "TouchGui",
+	"BossBar", "BoatGauge", "TouchGui", "DodgeBadge", "TopBackpack", "OwnerTestMenu",
 }
 
 local player = Players.LocalPlayer

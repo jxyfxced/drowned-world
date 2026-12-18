@@ -262,13 +262,19 @@ RunService.PreSimulation:Connect(function(dt: number)
 			apply(st, st.shoulder, "GS", CFrame.Angles(rShPitch, rShYaw, rShRoll), false, w)
 			apply(st, st.elbow, "GE", CFrame.Angles(rElPitch, 0, 0), false, w)
 
-			-- Support arm: cradles forend/barrel with bent elbow
-			local lShPitch = math.rad((if compact then 46 else 54) + kick * 9 + breath * 1.0)
-			local lShYaw = math.rad(if compact then 18 else 22)
-			local lShRoll = math.rad(if compact then 28 else 34)
-			local lElPitch = math.rad((if compact then 54 else 62) + kick * 5)
-			apply(st, st.leftShoulder, "GLS", CFrame.Angles(lShPitch, lShYaw, lShRoll), false, w)
-			apply(st, st.leftElbow, "GLE", CFrame.Angles(lElPitch, 0, 0), false, w)
+			-- Support arm: let OffHandIK pull the left hand onto the gun's OffHandGrip when present; otherwise tuck inward
+			local hasIK = hum ~= nil and hum:FindFirstChild("OffHandIK") ~= nil
+			if hasIK then
+				resetJoint(st, st.leftShoulder, "GLS")
+				resetJoint(st, st.leftElbow, "GLE")
+			else
+				local lShPitch = math.rad((if compact then 52 else 54) + kick * 9 + breath * 1.0)
+				local lShYaw = math.rad(if compact then -18 else 12)
+				local lShRoll = math.rad(if compact then 16 else 28)
+				local lElPitch = math.rad((if compact then 64 else 62) + kick * 5)
+				apply(st, st.leftShoulder, "GLS", CFrame.Angles(lShPitch, lShYaw, lShRoll), false, w)
+				apply(st, st.leftElbow, "GLE", CFrame.Angles(lElPitch, 0, 0), false, w)
+			end
 			continue
 		end
 

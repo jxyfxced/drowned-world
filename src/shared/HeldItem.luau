@@ -106,6 +106,8 @@ function HeldItem.OffHand(model: Model, item: BasePart, at: CFrame)
 	ik.EndEffector = hand
 	ik.Target = target
 	ik.Pole = pole
+	ik.Weight = 1
+	ik.SmoothTime = 0.04
 	ik.Priority = 4
 	ik.Enabled = hum:GetState() ~= Enum.HumanoidStateType.Swimming
 	ik.Parent = hum
