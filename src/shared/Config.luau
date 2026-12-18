@@ -6636,7 +6636,7 @@ local Config = {
 			KickOut = 0.04, Settle = 0.2,
 			Kick = { Pistol = { 0.12, 7 }, PumpShotgun = { 0.26, 11 }, ScopedRifle = { 0.2, 8 }, PipeBlaster = { 0.26, 10 },
 				NailGun = { 0.04, 2 }, HarpoonGun = { 0.1, 4 }, FlareGun = { 0.14, 7 }, AlienBlaster = { 0.1, 5 } },
-			Ray = { AlienBlaster = { Width = 0.5, Seconds = 0.14, Flash = 1.8, Pulse = 4, Core = Color3.fromRGB(220, 255, 240) } },
+			Ray = { AlienBlaster = { Width = 0.75, Seconds = 0.2, Flash = 2.5, Pulse = 4.2, Core = Color3.fromRGB(220, 255, 255), Color = Color3.fromRGB(70, 245, 255) } },
 		},
 		AimLockAngle = 40, -- degrees off straight ahead the phone / controller aim ring still locks on (within the gun's Range)
 		ProjectilePool = 12, -- tracer parts each client keeps and reuses

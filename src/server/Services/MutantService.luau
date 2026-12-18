@@ -1069,6 +1069,28 @@ function MutantService.Init()
 	end)
 end
 
+local function spawnHouseSquatters(raft: Instance)
+	if not raft:IsA("Model") then
+		return
+	end
+	local ox, oz = raft:GetAttribute("OriginX"), raft:GetAttribute("OriginZ")
+	local town = (Config :: any).COASTAL_TOWN
+	if typeof(ox) ~= "number" or typeof(oz) ~= "number" or not town or not town.Houses then
+		return
+	end
+	local Places = require(Shared:WaitForChild("Places")) :: any
+	local seaY = Config.RAFT_DECK_Y + Config.WATER_SURFACE_OFFSET
+	local lines = { "Raccoon", "Crab", "Soggy" }
+	for idx, h in town.Houses do
+		local pos = Vector3.new(ox, seaY + 1.8, oz) + Places.EAST * h.E + Places.NORTH * h.N
+		local yaw = math.rad(h.Yaw or 0)
+		local cf = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
+		local half = Vector2.new(math.max(4, h.W * 0.28), math.max(4, h.D * 0.28))
+		local line = lines[(idx % #lines) + 1]
+		MutantService.Spawn(line, if idx % 3 == 0 then 2 else 1, { cf = cf, half = half }, `house_{raft.Name}_{h.Id}`)
+	end
+end
+
 function MutantService.Start()
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
@@ -1076,6 +1098,18 @@ function MutantService.Start()
 		if acc >= C.TickSeconds then
 			tick(acc)
 			acc = 0
+		end
+	end)
+	task.spawn(function()
+		local rafts = workspace:WaitForChild("Rafts", 15)
+		if not rafts then
+			return
+		end
+		rafts.ChildAdded:Connect(function(r)
+			task.delay(2, spawnHouseSquatters, r)
+		end)
+		for _, r in rafts:GetChildren() do
+			task.spawn(spawnHouseSquatters, r)
 		end
 	end)
 	-- Studio test hook: ServerStorage.MutantDebug:Invoke(line, stage, cframe) spawns one on a 20x20 area there.

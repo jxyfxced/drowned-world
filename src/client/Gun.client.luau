@@ -306,13 +306,13 @@ local function gunReact(char: Model?, gun: any, muzzle: Vector3, to: Vector3)
 	if not ray then
 		return
 	end
-	if gun.Name ~= "AlienBlaster" then -- Blorp Blaster launches real 3D plasma/goo blobs instead of a flat laser line
+	do
 		local r = rays[nextRay]
 		nextRay = nextRay % #rays + 1
 		r.a0.Position, r.a1.Position = muzzle, to
-		r.beam.Color = ColorSequence.new(ray.Core, gun.Color)
-		r.beam.Transparency = NumberSequence.new(0, 0.35)
-		r.beam.Width0, r.beam.Width1 = ray.Width, ray.Width * 0.6
+		r.beam.Color = ColorSequence.new(ray.Core, ray.Color or gun.Color)
+		r.beam.Transparency = NumberSequence.new(0, 0.25)
+		r.beam.Width0, r.beam.Width1 = ray.Width, ray.Width * 0.55
 		r.beam.Enabled = true
 		local fade = TweenService:Create(r.beam, TweenInfo.new(ray.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Width0 = 0, Width1 = 0 })
 		fade:Play()
@@ -322,18 +322,19 @@ local function gunReact(char: Model?, gun: any, muzzle: Vector3, to: Vector3)
 			end
 		end)
 	end
+	local flashCol = ray.Color or gun.Color
 	local f = (ray.Flash or 1) * 0.85
-	flash.Color = gun.Color
+	flash.Color = flashCol
 	flash.CFrame = if (to - muzzle).Magnitude > 0.01 then CFrame.lookAt(muzzle, to) else CFrame.new(muzzle)
-	flash.Size = Vector3.new(0.32, 0.32, 0.32)
-	flash.Transparency = 0.08
-	flashLight.Color = gun.Color
-	flashLight.Brightness = math.min(ray.Pulse or 3.2, 3.8)
-	TweenService:Create(flash, TweenInfo.new(0.1), { Size = Vector3.new(f, f, f), Transparency = 1 }):Play()
-	TweenService:Create(flashLight, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
-	gooBurst.Color = ColorSequence.new(ray.Core, gun.Color)
-	gooBurst:Emit(8)
-	puff(muzzle, gun.Color, f * 0.65) -- tight glow puff at the muzzle opening only
+	flash.Size = Vector3.new(0.45, 0.45, 0.45)
+	flash.Transparency = 0.05
+	flashLight.Color = flashCol
+	flashLight.Brightness = math.min(ray.Pulse or 3.2, 4)
+	TweenService:Create(flash, TweenInfo.new(0.12), { Size = Vector3.new(f, f, f), Transparency = 1 }):Play()
+	TweenService:Create(flashLight, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 }):Play()
+	gooBurst.Color = ColorSequence.new(ray.Core, flashCol)
+	gooBurst:Emit(14)
+	puff(muzzle, flashCol, f * 0.7) -- tight glow puff at the muzzle opening only
 end
 
 -- a/guns-3: where a shot's line first meets the open sea (the rays ignore water, so they run on to the sea floor):

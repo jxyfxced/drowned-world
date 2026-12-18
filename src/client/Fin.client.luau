@@ -434,7 +434,7 @@ local function skinMove(look: Look, move: string, fresh: boolean)
 				play("Sweep", 1, 0.5)
 			end
 		elseif move == "Charge" or move == "Breach" or move == "Shove" then
-			play("Attack", 1, 0.5) -- the lunge and the snap (the wind-up was the tell)
+			play("Attack", 1.35, 0.5) -- aggressive fast lunge and snap
 		elseif move == "Nudge" then
 			play("Attack", 0.7)
 		elseif move == "Tangled" then
@@ -496,25 +496,25 @@ local function pose(look: Look, dt: number, now: number, near: boolean)
 		end
 	end
 
-	-- Tail / jaw / fins by move.
-	local tailFreq = 5 + math.clamp(look.speed, 0, 40) * 0.25
-	local tailAmp = 0.25 + math.clamp(look.speed / 30, 0, 0.35)
-	local jaw = 0.06 + math.sin(now * 2) * 0.04
-	local finFlap = 0.25
+	-- Tail / jaw / fins by move (aggressive snarl & snappy attacks).
+	local tailFreq = 6.5 + math.clamp(look.speed, 0, 40) * 0.3
+	local tailAmp = 0.28 + math.clamp(look.speed / 30, 0, 0.38)
+	local jaw = 0.22 + math.sin(now * 3.5) * 0.08
+	local finFlap = 0.3
 	local extra = CFrame.identity
 	if move == "Spin" then
 		local a = ease(t / 0.9)
 		extra = CFrame.new(0, math.sin(a * math.pi) * 2.5, 0) * CFrame.Angles(0, 0, a * math.pi * 2)
-		jaw = 0.35
+		jaw = 0.45
 	elseif move == "Wave" then
 		extra = CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, math.sin(t * 5) * 0.4)
-		tailAmp, tailFreq, jaw = 0.9, 6, 0.25
+		tailAmp, tailFreq, jaw = 0.9, 6, 0.35
 	elseif move == "Tell" or move == "SlapTell" or move == "Rise" then
-		extra = CFrame.new(math.sin(t * 40) * 0.1, 0, 0) * CFrame.Angles(if move == "SlapTell" then -0.3 else 0.15, 0, 0)
-		jaw = if move == "SlapTell" then 0.15 else 0.55
-		tailFreq, tailAmp = 14, 0.35
+		extra = CFrame.new(math.sin(t * 40) * 0.14, 0, 0) * CFrame.Angles(if move == "SlapTell" then -0.35 else 0.18, 0, 0)
+		jaw = if move == "SlapTell" then 0.25 else 0.72
+		tailFreq, tailAmp = 16, 0.4
 	elseif move == "Charge" or move == "Breach" then
-		jaw, tailFreq, tailAmp = 0.6, 16, 0.45
+		jaw, tailFreq, tailAmp = 0.78, 19, 0.5
 	elseif move == "Slap" then
 		local a = math.clamp(t / 0.4, 0, 1)
 		extra = CFrame.Angles(-0.6 * (1 - a), 0, 0)
@@ -862,4 +862,90 @@ remote.OnClientEvent:Connect(function(action: string, a: any, b: any, c: any)
 			show("⚓ Net him first!", 1.5)
 		end
 	end
+end)
+
+-- Cute-but-aggressive Baby Sharks orbiting Fin's pool (client visual pack).
+task.spawn(function()
+	local pups: { { root: BasePart, jaw: BasePart, phase: number, radius: number, speed: number } } = {}
+	local pupFolder = Instance.new("Folder")
+	pupFolder.Name = "BabySharks"
+	pupFolder.Parent = workspace
+	local function makePup(i: number)
+		local m = Instance.new("Model")
+		m.Name = `BabyShark_{i}`
+		local body = Instance.new("Part")
+		body.Name = "Body"
+		body.Anchored, body.CanCollide, body.CanQuery, body.CanTouch = true, false, false, false
+		body.Size = Vector3.new(2.2, 1.8, 5.2)
+		body.Color = Color3.fromRGB(72, 128, 178)
+		body.Material = Enum.Material.SmoothPlastic
+		body.Parent = m
+		local finTop = Instance.new("Part")
+		finTop.Anchored, finTop.CanCollide, finTop.CanQuery, finTop.CanTouch = true, false, false, false
+		finTop.Size = Vector3.new(0.35, 1.4, 1.3)
+		finTop.Color = Color3.fromRGB(58, 108, 154)
+		finTop.Material = Enum.Material.SmoothPlastic
+		finTop.Parent = m
+		local jaw = Instance.new("Part")
+		jaw.Anchored, jaw.CanCollide, jaw.CanQuery, jaw.CanTouch = true, false, false, false
+		jaw.Size = Vector3.new(1.7, 0.55, 1.8)
+		jaw.Color = Color3.fromRGB(235, 240, 245)
+		jaw.Material = Enum.Material.SmoothPlastic
+		jaw.Parent = m
+		for _, sx in { -0.75, 0.75 } do
+			local eye = Instance.new("Part")
+			eye.Name = if sx < 0 then "EyeL" else "EyeR"
+			eye.Anchored, eye.CanCollide, eye.CanQuery, eye.CanTouch = true, false, false, false
+			eye.Shape = Enum.PartType.Ball
+			eye.Size = Vector3.new(0.45, 0.45, 0.45)
+			eye.Color = Color3.fromRGB(255, 70, 50)
+			eye.Material = Enum.Material.Neon
+			eye.Parent = m
+		end
+		m.PrimaryPart = body
+		m.Parent = pupFolder
+		return { root = body, jaw = jaw, phase = i * 3.14, radius = 16 + i * 5, speed = 1.6 + i * 0.25 }
+	end
+	for i = 1, 2 do
+		table.insert(pups, makePup(i))
+	end
+	RunService.RenderStepped:Connect(function()
+		local center: Vector3? = nil
+		for _, look in looks do
+			if look.boss.Parent and look.boss:GetAttribute("Move") ~= "Dizzy" then
+				center = look.pos
+				break
+			end
+		end
+		for _, p in pups do
+			local m = p.root.Parent :: Model
+			if not center then
+				for _, pt in m:GetChildren() do
+					if pt:IsA("BasePart") then pt.Transparency = 1 end
+				end
+				continue
+			end
+			for _, pt in m:GetChildren() do
+				if pt:IsA("BasePart") then pt.Transparency = 0 end
+			end
+			local t = os.clock() * p.speed + p.phase
+			local pos = (center :: Vector3) + Vector3.new(math.cos(t) * p.radius, -0.3 + math.sin(t * 2.5) * 0.35, math.sin(t) * p.radius)
+			local ahead = (center :: Vector3) + Vector3.new(math.cos(t + 0.1) * p.radius, pos.Y, math.sin(t + 0.1) * p.radius)
+			local cf = CFrame.lookAt(pos, Vector3.new(ahead.X, pos.Y, ahead.Z))
+			p.root.CFrame = cf
+			local snap = math.abs(math.sin(os.clock() * 6 + p.phase)) * 0.45
+			p.jaw.CFrame = cf * CFrame.new(0, -0.45, -1.6) * CFrame.Angles(snap, 0, 0)
+			for _, pt in m:GetChildren() do
+				if pt:IsA("BasePart") and pt ~= p.root and pt ~= p.jaw then
+					if pt.Name == "EyeL" then
+						pt.CFrame = cf * CFrame.new(-0.85, 0.35, -1.8)
+					elseif pt.Name == "EyeR" then
+						pt.CFrame = cf * CFrame.new(0.85, 0.35, -1.8)
+					else
+						pt.CFrame = cf * CFrame.new(0, 1.3, 0.3) * CFrame.Angles(-0.35, 0, 0)
+					end
+				end
+			end
+		end
+	end)
 end)
