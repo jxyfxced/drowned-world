@@ -1,0 +1,128 @@
+{
+  "name": "Shellback_Mutated",
+  "version": "v2",
+  "source_ref": "art/blender/refs/post_mutation/01_Shellback_Mutated.jpg",
+  "tris": 12444,
+  "vertices": 6732,
+  "unweighted_vertices": 0,
+  "bones": [
+    "Root",
+    "Body",
+    "Carapace_Glow",
+    "L_Mandible",
+    "R_Mandible",
+    "L_Eyestalk",
+    "L_Monitor",
+    "R_Eyestalk",
+    "R_Monitor",
+    "L_ClawArm",
+    "L_ClawPalm",
+    "L_ClawJaw",
+    "R_ClawArm",
+    "R_ClawPalm",
+    "R_ClawJaw",
+    "L_Leg1_Hip",
+    "L_Leg1_Mid",
+    "L_Leg1_Tip",
+    "L_Leg2_Hip",
+    "L_Leg2_Mid",
+    "L_Leg2_Tip",
+    "L_Leg3_Hip",
+    "L_Leg3_Mid",
+    "L_Leg3_Tip",
+    "L_Leg4_Hip",
+    "L_Leg4_Mid",
+    "L_Leg4_Tip",
+    "R_Leg1_Hip",
+    "R_Leg1_Mid",
+    "R_Leg1_Tip",
+    "R_Leg2_Hip",
+    "R_Leg2_Mid",
+    "R_Leg2_Tip",
+    "R_Leg3_Hip",
+    "R_Leg3_Mid",
+    "R_Leg3_Tip",
+    "R_Leg4_Hip",
+    "R_Leg4_Mid",
+    "R_Leg4_Tip"
+  ],
+  "bone_count": 39,
+  "actions": [
+    {
+      "name": "Idle",
+      "frames": 60,
+      "fps": 30,
+      "duration_s": 2.0,
+      "loop": true
+    },
+    {
+      "name": "Walk",
+      "frames": 36,
+      "fps": 30,
+      "duration_s": 1.2,
+      "loop": true
+    },
+    {
+      "name": "Attack",
+      "frames": 42,
+      "fps": 30,
+      "duration_s": 1.4,
+      "loop": false
+    },
+    {
+      "name": "Roar",
+      "frames": 48,
+      "fps": 30,
+      "duration_s": 1.6,
+      "loop": false
+    },
+    {
+      "name": "Hit",
+      "frames": 24,
+      "fps": 30,
+      "duration_s": 0.8,
+      "loop": false
+    },
+    {
+      "name": "Death",
+      "frames": 60,
+      "fps": 30,
+      "duration_s": 2.0,
+      "loop": false
+    }
+  ],
+  "action_count": 6,
+  "bounding_box_blender_studs": {
+    "min": [
+      -6.373,
+      -4.66,
+      -0.0
+    ],
+    "max": [
+      6.373,
+      3.205,
+      7.307
+    ],
+    "size": [
+      12.747,
+      7.865,
+      7.307
+    ]
+  },
+  "exports": {
+    "fbx": "art/blender/exports/Shellback_Mutated/Shellback_Mutated.fbx",
+    "color": "art/blender/exports/Shellback_Mutated/Shellback_Mutated_Color.png",
+    "normal": "art/blender/exports/Shellback_Mutated/Shellback_Mutated_Normal.png",
+    "roughness": "art/blender/exports/Shellback_Mutated/Shellback_Mutated_Roughness.png",
+    "metalness": "art/blender/exports/Shellback_Mutated/Shellback_Mutated_Metalness.png"
+  },
+  "renders": [
+    "art/blender/renders/Shellback_Mutated_front.png",
+    "art/blender/renders/Shellback_Mutated_side.png",
+    "art/blender/renders/Shellback_Mutated_3quarter.png",
+    "art/blender/renders/Shellback_Mutated_pose_walk.png",
+    "art/blender/renders/Shellback_Mutated_pose_attack.png",
+    "art/blender/renders/Shellback_Mutated_pose_roar.png"
+  ],
+  "ground_z": -0.0
+}
