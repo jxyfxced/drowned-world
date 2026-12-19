@@ -423,33 +423,51 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		backLbl.TextStrokeTransparency = 0
 	end
 
-	-- Helper to lay a weathered wood boardwalk plank strip with dark timber edge curbs connecting lobby zones.
-	local function boardwalkStrip(name: string, from: Vector3, to: Vector3, width: number)
+	-- Helper to lay a clean non-overlapping weathered wood boardwalk plank strip with dark timber edge curbs.
+	-- Uses a crisp raised deckY so parallel/adjacent paths NEVER z-fight with the sand or each other.
+	local function boardwalkStrip(name: string, from: Vector3, to: Vector3, width: number, topY: number?)
 		local d = to - from
 		local len = d.Magnitude
 		if len < 1 then
 			return
 		end
+		local y = topY or 0.14
+		local thick = 0.24
 		local mid = (from + to) * 0.5
 		local cf = CFrame.lookAt(mid, to)
-		local deck = deco(part(world, name, V(width, 0.28, len + 2), cf * CFrame.new(0, 0.08, 0), PLANK, Enum.Material.WoodPlanks))
+		local deck = deco(part(world, name, V(width, thick, len), cf * CFrame.new(0, y - thick * 0.5, 0), PLANK, Enum.Material.WoodPlanks))
 		deck.CanCollide = false
 		for _, sx in { -width / 2 - 0.35, width / 2 + 0.35 } do
-			deco(part(world, name .. "Curb", V(0.7, 0.36, len + 2), cf * CFrame.new(sx, 0.12, 0), DARK_TIMBER, Enum.Material.Wood))
+			deco(part(world, name .. "Curb", V(0.7, thick + 0.08, len), cf * CFrame.new(sx, y - thick * 0.5 + 0.04, 0), DARK_TIMBER, Enum.Material.Wood))
 		end
 	end
-	-- Central Harbor Promenade physically linking Spawn Deck -> Harbor Gateway -> Quay
-	boardwalkStrip("CenterPromenade", at(0, C.SpawnZ - 12), at(0, 45), 14)
-	-- Left spur linking Spawn Deck -> Left Board Terrace (Daily Quests + Top Days)
-	boardwalkStrip("LeftSpur", at(-12, C.SpawnZ - 6), at(-74, 78), 8)
-	-- Right spur linking Spawn Deck -> Right Board Terrace (Top Wins + Your Stats)
-	boardwalkStrip("RightSpur", at(12, C.SpawnZ - 6), at(74, 78), 8)
-	-- Shop & Story Boardwalk connecting Spawn Deck -> What Happened to Sunny Bay & Companion Shop side-by-side
-	boardwalkStrip("StoryShopWalk", at(14, C.SpawnZ), at(58, 120), 9)
-	-- Shared timber boardwalk terraces under the paired boards & shop/story wall
-	deco(part(world, "LeftBoardDeck", V(48, 0.3, 18), CFrame.lookAt(at(-85, 75, 0.08), at(0, C.SpawnZ, 0.08)), PLANK, Enum.Material.WoodPlanks))
-	deco(part(world, "RightBoardDeck", V(48, 0.3, 18), CFrame.lookAt(at(85, 75, 0.08), at(0, C.SpawnZ, 0.08)), PLANK, Enum.Material.WoodPlanks))
-	deco(part(world, "StoryShopDeck", V(58, 0.3, 18), CFrame.lookAt(at(62, 118, 0.08), at(0, C.SpawnZ, 0.08)), PLANK, Enum.Material.WoodPlanks))
+	local spawnAt = at(0, C.SpawnZ)
+	local function facingSpawn(p: Vector3): Vector3
+		local d = spawnAt - p
+		return V(d.X, 0, d.Z).Unit
+	end
+	-- Shared straight terrace centers so paired signs sit STRICTLY side-by-side on one plane (zero overlap / front-back stagger!)
+	local leftCenter = at(-88, 74)
+	local leftFace = facingSpawn(leftCenter)
+	local leftRight = leftFace:Cross(V(0, 1, 0)).Unit
+	local rightCenter = at(88, 74)
+	local rightFace = facingSpawn(rightCenter)
+	local rightRight = rightFace:Cross(V(0, 1, 0)).Unit
+
+	-- Central Harbor Promenade starts cleanly NORTH of SpawnRim (radius 16.5) straight to Harbor Gateway — ZERO crossing over spawn deck!
+	boardwalkStrip("CenterPromenade", at(0, C.SpawnZ - 17), at(0, 46), 12, 0.16)
+
+	-- Clean coplanar timber decks strictly underneath each side-by-side terrace (topY = 0.12, flush & non-overlapping)
+	local leftDeck = deco(part(world, "LeftBoardDeck", V(52, 0.24, 18), CFrame.lookAt(leftCenter, leftCenter + leftFace) * CFrame.new(0, 0.0, 0), PLANK, Enum.Material.WoodPlanks))
+	leftDeck.CastShadow = false
+	local rightDeck = deco(part(world, "RightBoardDeck", V(52, 0.24, 18), CFrame.lookAt(rightCenter, rightCenter + rightFace) * CFrame.new(0, 0.0, 0), PLANK, Enum.Material.WoodPlanks))
+	rightDeck.CastShadow = false
+	local storyShopCenter = at(62, 118)
+	local storyShopFace = facingSpawn(storyShopCenter)
+	local storyShopDeck = deco(part(world, "StoryShopDeck", V(62, 0.24, 20), CFrame.lookAt(storyShopCenter, storyShopCenter + storyShopFace) * CFrame.new(0, 0.0, 0), PLANK, Enum.Material.WoodPlanks))
+	storyShopDeck.CastShadow = false
+	-- Side walkway connecting spawn's far east rim straight onto the Story/Shop terrace (never crossing the dome boardwalks)
+	boardwalkStrip("StoryShopWalk", at(18, C.SpawnZ + 2), at(42, 114), 8, 0.10)
 
 	-- Lamp posts along the quay with bunting between them; lights come on at night (PointLight always on: soft).
 	local lamps: { Vector3 } = {}
@@ -503,32 +521,38 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	-- The spawn deck (A-AI 2026-12-10, brother A: "improve clean artwork of entire game / lobby like the trending
 	-- hits"): a round wooden deck with a bright rim and a compass star (was a flat cream disc on the sand), and a
 	-- boardwalk from it to each dome under the arrows, so the way to play is a path you can see.
+	-- Spawn deck sits cleanly above all surrounding walkways (ZERO Z-fighting!)
 	local flat = CFrame.Angles(0, 0, math.rad(90))
-	local rim = deco(part(world, "SpawnRim", V(0.24, 33, 33), CFrame.new(at(0, C.SpawnZ, 0.06)) * flat, RGB(60, 190, 215), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
+	local rim = deco(part(world, "SpawnRim", V(0.24, 33, 33), CFrame.new(at(0, C.SpawnZ, 0.14)) * flat, RGB(60, 190, 215), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
 	rim.CastShadow = false
-	local mat = deco(part(world, "SpawnMat", V(0.3, 30, 30), CFrame.new(at(0, C.SpawnZ, 0.1)) * flat, RGB(214, 160, 104), Enum.Material.WoodPlanks, Enum.PartType.Cylinder))
+	local mat = deco(part(world, "SpawnMat", V(0.30, 30, 30), CFrame.new(at(0, C.SpawnZ, 0.22)) * flat, RGB(214, 160, 104), Enum.Material.WoodPlanks, Enum.PartType.Cylinder))
 	mat.CastShadow = false
-	local sun = deco(part(world, "SpawnSun", V(0.34, 9, 9), CFrame.new(at(0, C.SpawnZ, 0.12)) * flat, RGB(255, 205, 70), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
+	local sun = deco(part(world, "SpawnSun", V(0.34, 9, 9), CFrame.new(at(0, C.SpawnZ, 0.26)) * flat, RGB(255, 205, 70), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder))
 	sun.CastShadow = false
 	for k = 0, 3 do -- the compass star's four points (N points out to sea, where you sail)
-		local point = deco(part(world, "SpawnStar", V(2.6, 0.32, 11), CFrame.new(at(0, C.SpawnZ, 0.12)) * CFrame.Angles(0, math.rad(45 + k * 90), 0) * CFrame.new(0, 0, -6), if k % 2 == 0 then WHITE else RGB(255, 120, 90), Enum.Material.SmoothPlastic))
+		local point = deco(part(world, "SpawnStar", V(2.6, 0.32, 11), CFrame.new(at(0, C.SpawnZ, 0.28)) * CFrame.Angles(0, math.rad(45 + k * 90), 0) * CFrame.new(0, 0, -6), if k % 2 == 0 then WHITE else RGB(255, 120, 90), Enum.Material.SmoothPlastic))
 		point.CastShadow = false
 	end
 	for k, x in C.PadX do
-		local from = at(x * 0.25, C.SpawnZ - 10, 0.15)
-		local to = at(x, C.PadZ + C.PadRadius + 4, 0.15)
+		local rawFrom = at(0, C.SpawnZ, 0.14)
+		local to = at(x, C.PadZ + C.PadRadius + 4, 0.14)
+		local dir = (to - rawFrom).Unit
+		-- Start cleanly OUTSIDE SpawnRim (radius 16.5) so paths NEVER slice through the spawn deck!
+		local from = rawFrom + dir * 16.8
 		local d = to - from
-		local walk = deco(part(world, "Boardwalk", V(7, 0.24, d.Magnitude + 8), CFrame.lookAt((from + to) / 2 - V(0, 0.06, 0), to - V(0, 0.06, 0)), PLANK, Enum.Material.WoodPlanks))
+		local len = math.max(2, d.Magnitude)
+		local walkCF = CFrame.lookAt((from + to) * 0.5, to)
+		local walk = deco(part(world, "Boardwalk", V(7, 0.24, len), walkCF, PLANK, Enum.Material.WoodPlanks))
 		walk.CastShadow = false
 		for _, side in { -1, 1 } do -- painted edges, the dome's own colour
-			local edge = deco(part(world, "BoardwalkEdge", V(0.6, 0.26, d.Magnitude + 8), CFrame.lookAt((from + to) / 2 - V(0, 0.06, 0), to - V(0, 0.06, 0)) * CFrame.new(side * 3.5, 0, 0), if k == 1 then RGB(255, 190, 70) else RGB(80, 200, 255), Enum.Material.SmoothPlastic))
+			local edge = deco(part(world, "BoardwalkEdge", V(0.6, 0.28, len), walkCF * CFrame.new(side * 3.5, 0.02, 0), if k == 1 then RGB(255, 190, 70) else RGB(80, 200, 255), Enum.Material.SmoothPlastic))
 			edge.CastShadow = false
 		end
-		local n = math.floor(d.Magnitude / 6)
+		local n = math.max(1, math.floor(len / 6))
 		local col = if k == 1 then RGB(255, 190, 70) else RGB(80, 200, 255)
 		for i = 0, n do
-			local p = from:Lerp(to, i / n) + V(0, 0.06, 0)
-			local arrow = deco(part(world, "Arrow", V(3, 0.12, 1), CFrame.lookAt(p, p + d) * CFrame.Angles(0, math.rad(45), 0), col, Enum.Material.Neon))
+			local p = from:Lerp(to, i / n) + V(0, 0.16, 0)
+			local arrow = deco(part(world, "Arrow", V(3, 0.10, 1), CFrame.lookAt(p, p + d) * CFrame.Angles(0, math.rad(45), 0), col, Enum.Material.Neon))
 			arrow.Transparency = 0.15
 		end
 	end
@@ -539,19 +563,17 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 	-- show the same, with a red dot).
 	-- Everything a new player needs is in front of the spawn view, no turning round (brother A 2026-12-12): the boards,
 	-- the Jobs booth and the news wall stand ahead of the spawn, outside the two boardwalks, turned to face it.
-	local spawnAt = at(0, C.SpawnZ)
-	local function facingSpawn(p: Vector3): Vector3
-		local d = spawnAt - p
-		return V(d.X, 0, d.Z).Unit
-	end
+	-- Stat & Quest signs placed STRICTLY side-by-side on one shared straight plane per terrace (zero behind/in front overlap!):
+	--   Left Terrace  (leftCenter,  leftFace):  DAILY QUESTS | TOP DAYS   (4-stud gap, identical plane & facing!)
+	--   Right Terrace (rightCenter, rightFace): TOP WINS     | YOUR STATS (4-stud gap, identical plane & facing!)
 	local F = C.Front
 	local boards = {
-		{ Stat = "BestDay", Title = "🏆 TOP DAYS", x = -72, z = 68 },
-		{ Stat = "Wins", Title = "👑 TOP WINS", x = 72, z = 68 },
+		{ Stat = "BestDay", Title = "🏆 TOP DAYS", pos = leftCenter + leftRight * 12.5, face = leftFace },
+		{ Stat = "Wins",    Title = "👑 TOP WINS", pos = rightCenter - rightRight * 12.0, face = rightFace },
 	}
 	for _, b in boards do
-		local where = at(b.x, b.z)
-		local face = facingSpawn(where)
+		local where = b.pos
+		local face = b.face
 		local board = stand(world, "Leaderboard", where, face, 20, 15, RGB(34, 62, 54), Enum.Material.WoodPlanks, RGB(54, 112, 92))
 		local g = surface(board, 30)
 		local list = Instance.new("UIListLayout")
@@ -573,14 +595,11 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		bench(world, CFrame.lookAt(seat, where))
 	end
 
-	-- Cohesive side-by-side board pairing:
-	-- Left terrace: DAILY QUESTS (-96, 72) right next to TOP DAYS (-72, 68), strictly outside Private Dome.
-	-- Right terrace: TOP WINS (72, 68) right next to YOUR STATS (96, 72), strictly outside Everyone Dome.
 	do
-		local qPos = at(-96, 72)
-		local qFace = facingSpawn(qPos)
+		local qPos = leftCenter - leftRight * 12.5
+		local qFace = leftFace
 		local qBoard = stand(world, "DailyQuestsBoard", qPos, qFace, 20, 15, RGB(104, 68, 40), Enum.Material.WoodPlanks, RGB(148, 86, 46))
-		dockLantern(at(-110, 74))
+		dockLantern(leftCenter - leftRight * 24.5)
 		local qg = surface(qBoard, 30)
 		local ql = Instance.new("UIListLayout")
 		ql.SortOrder = Enum.SortOrder.LayoutOrder
@@ -630,10 +649,10 @@ function LobbyWorld.Build(root: Instance, origin: Vector3): Built
 		qPrompt.Parent = qBoard
 		CollectionService:AddTag(qPrompt, "LobbyQuestsPrompt")
 
-		local sPos = at(96, 72)
-		local sFace = facingSpawn(sPos)
+		local sPos = rightCenter + rightRight * 12.0
+		local sFace = rightFace
 		local sBoard = stand(world, "YourStatsBoard", sPos, sFace, 18, 15, RGB(34, 56, 78), Enum.Material.DiamondPlate, RGB(46, 98, 134))
-		dockLantern(at(110, 74))
+		dockLantern(rightCenter + rightRight * 24.0)
 		local sg = surface(sBoard, 30)
 		local sl = Instance.new("UIListLayout")
 		sl.SortOrder = Enum.SortOrder.LayoutOrder
