@@ -8,6 +8,7 @@ local Terrain = workspace.Terrain
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Places = require(Shared:WaitForChild("Places"))
+local LairDecor = require(script.Parent:WaitForChild("LairDecor"))
 
 local BiomeWorld = {}
 
@@ -522,15 +523,17 @@ local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame,
 	end
 
 	-- 2. Carve spacious vaulted interior + wide unobstructed Cave Mouth tunnel at -Z (capped safely below solid dome ceiling!)
-	local carveR = math.min(hx, hz) * 0.76
-	Terrain:FillCylinder(centre * CFrame.new(0, roofH * 0.43, hz * 0.05), roofH * 0.84, carveR, Enum.Material.Air)
-	-- Wide, clear arched Cave Mouth entrance at -Z (center + flanking bays)
-	for tz = 0, 5 do
-		local zPos = -hz * (0.36 + tz * 0.18)
-		Terrain:FillBall((centre * CFrame.new(0, 15, zPos)).Position, 25, Enum.Material.Air)
-		Terrain:FillBall((centre * CFrame.new(-15, 12, zPos)).Position, 18, Enum.Material.Air)
-		Terrain:FillBall((centre * CFrame.new(15, 12, zPos)).Position, 18, Enum.Material.Air)
+	local carveR = math.min(hx, hz) * 0.78
+	Terrain:FillCylinder(centre * CFrame.new(0, roofH * 0.43, hz * 0.05), roofH * 0.86, carveR, Enum.Material.Air)
+	-- Deeply carve wide, unmistakable arched Cave Mouth straight from interior out past the mountain wall (-Z)
+	for tz = 0, 8 do
+		local zPos = -hz * (0.24 + tz * 0.14)
+		Terrain:FillBall((centre * CFrame.new(0, 15, zPos)).Position, 29, Enum.Material.Air)
+		Terrain:FillBall((centre * CFrame.new(-16, 13, zPos)).Position, 21, Enum.Material.Air)
+		Terrain:FillBall((centre * CFrame.new(16, 13, zPos)).Position, 21, Enum.Material.Air)
 	end
+	-- Keep floor approach flat & clear above deck so players see straight into the lit cavern
+	Terrain:FillCylinder(centre * CFrame.new(0, 12, -hz * 0.82), 22, math.clamp(hx * 0.24, 24, 34), Enum.Material.Air)
 
 	-- 3. Tapered pointed crystal clusters, ceiling-anchored stalactite clusters & mossy/coral/rocky floor clusters
 	local function addCrystalCluster(at: CFrame, s: number, lightOn: boolean)
@@ -729,6 +732,11 @@ local function buildBossCaveCavern(parent: Instance, id: string, centre: CFrame,
 		addLandmarkIslet(Vector3.new(hx + 36, 0, -hz * 0.55), 16, Enum.Material.Ice)
 	end
 
+	-- 5. Monumental themed Entrance Portal Archway + Grounded Perimeter Interior Storytelling
+	local anchorY = seabedAnchorY(seaY)
+	LairDecor.DecorateCaveEntrance(cav, id, centre, half, seaY, anchorY, isIce)
+	LairDecor.DecorateCaveInterior(cav, id, centre, half, seaY, isIce)
+
 	cav.Parent = parent
 end
 
@@ -877,7 +885,8 @@ function BiomeWorld.BuildFrostbiteMap(biome: Model, centre: CFrame, seaY: number
 	end
 	placeRSAsset(decor, "CoastalSurvivorHut", centre * CFrame.new(-134, 0, -96) * CFrame.Angles(0, math.rad(42), 0), 1.15, true)
 
-	-- 7. Grand Glacier Ice-Cavern Vault at the back (+Z) + Surrounding Glacial Seafloor Reefs
+	-- 7. Grand Glacier Ice-Cavern Vault at the back (+Z) + Festive Promenade + Surrounding Glacial Seafloor Reefs
+	LairDecor.DecorateFrostbitePromenade(decor, centre, seaY, topY, frostAnchorY)
 	buildBossCaveCavern(decor, "Snow", centre * CFrame.new(0, 0, 68), Vector2.new(92, 86), seaY, true)
 	BiomeWorld.PopulateSeabed(decor, centre, 195, seaY, 31415)
 	decor.Parent = biome
@@ -1041,22 +1050,15 @@ function BiomeWorld.BuildCoastalBossMap(lair: Model, id: string, centre: CFrame,
 				orb.Shape = Enum.PartType.Ball
 			end
 		end
-		-- Cover crate / barricade along the gauntlet
+		-- Cover crate / barricade along the outer gauntlet edge (keeps center sprint lane clear!)
 		local sideSign = if wi % 2 == 0 then 1 else -1
-		mkPart(mapModel, "ApproachCover", Vector3.new(3.6, 2.6, 3.6), centre * CFrame.new(segMid.X + sideSign * 2.8, segMid.Y + 2.2, segMid.Z), Color3.fromRGB(142, 102, 62), Enum.Material.WoodPlanks, true)
+		mkPart(mapModel, "ApproachCover", Vector3.new(3.2, 2.4, 3.2), centre * CFrame.new(segMid.X + sideSign * 3.8, segMid.Y + 2.0, segMid.Z), Color3.fromRGB(142, 102, 62), Enum.Material.WoodPlanks, true)
 		prevPt = pt
 	end
-	-- Boss Territory Threshold Gate Pillars at the Cave Mouth (anchored to seabed)
-	for _, gx in { -14, 14 } do
-		local gcf = centre * CFrame.new(gx, 0, -hz * 0.88)
-		local gateTopY = gcf.Position.Y + 18
-		local gateH = math.max(18, gateTopY - dockPilBotY)
-		mkPart(mapModel, "TerritoryGatePillar", Vector3.new(4.5, gateH, 4.5), CFrame.new(gcf.Position.X, dockPilBotY + gateH * 0.5, gcf.Position.Z) * gcf.Rotation, Color3.fromRGB(78, 82, 86), Enum.Material.Cobblestone, true)
-		local gOrb = mkPart(mapModel, "TerritoryGateBeacon", Vector3.new(2.8, 2.8, 2.8), gcf * CFrame.new(0, 19.2, 0), lanternCol, Enum.Material.Neon, false)
-		gOrb.Shape = Enum.PartType.Ball
-	end
+	-- Open-water channel buoys, landing dock welcome arch & themed approach breadcrumbs
+	LairDecor.DecorateApproach(mapModel, id, centre, half, seaY, anchorY, waypoints, dockZ)
 
-	-- 4. Enclosed Sculpted Cave/Grotto Vault + Rich Underwater Reefs, Kelp & Coral surrounding EVERY island seabed!
+	-- 4. Enclosed Sculpted Cave/Grotto Vault + Monumental Themed Portal + Underwater Reefs, Kelp & Coral!
 	buildBossCaveCavern(mapModel, id, centre, half, seaY, false)
 	BiomeWorld.PopulateSeabed(mapModel, centre, math.max(hx, hz) + 12, seaY, string.byte(id, 1) * 131)
 	mapModel.Parent = lair
