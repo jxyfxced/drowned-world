@@ -1,0 +1,121 @@
+{
+  "name": "RadiationSanta",
+  "version": "v2_rebuilt_r15",
+  "tris": 11644,
+  "vertices": 6142,
+  "unweighted_vertices": 0,
+  "bones": [
+    "Root",
+    "Pelvis",
+    "LowerTorso",
+    "UpperTorso",
+    "Head",
+    "Jaw",
+    "Beard_Lower",
+    "Hat_Mid",
+    "Hat_Tip",
+    "Pack",
+    "Core_Glow",
+    "Hose_L",
+    "Hose_R",
+    "L_Shoulder",
+    "L_UpperArm",
+    "L_ElbowNerve",
+    "L_Forearm",
+    "L_Hand",
+    "Weapon_Mallet",
+    "R_Shoulder",
+    "R_UpperArm",
+    "R_ElbowNerve",
+    "R_Forearm",
+    "R_Hand",
+    "R_Claw_1",
+    "R_Claw_2",
+    "R_Claw_3",
+    "L_Thigh",
+    "L_Shin",
+    "L_Foot",
+    "R_Thigh",
+    "R_Shin",
+    "R_Foot"
+  ],
+  "bone_count": 33,
+  "actions": [
+    {
+      "name": "Idle",
+      "frames": 60,
+      "fps": 30,
+      "duration_s": 2.0,
+      "loop": true
+    },
+    {
+      "name": "Walk",
+      "frames": 36,
+      "fps": 30,
+      "duration_s": 1.2,
+      "loop": true
+    },
+    {
+      "name": "Attack",
+      "frames": 42,
+      "fps": 30,
+      "duration_s": 1.4,
+      "loop": false
+    },
+    {
+      "name": "Roar",
+      "frames": 48,
+      "fps": 30,
+      "duration_s": 1.6,
+      "loop": false
+    },
+    {
+      "name": "Hit",
+      "frames": 24,
+      "fps": 30,
+      "duration_s": 0.8,
+      "loop": false
+    },
+    {
+      "name": "Death",
+      "frames": 60,
+      "fps": 30,
+      "duration_s": 2.0,
+      "loop": false
+    }
+  ],
+  "action_count": 6,
+  "bounding_box_blender_studs": {
+    "min": [
+      -3.943,
+      -5.09,
+      0.0
+    ],
+    "max": [
+      4.345,
+      2.19,
+      10.541
+    ],
+    "size": [
+      8.288,
+      7.28,
+      10.541
+    ]
+  },
+  "exports": {
+    "fbx": "art/blender/exports/RadiationSanta/RadiationSanta.fbx",
+    "color": "art/blender/exports/RadiationSanta/RadiationSanta_Color.png",
+    "normal": "art/blender/exports/RadiationSanta/RadiationSanta_Normal.png",
+    "roughness": "art/blender/exports/RadiationSanta/RadiationSanta_Roughness.png",
+    "metalness": "art/blender/exports/RadiationSanta/RadiationSanta_Metalness.png"
+  },
+  "renders": [
+    "art/blender/renders/RadiationSanta_front.png",
+    "art/blender/renders/RadiationSanta_side.png",
+    "art/blender/renders/RadiationSanta_3quarter.png",
+    "art/blender/renders/RadiationSanta_pose_walk.png",
+    "art/blender/renders/RadiationSanta_pose_attack.png",
+    "art/blender/renders/RadiationSanta_pose_roar.png"
+  ],
+  "ground_z": 0.0
+}
