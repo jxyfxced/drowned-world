@@ -336,6 +336,36 @@ UiTheme.Text(twice, 16)
 keyChip.Frame.Size = UDim2.fromOffset(34, 26)
 keyChip.Frame.Position = UDim2.new(1, -24 - BADGE, 1, -192)
 
+-- Clamp DodgeBadge below right-side RunGoals (0/6 hearts) + HudLayout Buttons2 (Settings) on ultra-thin viewports
+local function placeDodgeBadge()
+	local cam = workspace.CurrentCamera
+	local vy = if cam then cam.ViewportSize.Y else 720
+	local hudFactor = math.clamp(vy / 560, 0.7, 1)
+	local px = (Config :: any).MinimapPx(vy)
+	local goalsBottom = Config.MINIMAP.Top + px + (if px > 0 then 8 else 0) + 44 * hudFactor
+	local sideBottom = math.floor(goalsBottom + 10) + math.ceil(68 * hudFactor)
+	local minTop = sideBottom + 10
+	local s = math.round(BADGE * math.clamp(vy / 520, 0.76, 1))
+	local maxBottomY = vy - 36
+	local desiredBottomY = vy - math.round(194 * math.clamp(vy / 640, 0.55, 1))
+	local badgeBottomY = math.clamp(desiredBottomY, minTop + s, maxBottomY)
+	badge.Size = UDim2.fromOffset(s, s)
+	badge.Position = UDim2.new(1, -24, 0, badgeBottomY)
+	twice.Position = UDim2.new(1, -24, 0, badgeBottomY + 2)
+	twice.Size = UDim2.fromOffset(s, 26)
+	keyChip.Frame.Position = UDim2.new(1, -24 - s, 0, badgeBottomY + 2)
+end
+placeDodgeBadge()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placeDodgeBadge)
+end
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+	placeDodgeBadge()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(placeDodgeBadge)
+	end
+end)
+
 local lastPower = -1
 RunService.Heartbeat:Connect(function()
 	local p = power()
