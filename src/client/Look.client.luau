@@ -198,7 +198,7 @@ local function apply()
 	local dusk = math.max(d1, d2)
 	local golden = math.max(dusk, afternoonK(clock) * 0.75)
 	local dayVis = math.clamp(1 - n, 0, 1)
-	local cloud = SKY.CloudDay:Lerp(SKY.CloudNight, n):Lerp(SKY.CloudDusk, dusk * 0.42 * (1 - n * 0.75))
+	local cloud = SKY.CloudDay:Lerp(SKY.CloudNight, math.clamp(n * 1.15, 0, 1)):Lerp(SKY.CloudDusk, dusk * 0.25 * (1 - n))
 	;(clouds :: Clouds).Color = cloud
 	if Config.LOOK_TERRAIN_WATER then
 		workspace.Terrain.WaterColor = Config.LOOK_WATER_COLOR:Lerp(SKY.NightWater, n)
@@ -217,11 +217,13 @@ local function apply()
 	Lighting.EnvironmentSpecularScale = math.clamp(lerp(PBR_SPEC_DAY, PBR_SPEC_NIGHT, n) + golden * PBR_SPEC_DUSK_BOOST, 0.75, 1.0)
 	Lighting.ShadowSoftness = math.clamp(baseShadowSoftness + dusk * 0.06 + n * 0.10, 0.10, 0.38)
 
-	-- Humid Florida coastal Atmosphere: sunlit horizon glare/haze by day, dimmed twilight sunset letting night take over.
-	local twilightCool = Color3.fromRGB(48, 58, 96)
-	local duskAirBlend = dusk * 0.16 * (1 - n * 0.65)
-	local airColor = a.Air:Lerp(b.Air, f):Lerp(COAST_AIR_DAY, dayVis * 0.35):Lerp(COAST_AIR_GOLDEN, duskAirBlend):Lerp(twilightCool, dusk * 0.35)
-	local decayColor = a.Decay:Lerp(b.Decay, f):Lerp(COAST_DECAY_DAY, dayVis * 0.35):Lerp(COAST_DECAY_GOLDEN, duskAirBlend):Lerp(twilightCool, dusk * 0.42)
+	-- Humid Florida coastal Atmosphere: sunlit horizon glare/haze by day, dimmed cool twilight letting night take over.
+	local twilightCool = Color3.fromRGB(34, 46, 82)
+	local twilightDecay = Color3.fromRGB(18, 26, 54)
+	local duskAirBlend = dusk * 0.10 * (1 - n * 0.75)
+	local eveningCool = math.clamp(d2 * 0.48 + n * 0.45, 0, 0.85)
+	local airColor = a.Air:Lerp(b.Air, f):Lerp(COAST_AIR_DAY, dayVis * 0.35):Lerp(COAST_AIR_GOLDEN, duskAirBlend):Lerp(twilightCool, eveningCool)
+	local decayColor = a.Decay:Lerp(b.Decay, f):Lerp(COAST_DECAY_DAY, dayVis * 0.35):Lerp(COAST_DECAY_GOLDEN, duskAirBlend):Lerp(twilightDecay, math.clamp(d2 * 0.56 + n * 0.50, 0, 0.90))
 	atmosphere.Color = airColor
 	atmosphere.Decay = decayColor
 	atmosphere.Offset = lerp(0.18, 0.08, n)
