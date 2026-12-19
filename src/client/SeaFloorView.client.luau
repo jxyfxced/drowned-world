@@ -358,6 +358,28 @@ builders.Bike = function(p, cf)
 end
 
 -- Life -----------------------------------------------------------------------------------------------------------------
+type SwayPlant = {
+	part: BasePart,
+	anchorCF: CFrame,
+	halfH: number,
+	phase: number,
+	amp: number,
+}
+local swayPlants: { SwayPlant } = {}
+local biomeSwayPlants: { SwayPlant } = {}
+local biomeKelpHooked: { [BasePart]: boolean } = {}
+
+local function registerSway(list: { SwayPlant }, p: BasePart, baseCF: CFrame, h: number, amp: number)
+	local pos = baseCF.Position
+	table.insert(list, {
+		part = p,
+		anchorCF = baseCF * CFrame.new(0, -h * 0.5, 0),
+		halfH = h * 0.5,
+		phase = pos.X * 0.045 + pos.Z * 0.038,
+		amp = amp,
+	})
+end
+
 type Mover = { model: Instance, kind: string, centre: Vector3, r: number, speed: number, phase: number, parts: { BasePart }, offsets: { CFrame }, roles: { string }? }
 local movers: { Mover } = {}
 
@@ -420,13 +442,17 @@ local function starfish(p: Instance, at: Vector3, rng: Random)
 end
 
 local function seaweed(p: Instance, at: Vector3, rng: Random)
-	-- Mix of Emerald Ribbon Seagrass & Towering Amber-Gold Giant Kelp (Refs #4 & #5)
-	local isGoldKelp = rng:NextNumber() < 0.45
-	for i = 1, rng:NextInteger(3, 5) do
-		local h = if isGoldKelp then rng:NextNumber(12, 24) else rng:NextNumber(4, 9)
-		local off = Vector3.new(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5))
-		local col = if isGoldKelp then (if i % 2 == 0 then Color3.fromRGB(204, 158, 42) else Color3.fromRGB(168, 128, 34)) else Color3.fromRGB(58, 172, 86)
-		part(p, Vector3.new(if isGoldKelp then 0.85 else 0.45, h, 0.25), CFrame.new(at + off + Vector3.new(0, h / 2, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-10, 10)), rng:NextNumber(0, 6.28), math.rad(rng:NextNumber(-10, 10))), col, Enum.Material.Grass)
+	-- Mix of Lush Emerald Ribbon Seagrass & Towering Amber-Gold Giant Kelp swaying in the ocean current
+	local isGoldKelp = rng:NextNumber() < 0.50
+	local maxHeadroom = math.max(4, (SURFACE - 3.5) - at.Y)
+	for i = 1, rng:NextInteger(4, 6) do
+		local rawH = if isGoldKelp then rng:NextNumber(15, 26) else rng:NextNumber(6, 13)
+		local h = math.min(rawH, maxHeadroom)
+		local off = Vector3.new(rng:NextNumber(-2.8, 2.8), 0, rng:NextNumber(-2.8, 2.8))
+		local col = if isGoldKelp then (if i % 2 == 0 then Color3.fromRGB(204, 158, 42) else Color3.fromRGB(168, 128, 34)) else (if i % 2 == 0 then Color3.fromRGB(58, 178, 88) else Color3.fromRGB(44, 148, 76))
+		local cf = CFrame.new(at + off + Vector3.new(0, h / 2, 0)) * CFrame.Angles(math.rad(rng:NextNumber(-8, 8)), rng:NextNumber(0, 6.28), math.rad(rng:NextNumber(-8, 8)))
+		local blade = part(p, Vector3.new(if isGoldKelp then 1.05 else 0.58, h, 0.28), cf, col, Enum.Material.Grass)
+		registerSway(swayPlants, blade, cf, h, if isGoldKelp then 0.14 else 0.20)
 	end
 end
 
@@ -445,9 +471,12 @@ local function algaePatch(p: Instance, at: Vector3, rng: Random)
 	local matCol = if rng:NextNumber() < 0.5 then Color3.fromRGB(48, 112, 68) else Color3.fromRGB(56, 134, 88)
 	local pad = part(p, Vector3.new(rng:NextNumber(4.5, 7.5), 0.45, rng:NextNumber(4.0, 6.8)), CFrame.new(at + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), matCol, Enum.Material.Grass)
 	pad.Shape = Enum.PartType.Cylinder
-	for i = 1, 2 do
-		local h = rng:NextNumber(2.5, 5.5)
-		part(p, Vector3.new(1.1, h, 0.35), CFrame.new(at + Vector3.new((i - 1.5) * 1.6, h * 0.45, rng:NextNumber(-1, 1))) * CFrame.Angles(rng:NextNumber(-0.22, 0.22), rng:NextNumber(0, 6.28), rng:NextNumber(-0.22, 0.22)), matCol, Enum.Material.Grass)
+	local maxHeadroom = math.max(3, (SURFACE - 3.5) - at.Y)
+	for i = 1, 3 do
+		local h = math.min(rng:NextNumber(4.0, 8.5), maxHeadroom)
+		local cf = CFrame.new(at + Vector3.new((i - 2.0) * 1.5, h * 0.46, rng:NextNumber(-1.2, 1.2))) * CFrame.Angles(rng:NextNumber(-0.16, 0.16), rng:NextNumber(0, 6.28), rng:NextNumber(-0.16, 0.16))
+		local frond = part(p, Vector3.new(1.25, h, 0.35), cf, matCol, Enum.Material.Grass)
+		registerSway(swayPlants, frond, cf, h, 0.18)
 	end
 end
 
@@ -868,6 +897,7 @@ local function rebuild()
 	FishSchools.Clear()
 	view:ClearAllChildren()
 	table.clear(movers)
+	table.clear(swayPlants)
 	local origin = Vector3.new(snapX, 0, snapZ)
 	local rng = Random.new(math.floor(math.abs(snapX) * 31 + math.abs(snapZ) + 17))
 	measureFloor(origin)
@@ -1009,6 +1039,49 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 			end
 		end
+	end
+	for _, list in { swayPlants, biomeSwayPlants } do
+		for i = #list, 1, -1 do
+			local item = list[i]
+			if item.part.Parent == nil then
+				table.remove(list, i)
+				continue
+			end
+			local diff = item.anchorCF.Position - here
+			if diff.X * diff.X + diff.Y * diff.Y + diff.Z * diff.Z > reachSq then
+				continue
+			end
+			local wave = math.sin(t * 1.45 + item.phase)
+			local bendX = wave * item.amp
+			local bendZ = math.cos(t * 1.12 + item.phase * 0.7) * (item.amp * 0.65)
+			item.part.CFrame = item.anchorCF * CFrame.Angles(bendX, 0, bendZ) * CFrame.new(0, item.halfH, 0)
+		end
+	end
+end)
+
+local function tryHookBiomeKelp(inst: Instance)
+	if inst:IsA("BasePart") and not biomeKelpHooked[inst] then
+		local mName = inst.Parent and inst.Parent.Name or ""
+		if inst.Name == "GiantGoldenKelp" or mName == "UnderwaterGoldenKelp" then
+			biomeKelpHooked[inst] = true
+			registerSway(biomeSwayPlants, inst, inst.CFrame, math.max(2, inst.Size.Y), 0.13)
+		end
+	end
+end
+
+local function watchUnderwaterBiomes(uw: Instance)
+	for _, d in uw:GetDescendants() do
+		tryHookBiomeKelp(d)
+	end
+	uw.DescendantAdded:Connect(tryHookBiomeKelp)
+end
+local existingUW = workspace:FindFirstChild("UnderwaterBiomes")
+if existingUW then
+	watchUnderwaterBiomes(existingUW)
+end
+workspace.ChildAdded:Connect(function(child)
+	if child.Name == "UnderwaterBiomes" then
+		watchUnderwaterBiomes(child)
 	end
 end)
 
