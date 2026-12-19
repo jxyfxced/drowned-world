@@ -348,7 +348,7 @@ local function placeDodgeBadge()
 	local s = math.round(BADGE * math.clamp(vy / 520, 0.76, 1))
 	local maxBottomY = vy - 36
 	local desiredBottomY = vy - math.round(194 * math.clamp(vy / 640, 0.55, 1))
-	local badgeBottomY = math.clamp(desiredBottomY, minTop + s, maxBottomY)
+	local badgeBottomY = math.clamp(desiredBottomY, math.min(minTop + s, maxBottomY), maxBottomY)
 	badge.Size = UDim2.fromOffset(s, s)
 	badge.Position = UDim2.new(1, -24, 0, badgeBottomY)
 	twice.Position = UDim2.new(1, -24, 0, badgeBottomY + 2)
