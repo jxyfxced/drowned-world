@@ -19,7 +19,7 @@ Split: **A = systems** (raft, survival, saves, raids) · **B = world & feel** (f
 | Fishing: cast, reel minigame, fish logbook | B | To do |
 | Crafting bench tiers 1–2 | B | To do |
 | One basic night mimic | B | To do |
-| HUD (layout in design.md §8) | B | Started (day label works) |
+| HUD (layout in design.md §8) | B | Started (day counter panel and icons styled) |
 
 ## Stage 2 — what makes it unique (only after Stage 1 is fun with 4 friends)
 Blood Tide raids · Alliances of 2 crews · Relics · Acts II–V · Last City ending
